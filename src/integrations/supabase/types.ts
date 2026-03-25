@@ -14,6 +14,81 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_campaigns: {
+        Row: {
+          banner_url: string
+          clicks: number
+          created_at: string
+          credits_charged: number
+          duration_days: number
+          expires_at: string | null
+          id: string
+          impressions: number
+          starts_at: string | null
+          status: string
+          target_link: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          banner_url: string
+          clicks?: number
+          created_at?: string
+          credits_charged?: number
+          duration_days?: number
+          expires_at?: string | null
+          id?: string
+          impressions?: number
+          starts_at?: string | null
+          status?: string
+          target_link: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          banner_url?: string
+          clicks?: number
+          created_at?: string
+          credits_charged?: number
+          duration_days?: number
+          expires_at?: string | null
+          id?: string
+          impressions?: number
+          starts_at?: string | null
+          status?: string
+          target_link?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ad_pricing: {
+        Row: {
+          credit_cost: number
+          duration_days: number
+          id: string
+          is_active: boolean
+          label: string
+        }
+        Insert: {
+          credit_cost: number
+          duration_days: number
+          id?: string
+          is_active?: boolean
+          label: string
+        }
+        Update: {
+          credit_cost?: number
+          duration_days?: number
+          id?: string
+          is_active?: boolean
+          label?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           created_at: string
@@ -244,6 +319,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_ad_clicks: { Args: { ad_id: string }; Returns: undefined }
+      increment_ad_impressions: { Args: { ad_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "moderator" | "vendor" | "user"
