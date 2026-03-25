@@ -12,6 +12,8 @@ import ChatPage from "./pages/ChatPage";
 import AuthPage from "./pages/AuthPage";
 import AdCopyPage from "./pages/tools/AdCopyPage";
 import BusinessIdeasPage from "./pages/tools/BusinessIdeasPage";
+import CreateAdPage from "./pages/ads/CreateAdPage";
+import MyAdsPage from "./pages/ads/MyAdsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +34,8 @@ const App = () => (
             <Route path="/vendors" element={<VendorsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/chat" element={<ChatPage />} />
+            <Route path="/ads" element={<MyAdsPage />} />
+            <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
