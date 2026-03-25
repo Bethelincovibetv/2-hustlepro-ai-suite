@@ -83,7 +83,7 @@ export default function PublicLanding() {
                 </Button>
               </Link>
               <a href="#tools">
-                <Button variant="outline" size="lg" className="border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/10 text-base">
+                <Button variant="accent" size="lg" className="text-base">
                   Explore Tools
                 </Button>
               </a>

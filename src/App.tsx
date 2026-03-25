@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,9 +12,14 @@ import ChatPage from "./pages/ChatPage";
 import AuthPage from "./pages/AuthPage";
 import AdCopyPage from "./pages/tools/AdCopyPage";
 import BusinessIdeasPage from "./pages/tools/BusinessIdeasPage";
+import ProposalPage from "./pages/tools/ProposalPage";
+import EmailMarketingPage from "./pages/tools/EmailMarketingPage";
+import SocialCaptionsPage from "./pages/tools/SocialCaptionsPage";
+import StrategyPage from "./pages/tools/StrategyPage";
+import PricingCalculatorPage from "./pages/tools/PricingCalculatorPage";
+import SalesPageBuilderPage from "./pages/tools/SalesPageBuilderPage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
-import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -31,12 +36,19 @@ const App = () => (
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/tools/ad-copy" element={<AdCopyPage />} />
             <Route path="/tools/business-ideas" element={<BusinessIdeasPage />} />
+            <Route path="/tools/proposal" element={<ProposalPage />} />
+            <Route path="/tools/email" element={<EmailMarketingPage />} />
+            <Route path="/tools/captions" element={<SocialCaptionsPage />} />
+            <Route path="/tools/strategy" element={<StrategyPage />} />
+            <Route path="/tools/pricing" element={<PricingCalculatorPage />} />
+            <Route path="/tools/sales-page" element={<SalesPageBuilderPage />} />
             <Route path="/vendors" element={<VendorsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
-            <Route path="*" element={<NotFound />} />
+            {/* Catch-all: redirect to home instead of showing 404 */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthProvider>
       </BrowserRouter>
