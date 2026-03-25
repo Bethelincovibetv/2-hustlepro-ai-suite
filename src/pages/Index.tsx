@@ -1,16 +1,23 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import AppLayout from "@/components/layout/AppLayout";
+import HeroSection from "@/components/landing/HeroSection";
+import ToolsGrid from "@/components/landing/ToolsGrid";
+import QuickGuide from "@/components/landing/QuickGuide";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+export default function Index() {
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
+    <AppLayout>
+      <HeroSection />
+      <ToolsGrid />
+      <QuickGuide />
+      {/* GGD Ad Network */}
+      <section className="py-8">
+        <div className="container max-w-xl">
+          <div id="ggd-ad-container" />
+        </div>
+      </section>
+      <div className="py-4 text-center text-sm text-muted-foreground border-t border-border">
+        Powered by Goodgift Digital
+      </div>
+    </AppLayout>
   );
-};
-
-const Index = PlaceholderIndex;
-
-export default Index;
+}
