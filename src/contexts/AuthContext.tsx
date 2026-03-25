@@ -1,0 +1,135 @@
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+
+interface AuthContextType {
+  session: Session | null;
+  user: User | null;
+  profile: { display_name: string | null; avatar_url: string | null; bio: string | null } | null;
+  credits: number;
+  loading: boolean;
+  signUp: (email: string, password: string, displayName: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signOut: () => Promise<void>;
+  refreshCredits: () => Promise<void>;
+  deductCredit: () => Promise<boolean>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
+  const [credits, setCredits] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const fetchProfile = async (userId: string) => {
+    const { data } = await supabase
+      .from("profiles")
+      .select("display_name, avatar_url, bio")
+      .eq("user_id", userId)
+      .single();
+    if (data) setProfile(data);
+  };
+
+  const refreshCredits = async () => {
+    if (!user) return;
+    // Check daily reset
+    const today = new Date().toISOString().split("T")[0];
+    const { data: wallet } = await supabase
+      .from("credit_wallets")
+      .select("*")
+      .eq("user_id", user.id)
+      .single();
+
+    if (wallet) {
+      if (wallet.last_daily_reset !== today) {
+        // Reset daily credits
+        await supabase
+          .from("credit_wallets")
+          .update({ balance: 5, last_daily_reset: today })
+          .eq("user_id", user.id);
+        setCredits(5);
+      } else {
+        setCredits(wallet.balance);
+      }
+    }
+  };
+
+  const deductCredit = async (): Promise<boolean> => {
+    if (!user || credits <= 0) return false;
+    const newBalance = credits - 1;
+    const { error } = await supabase
+      .from("credit_wallets")
+      .update({ balance: newBalance })
+      .eq("user_id", user.id);
+    if (!error) {
+      setCredits(newBalance);
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        setTimeout(() => {
+          fetchProfile(session.user.id);
+          refreshCredits();
+        }, 0);
+      } else {
+        setProfile(null);
+        setCredits(0);
+      }
+      setLoading(false);
+    });
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        fetchProfile(session.user.id);
+      }
+      setLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (user) refreshCredits();
+  }, [user]);
+
+  const signUp = async (email: string, password: string, displayName: string) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin },
+    });
+    return { error };
+  };
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error };
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+  };
+
+  return (
+    <AuthContext.Provider value={{ session, user, profile, credits, loading, signUp, signIn, signOut, refreshCredits, deductCredit }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}
