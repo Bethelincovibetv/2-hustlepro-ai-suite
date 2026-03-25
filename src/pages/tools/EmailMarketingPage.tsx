@@ -1,0 +1,66 @@
+import { useState } from "react";
+import AppLayout from "@/components/layout/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent } from "@/components/ui/card";
+import { Loader2, Mail, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+
+export default function EmailMarketingPage() {
+  const [product, setProduct] = useState("");
+  const [audience, setAudience] = useState("");
+  const [goal, setGoal] = useState("");
+  const [output, setOutput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { deductCredit } = useAuth();
+
+  const handleGenerate = async () => {
+    if (!product || !goal) { toast.error("Fill in required fields"); return; }
+    const ok = await deductCredit();
+    if (!ok) { toast.error("Not enough credits"); return; }
+    setLoading(true);
+    setTimeout(() => {
+      setOutput(`Subject: Don't Miss Out — ${product} is Here! 🚀\n\nHi [First Name],\n\nWe're excited to share something special with you.\n\n${product} is designed to help ${audience || "you"} achieve ${goal}.\n\nHere's what you get:\n✅ Benefit one — save time and effort\n✅ Benefit two — professional results every time\n✅ Benefit three — built for your needs\n\n👉 [CTA Button: Get Started Now]\n\nDon't wait — this offer won't last forever.\n\nBest,\nYour Team`);
+      setLoading(false);
+      toast.success("Email campaign generated!");
+    }, 1500);
+  };
+
+  return (
+    <AppLayout>
+      <div className="container py-8 max-w-2xl">
+        <div className="flex items-center gap-3 mb-6">
+          <Mail className="h-8 w-8 text-green-500" />
+          <div>
+            <h1 className="text-2xl font-display font-bold">Email Marketing</h1>
+            <p className="text-sm text-muted-foreground">Generate email campaigns that convert</p>
+          </div>
+        </div>
+        <Card className="mb-6">
+          <CardContent className="pt-6 space-y-4">
+            <div><Label>Product/Service *</Label><Input value={product} onChange={e => setProduct(e.target.value)} placeholder="What are you promoting?" /></div>
+            <div><Label>Target Audience</Label><Input value={audience} onChange={e => setAudience(e.target.value)} placeholder="e.g. Small business owners" /></div>
+            <div><Label>Campaign Goal *</Label><Textarea value={goal} onChange={e => setGoal(e.target.value)} placeholder="e.g. Drive sign-ups, promote a sale..." rows={3} /></div>
+            <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating...</> : "Generate Email"}
+            </Button>
+          </CardContent>
+        </Card>
+        {output && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="font-semibold">Your Email</h3>
+                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
+              </div>
+              <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg">{output}</pre>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </AppLayout>
+  );
+}

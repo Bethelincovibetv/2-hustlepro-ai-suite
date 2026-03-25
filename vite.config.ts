@@ -2,8 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { VitePWA } from "vite-plugin-pwa";
 
-// https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
@@ -12,7 +12,34 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(),
+    mode === "development" && componentTagger(),
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["favicon.jpg", "icons/icon-512x512.jpg"],
+      workbox: {
+        navigateFallbackDenylist: [/^\/~oauth/],
+      },
+      manifest: {
+        name: "HustlePro AI",
+        short_name: "HustlePro",
+        description: "AI-powered marketing tools for freelancers and side hustlers",
+        theme_color: "#DC2626",
+        background_color: "#0f1219",
+        display: "standalone",
+        start_url: "/",
+        icons: [
+          {
+            src: "/icons/icon-512x512.jpg",
+            sizes: "512x512",
+            type: "image/jpeg",
+            purpose: "any maskable",
+          },
+        ],
+      },
+    }),
+  ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
