@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Wrench, Users, User, MessageCircle, Zap } from "lucide-react";
+import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.jpg";
 
 const navItems = [
@@ -13,10 +14,10 @@ const navItems = [
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const { user, credits, signOut } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Top header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="container flex h-14 items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
@@ -26,23 +27,29 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium">
               <Zap className="h-4 w-4 text-accent" />
-              <span>5 Credits</span>
+              <span>{user ? credits : 0} Credits</span>
             </div>
+            {user ? (
+              <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
+                <LogOut className="h-5 w-5" />
+              </button>
+            ) : (
+              <Link to="/auth" className="text-sm font-medium text-primary hover:underline">
+                Sign In
+              </Link>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main content */}
       <main className="flex-1 pb-20 md:pb-0">
         {children}
       </main>
 
-      {/* Footer */}
       <footer className="hidden md:block border-t border-border py-4 text-center text-sm text-muted-foreground">
         Powered by Goodgift Digital
       </footer>
 
-      {/* Mobile bottom nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur md:hidden">
         <div className="flex items-center justify-around py-2">
           {navItems.map((item) => {

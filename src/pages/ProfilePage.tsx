@@ -1,9 +1,13 @@
 import AppLayout from "@/components/layout/AppLayout";
-import { User, Zap, CreditCard, History } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { User, Zap, History, LogIn } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 
 export default function ProfilePage() {
+  const { user, profile, credits } = useAuth();
+
   return (
     <AppLayout>
       <div className="container py-8 max-w-2xl">
@@ -15,19 +19,38 @@ export default function ProfilePage() {
                 <User className="h-7 w-7 text-primary" />
               </div>
               <div>
-                <p className="font-semibold">Guest User</p>
-                <p className="text-sm text-muted-foreground">Sign in to save your content</p>
+                {user ? (
+                  <>
+                    <p className="font-semibold">{profile?.display_name || "User"}</p>
+                    <p className="text-sm text-muted-foreground">{user.email}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">Guest User</p>
+                    <p className="text-sm text-muted-foreground">Sign in to save your content</p>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
+
+          {!user && (
+            <Link to="/auth">
+              <Button variant="hero" className="w-full">
+                <LogIn className="h-4 w-4 mr-2" /> Sign In / Sign Up
+              </Button>
+            </Link>
+          )}
+
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Zap className="h-5 w-5 text-accent" /> Credit Wallet</CardTitle></CardHeader>
             <CardContent>
-              <p className="text-3xl font-display font-bold mb-1">5</p>
+              <p className="text-3xl font-display font-bold mb-1">{user ? credits : 0}</p>
               <p className="text-sm text-muted-foreground mb-4">Credits remaining today</p>
               <Button variant="accent">Get More Credits</Button>
             </CardContent>
           </Card>
+
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><History className="h-5 w-5" /> Recent Activity</CardTitle></CardHeader>
             <CardContent>
