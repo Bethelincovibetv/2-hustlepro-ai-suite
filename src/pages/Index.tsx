@@ -1,23 +1,17 @@
-import AppLayout from "@/components/layout/AppLayout";
-import HeroSection from "@/components/landing/HeroSection";
-import ToolsGrid from "@/components/landing/ToolsGrid";
-import QuickGuide from "@/components/landing/QuickGuide";
+import { useAuth } from "@/contexts/AuthContext";
+import PublicLanding from "@/components/landing/PublicLanding";
+import DashboardPage from "@/pages/DashboardPage";
 
 export default function Index() {
-  return (
-    <AppLayout>
-      <HeroSection />
-      <ToolsGrid />
-      <QuickGuide />
-      {/* GGD Ad Network */}
-      <section className="py-8">
-        <div className="container max-w-xl">
-          <div id="ggd-ad-container" />
-        </div>
-      </section>
-      <div className="py-4 text-center text-sm text-muted-foreground border-t border-border">
-        Powered by Goodgift Digital
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
       </div>
-    </AppLayout>
-  );
+    );
+  }
+
+  return user ? <DashboardPage /> : <PublicLanding />;
 }
