@@ -20,6 +20,7 @@ import PricingCalculatorPage from "./pages/tools/PricingCalculatorPage";
 import SalesPageBuilderPage from "./pages/tools/SalesPageBuilderPage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
+import AdminPage from "./pages/AdminPage";
 
 const queryClient = new QueryClient();
 
