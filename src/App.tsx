@@ -48,6 +48,7 @@ const App = () => (
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             {/* Catch-all: redirect to home instead of showing 404 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
