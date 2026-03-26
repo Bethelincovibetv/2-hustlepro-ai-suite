@@ -8,11 +8,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, MessageSquare, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { generateWithAI } from "@/lib/ai";
 
 export default function SocialCaptionsPage() {
   const [topic, setTopic] = useState("");
   const [platform, setPlatform] = useState("");
-  const [tone, setTone] = useState("");
+  const [tone, setTone] = useState("engaging");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const { deductCredit } = useAuth();
@@ -22,17 +23,16 @@ export default function SocialCaptionsPage() {
     const ok = await deductCredit();
     if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
-    setTimeout(() => {
-      const captions: Record<string, string> = {
-        instagram: `📸 ${topic}\n\nThis is your sign to start. 💡\n\nDrop a 🔥 if you agree!\n\n#${topic.replace(/\s+/g, "")} #motivation #hustle #entrepreneur`,
-        twitter: `🧵 Thread about ${topic}:\n\n1/ Here's what most people get wrong about ${topic}...\n\n2/ The key insight is this: consistency beats perfection every time.\n\n3/ Start today. Not tomorrow. Today. 🚀`,
-        linkedin: `I've been thinking about ${topic} a lot lately.\n\nHere's what I've learned:\n\n→ Start before you're ready\n→ Consistency compounds\n→ Your network is your net worth\n\nWhat's your take? Let me know in the comments 👇`,
-        tiktok: `POV: You finally figured out ${topic} 🤯\n\n#${topic.replace(/\s+/g, "")} #fyp #viral #learnontiktok`,
-      };
-      setOutput(captions[platform] || captions.instagram);
-      setLoading(false);
+    try {
+      const prompt = `Create a ${tone} social media caption for ${platform} about: ${topic}
+
+Include relevant hashtags, emojis, and a call-to-action. Optimize for ${platform}'s algorithm and character limits.`;
+      const content = await generateWithAI("captions", prompt);
+      setOutput(content);
       toast.success("Caption generated!");
-    }, 1200);
+    } catch (e: any) {
+      toast.error(e.message || "Generation failed");
+    } finally { setLoading(false); }
   };
 
   return (
@@ -42,7 +42,7 @@ export default function SocialCaptionsPage() {
           <MessageSquare className="h-8 w-8 text-purple-500" />
           <div>
             <h1 className="text-2xl font-display font-bold">Social Captions</h1>
-            <p className="text-sm text-muted-foreground">Engaging captions for every platform</p>
+            <p className="text-sm text-muted-foreground">AI-generated captions for every platform</p>
           </div>
         </div>
         <Card className="mb-6">
@@ -59,8 +59,19 @@ export default function SocialCaptionsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div><Label>Tone</Label>
+              <Select value={tone} onValueChange={setTone}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="engaging">Engaging</SelectItem>
+                  <SelectItem value="professional">Professional</SelectItem>
+                  <SelectItem value="funny">Funny</SelectItem>
+                  <SelectItem value="inspirational">Inspirational</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
-              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating...</> : "Generate Caption"}
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating with AI...</> : "Generate Caption (1 Credit)"}
             </Button>
           </CardContent>
         </Card>

@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Mail, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { generateWithAI } from "@/lib/ai";
 
 export default function EmailMarketingPage() {
   const [product, setProduct] = useState("");
@@ -22,11 +23,19 @@ export default function EmailMarketingPage() {
     const ok = await deductCredit();
     if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
-    setTimeout(() => {
-      setOutput(`Subject: Don't Miss Out — ${product} is Here! 🚀\n\nHi [First Name],\n\nWe're excited to share something special with you.\n\n${product} is designed to help ${audience || "you"} achieve ${goal}.\n\nHere's what you get:\n✅ Benefit one — save time and effort\n✅ Benefit two — professional results every time\n✅ Benefit three — built for your needs\n\n👉 [CTA Button: Get Started Now]\n\nDon't wait — this offer won't last forever.\n\nBest,\nYour Team`);
-      setLoading(false);
+    try {
+      const prompt = `Create a complete email marketing campaign:
+Product/Service: ${product}
+Target Audience: ${audience || "General audience"}
+Campaign Goal: ${goal}
+
+Include: compelling subject line, preview text, email body with personalization, clear CTA, and a P.S. line.`;
+      const content = await generateWithAI("email", prompt);
+      setOutput(content);
       toast.success("Email campaign generated!");
-    }, 1500);
+    } catch (e: any) {
+      toast.error(e.message || "Generation failed");
+    } finally { setLoading(false); }
   };
 
   return (
@@ -36,7 +45,7 @@ export default function EmailMarketingPage() {
           <Mail className="h-8 w-8 text-green-500" />
           <div>
             <h1 className="text-2xl font-display font-bold">Email Marketing</h1>
-            <p className="text-sm text-muted-foreground">Generate email campaigns that convert</p>
+            <p className="text-sm text-muted-foreground">AI-generated email campaigns that convert</p>
           </div>
         </div>
         <Card className="mb-6">
@@ -45,7 +54,7 @@ export default function EmailMarketingPage() {
             <div><Label>Target Audience</Label><Input value={audience} onChange={e => setAudience(e.target.value)} placeholder="e.g. Small business owners" /></div>
             <div><Label>Campaign Goal *</Label><Textarea value={goal} onChange={e => setGoal(e.target.value)} placeholder="e.g. Drive sign-ups, promote a sale..." rows={3} /></div>
             <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
-              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating...</> : "Generate Email"}
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating with AI...</> : "Generate Email (1 Credit)"}
             </Button>
           </CardContent>
         </Card>
@@ -53,7 +62,7 @@ export default function EmailMarketingPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex justify-between items-center mb-3">
-                <h3 className="font-semibold">Your Email</h3>
+                <h3 className="font-semibold">Your Email Campaign</h3>
                 <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
               </div>
               <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg">{output}</pre>

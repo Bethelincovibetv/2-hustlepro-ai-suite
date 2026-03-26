@@ -8,6 +8,7 @@ interface AuthContextType {
   profile: { display_name: string | null; avatar_url: string | null; bio: string | null } | null;
   credits: number;
   loading: boolean;
+  isAdmin: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -23,6 +24,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [credits, setCredits] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const checkAdmin = async (userId: string) => {
+    const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").single();
+    setIsAdmin(!!data);
+  };
 
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
@@ -79,10 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(() => {
           fetchProfile(session.user.id);
           refreshCredits();
+          checkAdmin(session.user.id);
         }, 0);
       } else {
         setProfile(null);
         setCredits(0);
+        setIsAdmin(false);
       }
       setLoading(false);
     });
@@ -92,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile(session.user.id);
+        checkAdmin(session.user.id);
       }
       setLoading(false);
     });
@@ -122,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, credits, loading, signUp, signIn, signOut, refreshCredits, deductCredit }}>
+    <AuthContext.Provider value={{ session, user, profile, credits, loading, isAdmin, signUp, signIn, signOut, refreshCredits, deductCredit }}>
       {children}
     </AuthContext.Provider>
   );
