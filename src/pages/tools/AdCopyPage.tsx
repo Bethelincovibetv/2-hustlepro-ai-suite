@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Copy, Loader2, Megaphone } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { generateWithAI } from "@/lib/ai";
 
 export default function AdCopyPage() {
   const [loading, setLoading] = useState(false);
@@ -15,21 +17,30 @@ export default function AdCopyPage() {
   const [form, setForm] = useState({
     product: "", audience: "", benefits: "", tone: "Professional", platform: "Facebook", variations: "3",
   });
+  const { deductCredit } = useAuth();
 
   const handleGenerate = async () => {
-    if (!form.product || !form.audience) {
-      toast.error("Please fill in required fields");
-      return;
-    }
+    if (!form.product || !form.audience) { toast.error("Please fill in required fields"); return; }
+    const ok = await deductCredit();
+    if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
-    // Simulate AI generation (will be replaced with real AI once Cloud is enabled)
-    await new Promise((r) => setTimeout(r, 2000));
-    const mockResults = Array.from({ length: Number(form.variations) }, (_, i) =>
-      `🔥 ${form.tone} Ad #${i + 1} for ${form.platform}\n\nAttention ${form.audience}!\n\nDiscover ${form.product} — ${form.benefits || "the solution you've been waiting for"}.\n\n${form.tone === "Urgent" ? "⚡ Limited time offer!" : "✨ Try it today!"}\n\n#${form.product.replace(/\s/g, "")} #Marketing`
-    );
-    setResults(mockResults);
-    setLoading(false);
-    toast.success("Ad copy generated! (1 credit used)");
+    try {
+      const prompt = `Create ${form.variations} unique ${form.tone.toLowerCase()} ad copy variations for ${form.platform}.
+Product: ${form.product}
+Target Audience: ${form.audience}
+Key Benefits: ${form.benefits || "Not specified"}
+Tone: ${form.tone}
+
+Separate each variation with "---". Make each one unique and compelling.`;
+      const content = await generateWithAI("ad-copy", prompt);
+      const parts = content.split("---").map(s => s.trim()).filter(Boolean);
+      setResults(parts.length > 0 ? parts : [content]);
+      toast.success("Ad copy generated!");
+    } catch (e: any) {
+      toast.error(e.message || "Generation failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -41,10 +52,9 @@ export default function AdCopyPage() {
           </div>
           <div>
             <h1 className="text-2xl font-display font-bold">Ad Copy Generator</h1>
-            <p className="text-sm text-muted-foreground">Create high-converting ad copy for any platform</p>
+            <p className="text-sm text-muted-foreground">AI-powered ad copy for any platform</p>
           </div>
         </div>
-
         <Card className="mb-6">
           <CardContent className="pt-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -58,11 +68,10 @@ export default function AdCopyPage() {
               <div><Label>Variations</Label><Select value={form.variations} onValueChange={(v) => setForm({ ...form, variations: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["3","5","10"].map(t=><SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
             </div>
             <Button onClick={handleGenerate} disabled={loading} className="w-full" variant="hero">
-              {loading ? <><Loader2 className="animate-spin" /> Generating...</> : "Generate Ad Copy (1 Credit)"}
+              {loading ? <><Loader2 className="animate-spin" /> Generating with AI...</> : "Generate Ad Copy (1 Credit)"}
             </Button>
           </CardContent>
         </Card>
-
         {results.length > 0 && (
           <div className="space-y-3">
             <h2 className="font-display font-semibold text-lg">Generated Ad Copy</h2>

@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Target, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { generateWithAI } from "@/lib/ai";
 
 export default function StrategyPage() {
   const [business, setBusiness] = useState("");
@@ -22,11 +23,19 @@ export default function StrategyPage() {
     const ok = await deductCredit();
     if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
-    setTimeout(() => {
-      setOutput(`MARKETING STRATEGY: ${business.toUpperCase()}\n\n📊 EXECUTIVE SUMMARY\nA comprehensive marketing plan to help ${business} achieve: ${goals}\n\n🎯 TARGET AUDIENCE\n- Primary: Professionals aged 25-45\n- Secondary: Small business owners\n- Pain points: Time, budget constraints, lack of expertise\n\n📱 CHANNELS\n1. Social Media (Instagram, LinkedIn) — organic + paid\n2. Email Marketing — weekly newsletters\n3. Content Marketing — blog posts, case studies\n4. Paid Advertising — Google Ads, Facebook Ads\n\n📅 90-DAY PLAN\nMonth 1: Foundation — brand presence, content calendar\nMonth 2: Growth — launch campaigns, build email list\nMonth 3: Optimize — analyze data, scale what works\n\n${budget ? `💰 BUDGET: ${budget}\n` : ""}📈 EXPECTED RESULTS\n- 3x increase in brand awareness\n- 2x lead generation improvement\n- Measurable ROI within 90 days`);
-      setLoading(false);
+    try {
+      const prompt = `Create a comprehensive marketing strategy for:
+Business: ${business}
+Goals: ${goals}
+${budget ? `Monthly Budget: ${budget}` : ""}
+
+Include: executive summary, target audience analysis, channel strategy (social, email, content, paid), 90-day action plan with monthly milestones, budget allocation, and expected KPIs.`;
+      const content = await generateWithAI("strategy", prompt);
+      setOutput(content);
       toast.success("Strategy generated!");
-    }, 2000);
+    } catch (e: any) {
+      toast.error(e.message || "Generation failed");
+    } finally { setLoading(false); }
   };
 
   return (
@@ -36,7 +45,7 @@ export default function StrategyPage() {
           <Target className="h-8 w-8 text-orange-500" />
           <div>
             <h1 className="text-2xl font-display font-bold">Strategy Planner</h1>
-            <p className="text-sm text-muted-foreground">Complete marketing strategies in minutes</p>
+            <p className="text-sm text-muted-foreground">AI-powered marketing strategies</p>
           </div>
         </div>
         <Card className="mb-6">
@@ -45,7 +54,7 @@ export default function StrategyPage() {
             <div><Label>Marketing Goals *</Label><Textarea value={goals} onChange={e => setGoals(e.target.value)} placeholder="What do you want to achieve?" rows={3} /></div>
             <div><Label>Monthly Budget (optional)</Label><Input value={budget} onChange={e => setBudget(e.target.value)} placeholder="e.g. $500/month" /></div>
             <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
-              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating...</> : "Generate Strategy"}
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating with AI...</> : "Generate Strategy (1 Credit)"}
             </Button>
           </CardContent>
         </Card>
