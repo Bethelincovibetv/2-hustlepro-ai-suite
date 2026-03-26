@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut } from "lucide-react";
+import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/logo.jpg";
 
@@ -14,7 +14,11 @@ const navItems = [
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { user, credits, signOut } = useAuth();
+  const { user, credits, signOut, isAdmin } = useAuth();
+
+  const allNavItems = isAdmin
+    ? [...navItems, { to: "/admin", icon: Shield, label: "Admin" }]
+    : navItems;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -25,9 +29,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <span className="font-display text-lg font-bold hidden sm:inline">HustlePro AI</span>
           </Link>
           <div className="flex items-center gap-3">
+            {isAdmin && (
+              <Link to="/admin" className="text-xs font-medium text-primary hover:underline hidden sm:inline">
+                <Shield className="h-4 w-4 inline mr-1" />Admin
+              </Link>
+            )}
             <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium">
               <Zap className="h-4 w-4 text-accent" />
-              <span>{user ? credits : 0} Credits</span>
+              <span>{user ? credits : 0}</span>
             </div>
             {user ? (
               <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -52,13 +61,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur md:hidden">
         <div className="flex items-center justify-around py-2">
-          {navItems.map((item) => {
+          {allNavItems.map((item) => {
             const active = location.pathname === item.to;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 text-xs transition-colors ${
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs transition-colors ${
                   active ? "text-primary" : "text-muted-foreground"
                 }`}
               >
