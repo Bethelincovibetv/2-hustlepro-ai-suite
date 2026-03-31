@@ -50,6 +50,7 @@ const App = () => (
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/s/:slug" element={<SalesPageView />} />
             {/* Catch-all: redirect to home instead of showing 404 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
