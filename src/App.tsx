@@ -22,6 +22,9 @@ import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
 import SalesPageView from "./pages/SalesPageView";
+import MySalesPagesPage from "./pages/MySalesPagesPage";
+import LinktreeBuilderPage from "./pages/LinktreeBuilderPage";
+import LinktreeViewPage from "./pages/LinktreeViewPage";
 
 const queryClient = new QueryClient();
 
@@ -44,13 +47,16 @@ const App = () => (
             <Route path="/tools/strategy" element={<StrategyPage />} />
             <Route path="/tools/pricing" element={<PricingCalculatorPage />} />
             <Route path="/tools/sales-page" element={<SalesPageBuilderPage />} />
+            <Route path="/tools/linktree" element={<LinktreeBuilderPage />} />
             <Route path="/vendors" element={<VendorsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/sales-pages" element={<MySalesPagesPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
+            <Route path="/l/:slug" element={<LinktreeViewPage />} />
             {/* Catch-all: redirect to home instead of showing 404 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
