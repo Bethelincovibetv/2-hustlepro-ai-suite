@@ -221,6 +221,54 @@ export type Database = {
         }
         Relationships: []
       }
+      linktree_pages: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          id: string
+          is_published: boolean | null
+          links: Json
+          slug: string
+          social_links: Json
+          template: string
+          theme_color: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_published?: boolean | null
+          links?: Json
+          slug: string
+          social_links?: Json
+          template?: string
+          theme_color?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_published?: boolean | null
+          links?: Json
+          slug?: string
+          social_links?: Json
+          template?: string
+          theme_color?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

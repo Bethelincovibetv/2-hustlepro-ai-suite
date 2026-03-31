@@ -4,6 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { ShoppingBag, CheckCircle, Star, ChevronDown, ChevronUp, ExternalLink, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import CountdownTimer from "@/components/sales/CountdownTimer";
+import AnimatedCounter from "@/components/sales/AnimatedCounter";
+import StickyMobileCTA from "@/components/sales/StickyMobileCTA";
 
 interface SalesPage {
   id: string;
@@ -37,7 +40,7 @@ export default function SalesPageView() {
   const [currentImage, setCurrentImage] = useState(0);
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchPage = async () => {
       const { data } = await supabase
         .from("sales_pages")
         .select("*")
@@ -47,7 +50,7 @@ export default function SalesPageView() {
       setPage(data as any);
       setLoading(false);
     };
-    fetch();
+    fetchPage();
   }, [slug]);
 
   if (loading) return (
@@ -73,9 +76,13 @@ export default function SalesPageView() {
   const ctaUrl = page.checkout_link || page.whatsapp_link || "#";
   const isWhatsApp = !page.checkout_link && !!page.whatsapp_link;
   const youtubeId = page.youtube_url ? extractYouTubeId(page.youtube_url) : null;
+  const ctaText = page.cta_text || (isWhatsApp ? "Order on WhatsApp" : "Buy Now");
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-0">
+      {/* Sticky Mobile CTA */}
+      <StickyMobileCTA ctaUrl={ctaUrl} ctaText={ctaText} isWhatsApp={isWhatsApp} price={page.price} />
+
       {/* Hero Section */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
@@ -95,12 +102,20 @@ export default function SalesPageView() {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button size="lg" variant="hero" className="text-lg px-8 py-6" asChild>
                 <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
-                  {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {page.cta_text || "Order on WhatsApp"}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {page.cta_text || "Buy Now"}</>}
+                  {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
                 </a>
               </Button>
             </div>
           </motion.div>
         </div>
+      </section>
+
+      {/* Countdown Timer */}
+      <section className="container max-w-4xl mx-auto px-4 py-8">
+        <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-4">
+          <p className="text-sm font-semibold text-destructive mb-3 uppercase tracking-wider">Limited Time Offer</p>
+          <CountdownTimer hours={24} />
+        </motion.div>
       </section>
 
       {/* Product Images */}
@@ -113,7 +128,7 @@ export default function SalesPageView() {
             {images.length > 1 && (
               <div className="flex gap-2 justify-center">
                 {images.map((img, i) => (
-                  <button key={i} onClick={() => setCurrentImage(i)} className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${i === currentImage ? 'border-primary scale-110' : 'border-border opacity-60 hover:opacity-100'}`}>
+                  <button key={i} onClick={() => setCurrentImage(i)} className={`w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${i === currentImage ? "border-primary scale-110" : "border-border opacity-60 hover:opacity-100"}`}>
                     <img src={img} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
@@ -132,19 +147,28 @@ export default function SalesPageView() {
         </section>
       )}
 
+      {/* Animated Stats */}
+      <section className="container max-w-4xl mx-auto px-4 py-12">
+        <div className="grid grid-cols-3 gap-6">
+          <AnimatedCounter end={500} suffix="+" label="Happy Customers" />
+          <AnimatedCounter end={98} suffix="%" label="Satisfaction Rate" />
+          <AnimatedCounter end={4.9} suffix="/5" label="Average Rating" duration={1.5} />
+        </div>
+      </section>
+
       {/* Problem / Solution */}
       {(page.problem_text || page.solution_text) && (
         <section className="container max-w-4xl mx-auto px-4 py-16">
           <div className="grid md:grid-cols-2 gap-8">
             {page.problem_text && (
               <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-destructive/5 border border-destructive/20 rounded-2xl p-8">
-                <h2 className="text-2xl font-bold mb-4 text-destructive">😩 The Problem</h2>
+                <h2 className="text-2xl font-bold mb-4 text-destructive">The Problem</h2>
                 <p className="text-muted-foreground leading-relaxed">{page.problem_text}</p>
               </motion.div>
             )}
             {page.solution_text && (
               <motion.div initial={{ opacity: 0, x: 40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-green-500/5 border border-green-500/20 rounded-2xl p-8">
-                <h2 className="text-2xl font-bold mb-4 text-green-600">✅ The Solution</h2>
+                <h2 className="text-2xl font-bold mb-4 text-green-600">The Solution</h2>
                 <p className="text-muted-foreground leading-relaxed">{page.solution_text}</p>
               </motion.div>
             )}
@@ -220,17 +244,19 @@ export default function SalesPageView() {
       <section className="py-16 bg-gradient-to-t from-primary/10 to-transparent">
         <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="container max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-muted-foreground mb-8 text-lg">Don't miss out — grab {page.product_name} today!</p>
-          {page.price && <p className="text-4xl font-black text-primary mb-6">{page.price}</p>}
-          <Button size="lg" variant="hero" className="text-lg px-10 py-6" asChild>
-            <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
-              {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {page.cta_text || "Order Now"}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {page.cta_text || "Buy Now"}</>}
-            </a>
-          </Button>
+          <p className="text-muted-foreground mb-6 text-lg">Don't miss out — grab {page.product_name} today!</p>
+          <CountdownTimer hours={24} />
+          <div className="mt-6">
+            {page.price && <p className="text-4xl font-black text-primary mb-6">{page.price}</p>}
+            <Button size="lg" variant="hero" className="text-lg px-10 py-6" asChild>
+              <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
+                {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
+              </a>
+            </Button>
+          </div>
         </motion.div>
       </section>
 
-      {/* Footer */}
       <footer className="py-6 text-center text-xs text-muted-foreground border-t border-border">
         Powered by <span className="font-semibold text-primary">HustlePro AI</span>
       </footer>
