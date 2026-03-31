@@ -4,92 +4,253 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ShoppingBag, Copy, ExternalLink } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2, ShoppingBag, Copy, ExternalLink, Upload, X, Link, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
 import { supabase } from "@/integrations/supabase/client";
+import { motion } from "framer-motion";
 
 export default function SalesPageBuilderPage() {
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [output, setOutput] = useState("");
+  const [checkoutLink, setCheckoutLink] = useState("");
+  const [whatsappLink, setWhatsappLink] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [images, setImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [generatedSlug, setGeneratedSlug] = useState("");
   const { deductCredit, user } = useAuth();
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (images.length + files.length > 5) {
+      toast.error("Maximum 5 images allowed");
+      return;
+    }
+    setImages(prev => [...prev, ...files]);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => setImagePreviews(prev => [...prev, ev.target?.result as string]);
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const uploadImages = async (): Promise<string[]> => {
+    if (!user) return [];
+    const urls: string[] = [];
+    for (const file of images) {
+      const ext = file.name.split('.').pop();
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("product-images").upload(path, file);
+      if (!error) {
+        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+    }
+    return urls;
+  };
+
   const handleGenerate = async () => {
-    if (!productName || !description) { toast.error("Fill in required fields"); return; }
+    if (!productName || !description) { toast.error("Fill in product name and description"); return; }
+    if (!checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
     const ok = await deductCredit();
     if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
+
     try {
-      const prompt = `Create a high-converting sales page for:
+      // Upload images first
+      const imageUrls = await uploadImages();
+
+      // Generate AI content
+      const prompt = `Create compelling sales page content for:
 Product: ${productName}
 Description: ${description}
 ${price ? `Price: ${price}` : ""}
 
-Write compelling sales page copy including:
-- A powerful headline and subheadline
-- Problem statement (what pain points does this solve?)
-- Solution section (how this product solves it)
-- Key features and benefits (at least 5)
-- Social proof / testimonials (create realistic examples)
-- FAQ section (3-5 questions)
-- Strong call-to-action
-- Guarantee/risk reversal
-- Urgency/scarcity element
+Return a JSON object with these exact keys:
+{
+  "hero_headline": "A powerful, attention-grabbing headline (max 10 words)",
+  "hero_subheadline": "A compelling subheadline that creates urgency (max 20 words)",
+  "problem_text": "Describe the problem this product solves in 2-3 emotional sentences",
+  "solution_text": "Describe how this product is the perfect solution in 2-3 sentences",
+  "features": ["feature 1 with benefit", "feature 2 with benefit", "feature 3 with benefit", "feature 4 with benefit", "feature 5 with benefit"],
+  "testimonials": [{"name": "Customer Name", "text": "Realistic testimonial quote", "role": "Role/Title"}, {"name": "Customer Name 2", "text": "Another testimonial", "role": "Role/Title"}],
+  "faq": [{"q": "Common question?", "a": "Clear answer"}, {"q": "Another question?", "a": "Clear answer"}, {"q": "Third question?", "a": "Clear answer"}],
+  "cta_text": "Strong call-to-action button text (3-5 words)"
+}
 
-Make it persuasive, emotional, and conversion-optimized.`;
+Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.`;
+
       const content = await generateWithAI("sales-page", prompt);
-      setOutput(content);
 
-      // Save to generations
-      if (user) {
-        await supabase.from("generations").insert({
-          user_id: user.id,
-          tool_type: "sales-page",
-          output_text: content,
-          input_data: { productName, description, price } as any,
-        });
+      // Parse AI response
+      let parsed;
+      try {
+        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        parsed = JSON.parse(jsonMatch ? jsonMatch[0] : content);
+      } catch {
+        parsed = {
+          hero_headline: `Get ${productName} Today`,
+          hero_subheadline: description.slice(0, 100),
+          problem_text: "You deserve better.",
+          solution_text: `${productName} is the answer.`,
+          features: [description],
+          testimonials: [],
+          faq: [],
+          cta_text: "Buy Now"
+        };
       }
-      toast.success("Sales page generated!");
+
+      // Generate slug
+      const slug = productName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now().toString(36);
+
+      // Save to database
+      const { error } = await supabase.from("sales_pages").insert({
+        user_id: user!.id,
+        title: productName,
+        product_name: productName,
+        description,
+        price,
+        checkout_link: checkoutLink || null,
+        whatsapp_link: whatsappLink || null,
+        youtube_url: youtubeUrl || null,
+        hero_headline: parsed.hero_headline,
+        hero_subheadline: parsed.hero_subheadline,
+        features: parsed.features,
+        problem_text: parsed.problem_text,
+        solution_text: parsed.solution_text,
+        testimonials: parsed.testimonials,
+        faq: parsed.faq,
+        cta_text: parsed.cta_text || "Buy Now",
+        product_images: imageUrls,
+        is_published: true,
+        slug,
+        generated_content: content,
+      } as any);
+
+      if (error) throw error;
+
+      setGeneratedSlug(slug);
+
+      // Also save to generations
+      await supabase.from("generations").insert({
+        user_id: user!.id,
+        tool_type: "sales-page",
+        output_text: content,
+        input_data: { productName, description, price, slug } as any,
+      });
+
+      toast.success("Sales page created and published!");
     } catch (e: any) {
       toast.error(e.message || "Generation failed");
     } finally { setLoading(false); }
   };
 
+  const shareUrl = generatedSlug ? `${window.location.origin}/s/${generatedSlug}` : "";
+
   return (
     <AppLayout>
       <div className="container py-8 max-w-2xl">
-        <div className="flex items-center gap-3 mb-6">
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 mb-6">
           <ShoppingBag className="h-8 w-8 text-pink-500" />
           <div>
             <h1 className="text-2xl font-display font-bold">Sales Page Builder</h1>
-            <p className="text-sm text-muted-foreground">AI-generated high-converting sales pages</p>
+            <p className="text-sm text-muted-foreground">Create beautiful, high-converting sales pages with shareable links</p>
           </div>
-        </div>
-        <Card className="mb-6">
-          <CardContent className="pt-6 space-y-4">
-            <div><Label>Product Name *</Label><Input value={productName} onChange={e => setProductName(e.target.value)} placeholder="Your product name" /></div>
-            <div><Label>Description *</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your product, its features, and who it's for..." rows={4} /></div>
-            <div><Label>Price (optional)</Label><Input value={price} onChange={e => setPrice(e.target.value)} placeholder="e.g. $49" /></div>
-            <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
-              {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating with AI...</> : "Generate Sales Page (1 Credit)"}
-            </Button>
-          </CardContent>
-        </Card>
-        {output && (
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex justify-between items-center mb-3">
-                <h3 className="font-semibold">Your Sales Page</h3>
-                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
-              </div>
-              <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg">{output}</pre>
-            </CardContent>
-          </Card>
+        </motion.div>
+
+        {generatedSlug ? (
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
+            <Card className="mb-6 border-green-500/50 bg-green-500/5">
+              <CardContent className="pt-6">
+                <h3 className="font-bold text-lg text-green-600 mb-2">🎉 Sales Page Published!</h3>
+                <p className="text-sm text-muted-foreground mb-4">Your sales page is live and ready to share</p>
+                <div className="flex gap-2">
+                  <Input value={shareUrl} readOnly className="flex-1 bg-background" />
+                  <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(shareUrl); toast.success("Link copied!"); }}>
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                  <Button variant="hero" size="sm" onClick={() => window.open(`/s/${generatedSlug}`, '_blank')}>
+                    <ExternalLink className="h-4 w-4 mr-1" /> View
+                  </Button>
+                </div>
+                <Button variant="ghost" className="mt-4 w-full" onClick={() => { setGeneratedSlug(""); setImages([]); setImagePreviews([]); setProductName(""); setDescription(""); setPrice(""); setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl(""); }}>
+                  Create Another Page
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        ) : (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+            <Card className="mb-6">
+              <CardHeader><CardTitle className="text-lg">Product Details</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Product Name *</Label>
+                  <Input value={productName} onChange={e => setProductName(e.target.value)} placeholder="e.g. Premium Marketing Course" />
+                </div>
+                <div>
+                  <Label>Description *</Label>
+                  <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your product, its features, and who it's for..." rows={4} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Price</Label>
+                    <Input value={price} onChange={e => setPrice(e.target.value)} placeholder="e.g. $49" />
+                  </div>
+                  <div>
+                    <Label>CTA / Checkout Link</Label>
+                    <Input value={checkoutLink} onChange={e => setCheckoutLink(e.target.value)} placeholder="https://checkout.com/pay" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>WhatsApp Link</Label>
+                    <Input value={whatsappLink} onChange={e => setWhatsappLink(e.target.value)} placeholder="https://wa.me/1234567890" />
+                  </div>
+                  <div>
+                    <Label>YouTube Video URL</Label>
+                    <Input value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." />
+                  </div>
+                </div>
+
+                {/* Image Upload */}
+                <div>
+                  <Label className="mb-2 block">Product Images (max 5)</Label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {imagePreviews.map((src, i) => (
+                      <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border">
+                        <img src={src} alt="" className="w-full h-full object-cover" />
+                        <button onClick={() => removeImage(i)} className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-black">
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {images.length < 5 && (
+                      <label className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50 transition-colors">
+                        <ImageIcon className="h-6 w-6 text-muted-foreground mb-1" />
+                        <span className="text-xs text-muted-foreground">Upload</span>
+                        <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} />
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full mt-4">
+                  {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Creating Sales Page...</> : "🚀 Generate & Publish Sales Page (1 Credit)"}
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
         )}
       </div>
     </AppLayout>

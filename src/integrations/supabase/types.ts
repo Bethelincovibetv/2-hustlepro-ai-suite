@@ -251,6 +251,84 @@ export type Database = {
         }
         Relationships: []
       }
+      sales_pages: {
+        Row: {
+          checkout_link: string | null
+          created_at: string
+          cta_text: string | null
+          description: string
+          faq: Json | null
+          features: Json | null
+          generated_content: string | null
+          hero_headline: string | null
+          hero_subheadline: string | null
+          id: string
+          is_published: boolean | null
+          price: string | null
+          problem_text: string | null
+          product_images: string[] | null
+          product_name: string
+          slug: string | null
+          solution_text: string | null
+          testimonials: Json | null
+          title: string
+          updated_at: string
+          user_id: string
+          whatsapp_link: string | null
+          youtube_url: string | null
+        }
+        Insert: {
+          checkout_link?: string | null
+          created_at?: string
+          cta_text?: string | null
+          description: string
+          faq?: Json | null
+          features?: Json | null
+          generated_content?: string | null
+          hero_headline?: string | null
+          hero_subheadline?: string | null
+          id?: string
+          is_published?: boolean | null
+          price?: string | null
+          problem_text?: string | null
+          product_images?: string[] | null
+          product_name: string
+          slug?: string | null
+          solution_text?: string | null
+          testimonials?: Json | null
+          title: string
+          updated_at?: string
+          user_id: string
+          whatsapp_link?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          checkout_link?: string | null
+          created_at?: string
+          cta_text?: string | null
+          description?: string
+          faq?: Json | null
+          features?: Json | null
+          generated_content?: string | null
+          hero_headline?: string | null
+          hero_subheadline?: string | null
+          id?: string
+          is_published?: boolean | null
+          price?: string | null
+          problem_text?: string | null
+          product_images?: string[] | null
+          product_name?: string
+          slug?: string | null
+          solution_text?: string | null
+          testimonials?: Json | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp_link?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
       saved_content: {
         Row: {
           content: string
