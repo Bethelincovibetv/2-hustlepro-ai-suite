@@ -21,6 +21,7 @@ import SalesPageBuilderPage from "./pages/tools/SalesPageBuilderPage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
+import SalesPageView from "./pages/SalesPageView";
 
 const queryClient = new QueryClient();
 
