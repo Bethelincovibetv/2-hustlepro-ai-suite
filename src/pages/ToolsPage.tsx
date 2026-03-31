@@ -2,7 +2,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
-  Calculator, Lightbulb, ShoppingBag, ArrowRight
+  Calculator, Lightbulb, ShoppingBag, ArrowRight, Link as LinkIcon
 } from "lucide-react";
 
 const tools = [
@@ -14,6 +14,7 @@ const tools = [
   { icon: Calculator, name: "Pricing Calculator", desc: "Know your worth", to: "/tools/pricing", color: "text-accent", credits: 0 },
   { icon: Lightbulb, name: "Business Ideas", desc: "AI-powered business idea generator", to: "/tools/business-ideas", color: "text-yellow-500", credits: 1 },
   { icon: ShoppingBag, name: "Sales Page Builder", desc: "High-converting sales pages", to: "/tools/sales-page", color: "text-pink-500", credits: 1 },
+  { icon: LinkIcon, name: "Link Tree Creator", desc: "Build your link-in-bio page with templates", to: "/tools/linktree", color: "text-primary", credits: 0 },
 ];
 
 export default function ToolsPage() {

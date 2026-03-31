@@ -1,6 +1,6 @@
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Zap, History, LogIn } from "lucide-react";
+import { User, Zap, History, LogIn, ShoppingBag, Link as LinkIcon, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
@@ -48,6 +48,27 @@ export default function ProfilePage() {
               <p className="text-3xl font-display font-bold mb-1">{user ? credits : 0}</p>
               <p className="text-sm text-muted-foreground mb-4">Credits remaining today</p>
               <Button variant="accent">Get More Credits</Button>
+            </CardContent>
+          </Card>
+
+          {/* My Pages */}
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShoppingBag className="h-5 w-5 text-pink-500" /> My Sales Pages</CardTitle></CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-3">Manage your published sales pages</p>
+              <Link to="/profile/sales-pages">
+                <Button variant="outline" className="w-full">View Sales Pages <ArrowRight className="h-4 w-4 ml-2" /></Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><LinkIcon className="h-5 w-5 text-primary" /> My Link Tree</CardTitle></CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-3">Create and manage your link-in-bio page</p>
+              <Link to="/tools/linktree">
+                <Button variant="outline" className="w-full">Manage Link Tree <ArrowRight className="h-4 w-4 ml-2" /></Button>
+              </Link>
             </CardContent>
           </Card>
 
