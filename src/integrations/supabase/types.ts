@@ -311,9 +311,12 @@ export type Database = {
           hero_headline: string | null
           hero_subheadline: string | null
           id: string
+          is_digital_product: boolean
           is_published: boolean | null
+          paystack_public_key: string | null
           price: string | null
           problem_text: string | null
+          product_access_link: string | null
           product_images: string[] | null
           product_name: string
           slug: string | null
@@ -336,9 +339,12 @@ export type Database = {
           hero_headline?: string | null
           hero_subheadline?: string | null
           id?: string
+          is_digital_product?: boolean
           is_published?: boolean | null
+          paystack_public_key?: string | null
           price?: string | null
           problem_text?: string | null
+          product_access_link?: string | null
           product_images?: string[] | null
           product_name: string
           slug?: string | null
@@ -361,9 +367,12 @@ export type Database = {
           hero_headline?: string | null
           hero_subheadline?: string | null
           id?: string
+          is_digital_product?: boolean
           is_published?: boolean | null
+          paystack_public_key?: string | null
           price?: string | null
           problem_text?: string | null
+          product_access_link?: string | null
           product_images?: string[] | null
           product_name?: string
           slug?: string | null
