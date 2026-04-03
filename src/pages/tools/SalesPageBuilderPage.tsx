@@ -75,7 +75,7 @@ export default function SalesPageBuilderPage() {
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
     if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
-    if (isDigitalProduct && !paystackKey) { toast.error("Enter your Paystack public key for digital product payments"); return; }
+    if (isDigitalProduct && !paystackKey) { toast.error("Set your Paystack public key in Profile → Payment Settings first"); return; }
     if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
     if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
     const ok = await deductCredit();
