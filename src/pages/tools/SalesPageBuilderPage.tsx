@@ -246,17 +246,14 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   )}
                 </div>
 
-                {/* Paystack fields for digital products */}
                 {isDigitalProduct && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-4 p-4 rounded-xl border border-primary/30 bg-primary/5">
                     <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <span className="text-primary">💳</span> Paystack Payment Setup
+                      <span className="text-primary">💳</span> Digital Product Payment
                     </h4>
-                    <div>
-                      <Label>Paystack Public Key *</Label>
-                      <Input value={paystackKey} onChange={e => setPaystackKey(e.target.value)} placeholder="pk_live_xxxxxxxxxxxxxxxx" />
-                      <p className="text-xs text-muted-foreground mt-1">Find this in your Paystack Dashboard → Settings → API Keys</p>
-                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {paystackKey ? "✅ Paystack key loaded from your profile" : "⚠️ Set your Paystack key in Profile → Payment Settings"}
+                    </p>
                     <div>
                       <Label>Product Access Link *</Label>
                       <Input value={productAccessLink} onChange={e => setProductAccessLink(e.target.value)} placeholder="https://drive.google.com/file/... or download link" />
