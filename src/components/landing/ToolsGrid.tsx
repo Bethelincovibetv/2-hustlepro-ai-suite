@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
-  Calculator, Lightbulb, ShoppingBag
+  Calculator, Lightbulb, ShoppingBag, Video, DollarSign
 } from "lucide-react";
 
 const tools = [
@@ -14,6 +14,8 @@ const tools = [
   { icon: Calculator, name: "Pricing Calculator", desc: "Know your worth — free tool", to: "/tools/pricing", free: true, color: "text-accent" },
   { icon: Lightbulb, name: "Business Ideas", desc: "AI-powered business idea generator", to: "/tools/business-ideas", color: "text-yellow-500" },
   { icon: ShoppingBag, name: "Sales Page Builder", desc: "High-converting sales pages with shareable links", to: "/tools/sales-page", color: "text-pink-500" },
+  { icon: Video, name: "Video Script Generator", desc: "Scene-by-scene scripts for AI video tools", to: "/tools/video-script", color: "text-red-500" },
+  { icon: DollarSign, name: "Online Money Guide", desc: "Monetize any skill with a detailed plan", to: "/tools/money-guide", color: "text-green-600" },
 ];
 
 export default function ToolsGrid() {
