@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
+import { Switch } from "@/components/ui/switch";
 
 export default function SalesPageBuilderPage() {
   const [productName, setProductName] = useState("");
@@ -19,6 +20,9 @@ export default function SalesPageBuilderPage() {
   const [checkoutLink, setCheckoutLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [isDigitalProduct, setIsDigitalProduct] = useState(false);
+  const [paystackPublicKey, setPaystackPublicKey] = useState("");
+  const [productAccessLink, setProductAccessLink] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -61,16 +65,17 @@ export default function SalesPageBuilderPage() {
 
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
-    if (!checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
+    if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
+    if (isDigitalProduct && !paystackPublicKey) { toast.error("Enter your Paystack public key for digital product payments"); return; }
+    if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
+    if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
     const ok = await deductCredit();
     if (!ok) { toast.error("Not enough credits"); return; }
     setLoading(true);
 
     try {
-      // Upload images first
       const imageUrls = await uploadImages();
 
-      // Generate AI content
       const prompt = `Create compelling sales page content for:
 Product: ${productName}
 Description: ${description}
@@ -92,7 +97,6 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
 
       const content = await generateWithAI("sales-page", prompt);
 
-      // Parse AI response
       let parsed;
       try {
         const jsonMatch = content.match(/\{[\s\S]*\}/);
@@ -106,22 +110,20 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
           features: [description],
           testimonials: [],
           faq: [],
-          cta_text: "Buy Now"
+          cta_text: isDigitalProduct ? "Buy Now" : "Get It Now"
         };
       }
 
-      // Generate slug
       const slug = productName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now().toString(36);
 
-      // Save to database
       const { error } = await supabase.from("sales_pages").insert({
         user_id: user!.id,
         title: productName,
         product_name: productName,
         description,
         price,
-        checkout_link: checkoutLink || null,
-        whatsapp_link: whatsappLink || null,
+        checkout_link: isDigitalProduct ? null : (checkoutLink || null),
+        whatsapp_link: isDigitalProduct ? null : (whatsappLink || null),
         youtube_url: youtubeUrl || null,
         hero_headline: parsed.hero_headline,
         hero_subheadline: parsed.hero_subheadline,
@@ -135,13 +137,15 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         is_published: true,
         slug,
         generated_content: content,
+        is_digital_product: isDigitalProduct,
+        paystack_public_key: isDigitalProduct ? paystackPublicKey : null,
+        product_access_link: isDigitalProduct ? productAccessLink : null,
       } as any);
 
       if (error) throw error;
 
       setGeneratedSlug(slug);
 
-      // Also save to generations
       await supabase.from("generations").insert({
         user_id: user!.id,
         tool_type: "sales-page",
@@ -156,6 +160,13 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
   };
 
   const shareUrl = generatedSlug ? `${window.location.origin}/s/${generatedSlug}` : "";
+
+  const resetForm = () => {
+    setGeneratedSlug(""); setImages([]); setImagePreviews([]);
+    setProductName(""); setDescription(""); setPrice("");
+    setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
+    setIsDigitalProduct(false); setPaystackPublicKey(""); setProductAccessLink("");
+  };
 
   return (
     <AppLayout>
@@ -183,7 +194,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                     <ExternalLink className="h-4 w-4 mr-1" /> View
                   </Button>
                 </div>
-                <Button variant="ghost" className="mt-4 w-full" onClick={() => { setGeneratedSlug(""); setImages([]); setImagePreviews([]); setProductName(""); setDescription(""); setPrice(""); setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl(""); }}>
+                <Button variant="ghost" className="mt-4 w-full" onClick={resetForm}>
                   Create Another Page
                 </Button>
               </CardContent>
@@ -202,26 +213,68 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   <Label>Description *</Label>
                   <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe your product, its features, and who it's for..." rows={4} />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+
+                {/* Digital Product Toggle */}
+                <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
                   <div>
-                    <Label>Price</Label>
-                    <Input value={price} onChange={e => setPrice(e.target.value)} placeholder="e.g. $49" />
+                    <Label className="text-base font-semibold">Digital Product</Label>
+                    <p className="text-xs text-muted-foreground mt-0.5">Enable Paystack payment to receive money directly</p>
                   </div>
-                  <div>
-                    <Label>CTA / Checkout Link</Label>
-                    <Input value={checkoutLink} onChange={e => setCheckoutLink(e.target.value)} placeholder="https://checkout.com/pay" />
-                  </div>
+                  <Switch checked={isDigitalProduct} onCheckedChange={setIsDigitalProduct} />
                 </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>WhatsApp Link</Label>
-                    <Input value={whatsappLink} onChange={e => setWhatsappLink(e.target.value)} placeholder="https://wa.me/1234567890" />
+                    <Label>Price {isDigitalProduct ? "*" : ""}</Label>
+                    <Input value={price} onChange={e => setPrice(e.target.value)} placeholder={isDigitalProduct ? "e.g. 5000 (in kobo/cents)" : "e.g. $49"} />
+                    {isDigitalProduct && <p className="text-xs text-muted-foreground mt-1">Enter amount in smallest currency unit (e.g. kobo for NGN)</p>}
                   </div>
+                  {!isDigitalProduct && (
+                    <div>
+                      <Label>CTA / Checkout Link</Label>
+                      <Input value={checkoutLink} onChange={e => setCheckoutLink(e.target.value)} placeholder="https://checkout.com/pay" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Paystack fields for digital products */}
+                {isDigitalProduct && (
+                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-4 p-4 rounded-xl border border-primary/30 bg-primary/5">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <span className="text-primary">💳</span> Paystack Payment Setup
+                    </h4>
+                    <div>
+                      <Label>Paystack Public Key *</Label>
+                      <Input value={paystackPublicKey} onChange={e => setPaystackPublicKey(e.target.value)} placeholder="pk_live_xxxxxxxxxxxxxxxx" />
+                      <p className="text-xs text-muted-foreground mt-1">Find this in your Paystack Dashboard → Settings → API Keys</p>
+                    </div>
+                    <div>
+                      <Label>Product Access Link *</Label>
+                      <Input value={productAccessLink} onChange={e => setProductAccessLink(e.target.value)} placeholder="https://drive.google.com/file/... or download link" />
+                      <p className="text-xs text-muted-foreground mt-1">Customer will be redirected here after successful payment</p>
+                    </div>
+                  </motion.div>
+                )}
+
+                {!isDigitalProduct && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>WhatsApp Link</Label>
+                      <Input value={whatsappLink} onChange={e => setWhatsappLink(e.target.value)} placeholder="https://wa.me/1234567890" />
+                    </div>
+                    <div>
+                      <Label>YouTube Video URL</Label>
+                      <Input value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." />
+                    </div>
+                  </div>
+                )}
+
+                {isDigitalProduct && (
                   <div>
                     <Label>YouTube Video URL</Label>
                     <Input value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." />
                   </div>
-                </div>
+                )}
 
                 {/* Image Upload */}
                 <div>

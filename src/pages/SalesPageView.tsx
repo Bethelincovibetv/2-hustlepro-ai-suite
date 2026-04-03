@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import { ShoppingBag, CheckCircle, Star, ChevronDown, ChevronUp, ExternalLink, MessageCircle } from "lucide-react";
+import { ShoppingBag, CheckCircle, Star, ChevronDown, ChevronUp, ExternalLink, MessageCircle, CreditCard, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import CountdownTimer from "@/components/sales/CountdownTimer";
 import AnimatedCounter from "@/components/sales/AnimatedCounter";
 import StickyMobileCTA from "@/components/sales/StickyMobileCTA";
@@ -25,11 +27,101 @@ interface SalesPage {
   faq: any;
   cta_text: string | null;
   product_images: string[] | null;
+  is_digital_product: boolean;
+  paystack_public_key: string | null;
+  product_access_link: string | null;
 }
 
 function extractYouTubeId(url: string): string | null {
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
   return match ? match[1] : null;
+}
+
+function PaystackCheckout({ page }: { page: SalesPage }) {
+  const [email, setEmail] = useState("");
+  const [paying, setPaying] = useState(false);
+
+  const handlePay = useCallback(() => {
+    if (!email || !page.paystack_public_key || !page.price) return;
+
+    setPaying(true);
+
+    // Parse price - assume it's in smallest unit or parse number
+    const amount = parseInt(page.price.replace(/[^0-9]/g, ''), 10);
+    if (isNaN(amount) || amount <= 0) {
+      alert("Invalid price configuration");
+      setPaying(false);
+      return;
+    }
+
+    const ref = `hp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    // Load Paystack inline
+    const handler = (window as any).PaystackPop?.setup({
+      key: page.paystack_public_key,
+      email,
+      amount, // in kobo/cents
+      ref,
+      currency: "NGN",
+      callback: () => {
+        // Payment successful - redirect to product access link
+        if (page.product_access_link) {
+          window.location.href = page.product_access_link;
+        }
+      },
+      onClose: () => {
+        setPaying(false);
+      },
+    });
+
+    if (handler) {
+      handler.openIframe();
+    } else {
+      alert("Payment system loading... please try again in a moment.");
+      setPaying(false);
+    }
+  }, [email, page]);
+
+  return (
+    <div className="w-full max-w-md mx-auto">
+      <div className="bg-card border border-border rounded-2xl p-6 shadow-lg">
+        <div className="flex items-center gap-2 mb-4">
+          <Lock className="h-4 w-4 text-green-500" />
+          <span className="text-sm font-medium text-green-600">Secure Payment via Paystack</span>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <Label>Email Address</Label>
+            <Input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="your@email.com"
+              className="mt-1"
+            />
+          </div>
+          <Button
+            onClick={handlePay}
+            disabled={!email || paying}
+            variant="hero"
+            className="w-full py-6 text-lg"
+          >
+            {paying ? (
+              "Processing..."
+            ) : (
+              <>
+                <CreditCard className="h-5 w-5 mr-2" />
+                Pay {page.price} Now
+              </>
+            )}
+          </Button>
+          <p className="text-xs text-center text-muted-foreground">
+            You'll get instant access after payment
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function SalesPageView() {
@@ -38,6 +130,17 @@ export default function SalesPageView() {
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [currentImage, setCurrentImage] = useState(0);
+
+  useEffect(() => {
+    // Load Paystack script
+    if (!document.getElementById("paystack-script")) {
+      const script = document.createElement("script");
+      script.id = "paystack-script";
+      script.src = "https://js.paystack.co/v2/inline.js";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchPage = async () => {
@@ -73,15 +176,28 @@ export default function SalesPageView() {
   const testimonials = Array.isArray(page.testimonials) ? page.testimonials : [];
   const faq = Array.isArray(page.faq) ? page.faq : [];
   const images = page.product_images || [];
-  const ctaUrl = page.checkout_link || page.whatsapp_link || "#";
-  const isWhatsApp = !page.checkout_link && !!page.whatsapp_link;
+  const isDigital = page.is_digital_product && page.paystack_public_key;
+  const ctaUrl = isDigital ? "#pay" : (page.checkout_link || page.whatsapp_link || "#");
+  const isWhatsApp = !isDigital && !page.checkout_link && !!page.whatsapp_link;
   const youtubeId = page.youtube_url ? extractYouTubeId(page.youtube_url) : null;
-  const ctaText = page.cta_text || (isWhatsApp ? "Order on WhatsApp" : "Buy Now");
+  const ctaText = page.cta_text || (isDigital ? "Buy Now" : isWhatsApp ? "Order on WhatsApp" : "Buy Now");
+
+  const scrollToPay = () => {
+    document.getElementById("paystack-section")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-0">
-      {/* Sticky Mobile CTA */}
-      <StickyMobileCTA ctaUrl={ctaUrl} ctaText={ctaText} isWhatsApp={isWhatsApp} price={page.price} />
+      {!isDigital && <StickyMobileCTA ctaUrl={ctaUrl} ctaText={ctaText} isWhatsApp={isWhatsApp} price={page.price} />}
+
+      {/* Sticky Mobile CTA for digital products */}
+      {isDigital && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card/95 backdrop-blur border-t border-border p-3">
+          <Button onClick={scrollToPay} variant="hero" className="w-full py-5 text-base">
+            <CreditCard className="h-4 w-4 mr-2" /> Pay {page.price} Now
+          </Button>
+        </div>
+      )}
 
       {/* Hero Section */}
       <section className="relative overflow-hidden">
@@ -100,11 +216,17 @@ export default function SalesPageView() {
               </motion.div>
             )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button size="lg" variant="hero" className="text-lg px-8 py-6" asChild>
-                <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
-                  {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
-                </a>
-              </Button>
+              {isDigital ? (
+                <Button size="lg" variant="hero" className="text-lg px-8 py-6" onClick={scrollToPay}>
+                  <CreditCard className="h-5 w-5 mr-2" /> {ctaText}
+                </Button>
+              ) : (
+                <Button size="lg" variant="hero" className="text-lg px-8 py-6" asChild>
+                  <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
+                    {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
+                  </a>
+                </Button>
+              )}
             </div>
           </motion.div>
         </div>
@@ -179,9 +301,7 @@ export default function SalesPageView() {
       {/* Features */}
       {features.length > 0 && (
         <section className="container max-w-4xl mx-auto px-4 py-16">
-          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">
-            What You Get
-          </motion.h2>
+          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">What You Get</motion.h2>
           <div className="grid md:grid-cols-2 gap-4">
             {features.map((feature: string, i: number) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="flex gap-3 p-4 rounded-xl bg-card border border-border">
@@ -193,13 +313,24 @@ export default function SalesPageView() {
         </section>
       )}
 
+      {/* Paystack Payment Section */}
+      {isDigital && (
+        <section id="paystack-section" className="py-16 bg-primary/5">
+          <div className="container max-w-4xl mx-auto px-4">
+            <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-8">
+              <h2 className="text-3xl font-bold mb-2">Get Instant Access</h2>
+              <p className="text-muted-foreground">Complete your purchase to unlock {page.product_name}</p>
+            </motion.div>
+            <PaystackCheckout page={page} />
+          </div>
+        </section>
+      )}
+
       {/* Testimonials */}
       {testimonials.length > 0 && (
         <section className="bg-muted/50 py-16">
           <div className="container max-w-4xl mx-auto px-4">
-            <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">
-              What People Are Saying
-            </motion.h2>
+            <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">What People Are Saying</motion.h2>
             <div className="grid md:grid-cols-2 gap-6">
               {testimonials.map((t: any, i: number) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }} className="bg-card rounded-2xl p-6 border border-border shadow-sm">
@@ -219,9 +350,7 @@ export default function SalesPageView() {
       {/* FAQ */}
       {faq.length > 0 && (
         <section className="container max-w-4xl mx-auto px-4 py-16">
-          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">
-            Frequently Asked Questions
-          </motion.h2>
+          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-10">Frequently Asked Questions</motion.h2>
           <div className="space-y-3 max-w-2xl mx-auto">
             {faq.map((item: any, i: number) => (
               <motion.div key={i} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="border border-border rounded-xl overflow-hidden">
@@ -230,9 +359,7 @@ export default function SalesPageView() {
                   {openFaq === i ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
                 </button>
                 {openFaq === i && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="px-4 pb-4 text-muted-foreground">
-                    {item.a}
-                  </motion.div>
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="px-4 pb-4 text-muted-foreground">{item.a}</motion.div>
                 )}
               </motion.div>
             ))}
@@ -248,11 +375,17 @@ export default function SalesPageView() {
           <CountdownTimer hours={24} />
           <div className="mt-6">
             {page.price && <p className="text-4xl font-black text-primary mb-6">{page.price}</p>}
-            <Button size="lg" variant="hero" className="text-lg px-10 py-6" asChild>
-              <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
-                {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
-              </a>
-            </Button>
+            {isDigital ? (
+              <Button size="lg" variant="hero" className="text-lg px-10 py-6" onClick={scrollToPay}>
+                <CreditCard className="h-5 w-5 mr-2" /> {ctaText}
+              </Button>
+            ) : (
+              <Button size="lg" variant="hero" className="text-lg px-10 py-6" asChild>
+                <a href={ctaUrl} target="_blank" rel="noopener noreferrer">
+                  {isWhatsApp ? <><MessageCircle className="h-5 w-5 mr-2" /> {ctaText}</> : <><ExternalLink className="h-5 w-5 mr-2" /> {ctaText}</>}
+                </a>
+              </Button>
+            )}
           </div>
         </motion.div>
       </section>
