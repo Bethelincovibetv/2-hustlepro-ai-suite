@@ -21,13 +21,22 @@ export default function SalesPageBuilderPage() {
   const [whatsappLink, setWhatsappLink] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [isDigitalProduct, setIsDigitalProduct] = useState(false);
-  const [paystackPublicKey, setPaystackPublicKey] = useState("");
   const [productAccessLink, setProductAccessLink] = useState("");
+  const [paystackKey, setPaystackKey] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
   const { deductCredit, user } = useAuth();
+
+  // Load Paystack key from profile
+  useEffect(() => {
+    if (user) {
+      supabase.from("profiles").select("paystack_public_key").eq("user_id", user.id).single().then(({ data }) => {
+        if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
+      });
+    }
+  }, [user]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
