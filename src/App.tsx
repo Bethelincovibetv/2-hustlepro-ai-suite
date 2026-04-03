@@ -20,6 +20,7 @@ import PricingCalculatorPage from "./pages/tools/PricingCalculatorPage";
 import SalesPageBuilderPage from "./pages/tools/SalesPageBuilderPage";
 import VideoScriptPage from "./pages/tools/VideoScriptPage";
 import MoneyGuidePage from "./pages/tools/MoneyGuidePage";
+import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
 import SalesPageView from "./pages/SalesPageView";
