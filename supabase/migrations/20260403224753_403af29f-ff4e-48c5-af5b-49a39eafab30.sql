@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN paystack_public_key text DEFAULT NULL;

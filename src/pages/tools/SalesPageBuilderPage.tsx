@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,13 +21,22 @@ export default function SalesPageBuilderPage() {
   const [whatsappLink, setWhatsappLink] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [isDigitalProduct, setIsDigitalProduct] = useState(false);
-  const [paystackPublicKey, setPaystackPublicKey] = useState("");
   const [productAccessLink, setProductAccessLink] = useState("");
+  const [paystackKey, setPaystackKey] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
   const { deductCredit, user } = useAuth();
+
+  // Load Paystack key from profile
+  useEffect(() => {
+    if (user) {
+      supabase.from("profiles").select("paystack_public_key").eq("user_id", user.id).single().then(({ data }) => {
+        if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
+      });
+    }
+  }, [user]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -66,7 +75,7 @@ export default function SalesPageBuilderPage() {
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
     if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
-    if (isDigitalProduct && !paystackPublicKey) { toast.error("Enter your Paystack public key for digital product payments"); return; }
+    if (isDigitalProduct && !paystackKey) { toast.error("Set your Paystack public key in Profile → Payment Settings first"); return; }
     if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
     if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
     const ok = await deductCredit();
@@ -138,7 +147,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         slug,
         generated_content: content,
         is_digital_product: isDigitalProduct,
-        paystack_public_key: isDigitalProduct ? paystackPublicKey : null,
+        paystack_public_key: isDigitalProduct ? paystackKey : null,
         product_access_link: isDigitalProduct ? productAccessLink : null,
       } as any);
 
@@ -165,7 +174,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     setGeneratedSlug(""); setImages([]); setImagePreviews([]);
     setProductName(""); setDescription(""); setPrice("");
     setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
-    setIsDigitalProduct(false); setPaystackPublicKey(""); setProductAccessLink("");
+    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink("");
   };
 
   return (
@@ -237,17 +246,14 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   )}
                 </div>
 
-                {/* Paystack fields for digital products */}
                 {isDigitalProduct && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-4 p-4 rounded-xl border border-primary/30 bg-primary/5">
                     <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <span className="text-primary">💳</span> Paystack Payment Setup
+                      <span className="text-primary">💳</span> Digital Product Payment
                     </h4>
-                    <div>
-                      <Label>Paystack Public Key *</Label>
-                      <Input value={paystackPublicKey} onChange={e => setPaystackPublicKey(e.target.value)} placeholder="pk_live_xxxxxxxxxxxxxxxx" />
-                      <p className="text-xs text-muted-foreground mt-1">Find this in your Paystack Dashboard → Settings → API Keys</p>
-                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {paystackKey ? "✅ Paystack key loaded from your profile" : "⚠️ Set your Paystack key in Profile → Payment Settings"}
+                    </p>
                     <div>
                       <Label>Product Access Link *</Label>
                       <Input value={productAccessLink} onChange={e => setProductAccessLink(e.target.value)} placeholder="https://drive.google.com/file/... or download link" />
