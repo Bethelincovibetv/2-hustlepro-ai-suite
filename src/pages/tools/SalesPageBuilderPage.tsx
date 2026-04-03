@@ -75,7 +75,7 @@ export default function SalesPageBuilderPage() {
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
     if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
-    if (isDigitalProduct && !paystackPublicKey) { toast.error("Enter your Paystack public key for digital product payments"); return; }
+    if (isDigitalProduct && !paystackKey) { toast.error("Enter your Paystack public key for digital product payments"); return; }
     if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
     if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
     const ok = await deductCredit();
@@ -147,7 +147,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         slug,
         generated_content: content,
         is_digital_product: isDigitalProduct,
-        paystack_public_key: isDigitalProduct ? paystackPublicKey : null,
+        paystack_public_key: isDigitalProduct ? paystackKey : null,
         product_access_link: isDigitalProduct ? productAccessLink : null,
       } as any);
 
@@ -174,7 +174,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     setGeneratedSlug(""); setImages([]); setImagePreviews([]);
     setProductName(""); setDescription(""); setPrice("");
     setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
-    setIsDigitalProduct(false); setPaystackPublicKey(""); setProductAccessLink("");
+    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink("");
   };
 
   return (
@@ -254,7 +254,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                     </h4>
                     <div>
                       <Label>Paystack Public Key *</Label>
-                      <Input value={paystackPublicKey} onChange={e => setPaystackPublicKey(e.target.value)} placeholder="pk_live_xxxxxxxxxxxxxxxx" />
+                      <Input value={paystackKey} onChange={e => setPaystackKey(e.target.value)} placeholder="pk_live_xxxxxxxxxxxxxxxx" />
                       <p className="text-xs text-muted-foreground mt-1">Find this in your Paystack Dashboard → Settings → API Keys</p>
                     </div>
                     <div>
