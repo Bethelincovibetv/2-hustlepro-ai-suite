@@ -62,6 +62,7 @@ const App = () => (
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/vendor-portal" element={<VendorPortalPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
