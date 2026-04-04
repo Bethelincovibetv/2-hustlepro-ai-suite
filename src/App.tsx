@@ -27,6 +27,8 @@ import SalesPageView from "./pages/SalesPageView";
 import MySalesPagesPage from "./pages/MySalesPagesPage";
 import LinktreeBuilderPage from "./pages/LinktreeBuilderPage";
 import LinktreeViewPage from "./pages/LinktreeViewPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsOfServicePage from "./pages/TermsOfServicePage";
 
 const queryClient = new QueryClient();
 
