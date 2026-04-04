@@ -23,6 +23,7 @@ import MoneyGuidePage from "./pages/tools/MoneyGuidePage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
+import VendorPortalPage from "./pages/VendorPortalPage";
 import SalesPageView from "./pages/SalesPageView";
 import MySalesPagesPage from "./pages/MySalesPagesPage";
 import LinktreeBuilderPage from "./pages/LinktreeBuilderPage";
@@ -61,6 +62,7 @@ const App = () => (
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/vendor-portal" element={<VendorPortalPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />

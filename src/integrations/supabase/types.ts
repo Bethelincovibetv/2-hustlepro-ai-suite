@@ -191,6 +191,42 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_sliders: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          link_url: string | null
+          sort_order: number
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          link_url?: string | null
+          sort_order?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          link_url?: string | null
+          sort_order?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       generations: {
         Row: {
           created_at: string
@@ -442,6 +478,21 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      vendor_upgrade_settings: {
+        Row: {
+          credit_cost: number
+          id: string
+        }
+        Insert: {
+          credit_cost?: number
+          id?: string
+        }
+        Update: {
+          credit_cost?: number
+          id?: string
         }
         Relationships: []
       }

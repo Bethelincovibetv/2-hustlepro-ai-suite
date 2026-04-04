@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import DashboardSlider from "@/components/dashboard/DashboardSlider";
 
 const tools = [
   { icon: Megaphone, name: "Ad Copy", to: "/tools/ad-copy", color: "bg-primary/10 text-primary" },
@@ -30,6 +31,9 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="container py-6">
+        {/* Slider */}
+        <DashboardSlider />
+
         {/* Welcome */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <h1 className="text-2xl font-display font-bold mb-1">
