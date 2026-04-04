@@ -62,8 +62,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
               <h4 className="font-display font-semibold text-primary-foreground mb-3">Company</h4>
               <ul className="space-y-2 text-sm">
                 <li>Goodgift Digital</li>
-                <li>Terms of Service</li>
-                <li>Privacy Policy</li>
+                <li><Link to="/terms" className="hover:text-primary-foreground transition-colors">Terms of Service</Link></li>
+                <li><Link to="/privacy" className="hover:text-primary-foreground transition-colors">Privacy Policy</Link></li>
               </ul>
             </div>
           </div>
