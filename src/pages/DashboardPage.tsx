@@ -31,6 +31,9 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="container py-6">
+        {/* Slider */}
+        <DashboardSlider />
+
         {/* Welcome */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <h1 className="text-2xl font-display font-bold mb-1">
