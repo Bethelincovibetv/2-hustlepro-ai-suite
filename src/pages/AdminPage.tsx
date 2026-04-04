@@ -150,7 +150,9 @@ export default function AdminPage() {
   };
 
   const updateUpgradeCost = async () => {
-    const { error } = await supabase.from("vendor_upgrade_settings").update({ credit_cost: upgradeCost }).neq("id", "00000000-0000-0000-0000-000000000000");
+    const { data: settings } = await supabase.from("vendor_upgrade_settings").select("id").limit(1).single();
+    if (!settings) return toast.error("No settings found");
+    const { error } = await supabase.from("vendor_upgrade_settings").update({ credit_cost: upgradeCost }).eq("id", settings.id);
     if (!error) toast.success("Upgrade cost updated");
     else toast.error("Failed to update");
   };
