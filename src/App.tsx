@@ -23,6 +23,7 @@ import MoneyGuidePage from "./pages/tools/MoneyGuidePage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
+import VendorPortalPage from "./pages/VendorPortalPage";
 import SalesPageView from "./pages/SalesPageView";
 import MySalesPagesPage from "./pages/MySalesPagesPage";
 import LinktreeBuilderPage from "./pages/LinktreeBuilderPage";
