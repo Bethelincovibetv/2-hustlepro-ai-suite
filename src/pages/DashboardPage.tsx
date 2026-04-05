@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import DashboardSlider from "@/components/dashboard/DashboardSlider";
+import GGDAdBanner from "@/components/ads/GGDAdBanner";
 
 const tools = [
   { icon: Megaphone, name: "Ad Copy", to: "/tools/ad-copy", color: "bg-primary/10 text-primary" },
@@ -33,6 +34,9 @@ export default function DashboardPage() {
       <div className="container py-6">
         {/* Slider */}
         <DashboardSlider />
+
+        {/* GGD Ad Network Banner */}
+        <GGDAdBanner className="mb-6" />
 
         {/* Welcome */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
@@ -109,8 +113,8 @@ export default function DashboardPage() {
           </motion.div>
         </div>
 
-        {/* Ad Network Banner */}
-        <div id="ggd-ad-container" className="mb-4" />
+        {/* Bottom Ad */}
+        <GGDAdBanner className="mb-4" />
       </div>
     </AppLayout>
   );

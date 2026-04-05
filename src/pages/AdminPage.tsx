@@ -7,15 +7,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Shield, Users, Zap, Megaphone, Settings, Search, Image, UserPlus } from "lucide-react";
+import { Shield, Users, Zap, Megaphone, Settings, Search, Image, UserPlus, Globe } from "lucide-react";
 
 interface UserProfile { user_id: string; display_name: string | null; bio: string | null; }
 interface Wallet { user_id: string; balance: number; }
 interface Vendor { id: string; vendor_name: string; user_id: string; approved: boolean; is_active: boolean; }
 interface Campaign { id: string; title: string; status: string; user_id: string; impressions: number; clicks: number; credits_charged: number; duration_days?: number; }
 interface Slider { id: string; image_url: string; title: string | null; description: string | null; link_url: string | null; sort_order: number; is_active: boolean; }
+interface AdPricing { id: string; duration_days: number; credit_cost: number; label: string; is_active: boolean; }
+interface AdNetworkSettings { id: string; api_key: string; auto_approve: boolean; is_active: boolean; }
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -25,11 +29,14 @@ export default function AdminPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [sliders, setSliders] = useState<Slider[]>([]);
+  const [adPricing, setAdPricing] = useState<AdPricing[]>([]);
+  const [adNetwork, setAdNetwork] = useState<AdNetworkSettings | null>(null);
   const [userRoles, setUserRoles] = useState<Record<string, string[]>>({});
   const [creditAmounts, setCreditAmounts] = useState<Record<string, string>>({});
   const [userSearch, setUserSearch] = useState("");
   const [newSlider, setNewSlider] = useState({ image_url: "", title: "", description: "", link_url: "" });
   const [upgradeCost, setUpgradeCost] = useState(50);
+  const [newPricing, setNewPricing] = useState({ duration_days: "", credit_cost: "", label: "" });
 
   useEffect(() => {
     if (!user) return;
@@ -40,7 +47,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isAdmin) return;
     const fetchAll = async () => {
-      const [profilesRes, walletsRes, vendorsRes, campaignsRes, slidersRes, rolesRes, settingsRes] = await Promise.all([
+      const [profilesRes, walletsRes, vendorsRes, campaignsRes, slidersRes, rolesRes, settingsRes, pricingRes, networkRes] = await Promise.all([
         supabase.from("profiles").select("user_id, display_name, bio"),
         supabase.from("credit_wallets").select("user_id, balance"),
         supabase.from("credit_vendors").select("*"),
@@ -48,12 +55,16 @@ export default function AdminPage() {
         supabase.from("dashboard_sliders").select("*").order("sort_order"),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("vendor_upgrade_settings").select("*").limit(1).single(),
+        supabase.from("ad_pricing").select("*").order("duration_days"),
+        supabase.from("ad_network_settings").select("*").limit(1).single(),
       ]);
       if (profilesRes.data) setUsers(profilesRes.data);
       if (walletsRes.data) setWallets(walletsRes.data);
       if (vendorsRes.data) setVendors(vendorsRes.data);
       if (campaignsRes.data) setCampaigns(campaignsRes.data as Campaign[]);
       if (slidersRes.data) setSliders(slidersRes.data);
+      if (pricingRes.data) setAdPricing(pricingRes.data);
+      if (networkRes.data) setAdNetwork(networkRes.data as AdNetworkSettings);
       if (settingsRes.data) setUpgradeCost(settingsRes.data.credit_cost);
       if (rolesRes.data) {
         const map: Record<string, string[]> = {};
@@ -81,10 +92,8 @@ export default function AdminPage() {
   };
 
   const upgradeToVendor = async (userId: string, displayName: string) => {
-    // Add vendor role
     const { error: roleErr } = await supabase.from("user_roles").insert({ user_id: userId, role: "vendor" as any });
     if (roleErr) return toast.error("Failed to assign vendor role");
-    // Create vendor profile if not exists
     const existing = vendors.find(v => v.user_id === userId);
     if (!existing) {
       await supabase.from("credit_vendors").insert({ user_id: userId, vendor_name: displayName || "Vendor", approved: true });
@@ -157,6 +166,41 @@ export default function AdminPage() {
     else toast.error("Failed to update");
   };
 
+  // Ad Network Settings
+  const saveAdNetwork = async () => {
+    if (!adNetwork) return;
+    const { error } = await supabase.from("ad_network_settings").update({
+      api_key: adNetwork.api_key,
+      auto_approve: adNetwork.auto_approve,
+      is_active: adNetwork.is_active,
+    }).eq("id", adNetwork.id);
+    if (!error) toast.success("Ad network settings saved");
+    else toast.error("Failed to save");
+  };
+
+  // Ad Pricing
+  const addPricing = async () => {
+    const days = parseInt(newPricing.duration_days);
+    const cost = parseInt(newPricing.credit_cost);
+    if (!days || !cost || !newPricing.label) return toast.error("Fill all fields");
+    const { data, error } = await supabase.from("ad_pricing").insert({
+      duration_days: days,
+      credit_cost: cost,
+      label: newPricing.label,
+    }).select().single();
+    if (!error && data) {
+      setAdPricing(prev => [...prev, data].sort((a, b) => a.duration_days - b.duration_days));
+      setNewPricing({ duration_days: "", credit_cost: "", label: "" });
+      toast.success("Pricing added");
+    }
+  };
+
+  const deletePricing = async (id: string) => {
+    await supabase.from("ad_pricing").delete().eq("id", id);
+    setAdPricing(prev => prev.filter(p => p.id !== id));
+    toast.success("Pricing removed");
+  };
+
   if (!user) return <Navigate to="/auth" replace />;
   if (isAdmin === null) return <AppLayout><div className="container py-8 text-center">Loading...</div></AppLayout>;
   if (!isAdmin) return <Navigate to="/" replace />;
@@ -182,8 +226,10 @@ export default function AdminPage() {
             <TabsTrigger value="vendors"><Settings className="h-4 w-4 mr-1" /> Vendors</TabsTrigger>
             <TabsTrigger value="sliders"><Image className="h-4 w-4 mr-1" /> Sliders</TabsTrigger>
             <TabsTrigger value="ads"><Megaphone className="h-4 w-4 mr-1" /> Ads</TabsTrigger>
+            <TabsTrigger value="ad-network"><Globe className="h-4 w-4 mr-1" /> GGD Network</TabsTrigger>
           </TabsList>
 
+          {/* Users Tab */}
           <TabsContent value="users">
             <div className="relative mb-4">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -229,6 +275,7 @@ export default function AdminPage() {
             </div>
           </TabsContent>
 
+          {/* Vendors Tab */}
           <TabsContent value="vendors">
             <Card className="mb-4">
               <CardHeader><CardTitle className="text-base">Vendor Upgrade Settings</CardTitle></CardHeader>
@@ -257,6 +304,7 @@ export default function AdminPage() {
             </div>
           </TabsContent>
 
+          {/* Sliders Tab */}
           <TabsContent value="sliders">
             <Card className="mb-4">
               <CardHeader><CardTitle className="text-base">Add New Slider</CardTitle></CardHeader>
@@ -289,6 +337,7 @@ export default function AdminPage() {
             </div>
           </TabsContent>
 
+          {/* Ads Tab */}
           <TabsContent value="ads">
             <div className="space-y-3">
               {campaigns.length === 0 ? (
@@ -301,7 +350,7 @@ export default function AdminPage() {
                       <Badge variant={c.status === "active" ? "default" : "secondary"}>{c.status}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mb-2">
-                      👁 {c.impressions} · 🖱 {c.clicks} · 💰 {c.credits_charged} credits
+                      {c.impressions} views · {c.clicks} clicks · {c.credits_charged} credits
                     </p>
                     <div className="flex gap-2">
                       {c.status === "pending" && (
@@ -317,16 +366,82 @@ export default function AdminPage() {
                   </CardContent>
                 </Card>
               ))}
+            </div>
+          </TabsContent>
 
-              <Card className="mt-6">
-                <CardHeader><CardTitle className="text-base">Ad Embed Code</CardTitle></CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground mb-2">Paste this on any website to show GGD Ad Network banners:</p>
-                  <pre className="bg-muted p-3 rounded text-xs overflow-x-auto">{`<div id="ggd-ad"></div>\n<script src="${window.location.origin}/functions/v1/serve-ad?format=script"></script>`}</pre>
-                  <Button size="sm" variant="outline" className="mt-2" onClick={() => {
-                    navigator.clipboard.writeText(`<div id="ggd-ad"></div>\n<script src="${window.location.origin}/functions/v1/serve-ad?format=script"></script>`);
-                    toast.success("Embed code copied!");
-                  }}>Copy Code</Button>
+          {/* GGD Ad Network Tab */}
+          <TabsContent value="ad-network">
+            <div className="space-y-4">
+              {/* API Key & Settings */}
+              <Card>
+                <CardHeader><CardTitle className="text-base">GGD Ad Network API Settings</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="ggd-api-key">API Key</Label>
+                    <Input
+                      id="ggd-api-key"
+                      type="password"
+                      placeholder="Enter your GGD AD NETWORK API key"
+                      value={adNetwork?.api_key || ""}
+                      onChange={e => setAdNetwork(prev => prev ? { ...prev, api_key: e.target.value } : prev)}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">This key is used to fetch and display ads from the GGD network across the platform.</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      checked={adNetwork?.is_active ?? true}
+                      onCheckedChange={v => setAdNetwork(prev => prev ? { ...prev, is_active: v } : prev)}
+                    />
+                    <Label>Enable Ad Network</Label>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      checked={adNetwork?.auto_approve ?? false}
+                      onCheckedChange={v => setAdNetwork(prev => prev ? { ...prev, auto_approve: v } : prev)}
+                    />
+                    <Label>Auto-Approve User Ad Campaigns</Label>
+                  </div>
+                  <Button onClick={saveAdNetwork}>Save Network Settings</Button>
+                </CardContent>
+              </Card>
+
+              {/* Ad Pricing Management */}
+              <Card>
+                <CardHeader><CardTitle className="text-base">Ad Duration & Pricing</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-3 gap-2">
+                    <Input type="number" placeholder="Days (1-30)" min={1} max={30}
+                      value={newPricing.duration_days}
+                      onChange={e => setNewPricing(p => ({ ...p, duration_days: e.target.value }))}
+                    />
+                    <Input type="number" placeholder="Credits"
+                      value={newPricing.credit_cost}
+                      onChange={e => setNewPricing(p => ({ ...p, credit_cost: e.target.value }))}
+                    />
+                    <Input placeholder="Label (e.g. 7 Days)"
+                      value={newPricing.label}
+                      onChange={e => setNewPricing(p => ({ ...p, label: e.target.value }))}
+                    />
+                  </div>
+                  <Button size="sm" onClick={addPricing}>Add Pricing Tier</Button>
+
+                  <div className="space-y-2 mt-2">
+                    {adPricing.map(p => (
+                      <div key={p.id} className="flex items-center justify-between rounded-lg border border-border p-3">
+                        <div>
+                          <span className="font-semibold text-sm">{p.label}</span>
+                          <span className="text-xs text-muted-foreground ml-2">({p.duration_days} days)</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary">{p.credit_cost} credits</Badge>
+                          <Button size="sm" variant="ghost" className="text-destructive h-7 px-2" onClick={() => deletePricing(p.id)}>×</Button>
+                        </div>
+                      </div>
+                    ))}
+                    {adPricing.length === 0 && (
+                      <p className="text-sm text-muted-foreground text-center py-3">No pricing tiers set. Add durations from 1 to 30 days.</p>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>
