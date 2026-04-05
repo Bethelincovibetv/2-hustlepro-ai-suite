@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Plus, Eye, MousePointerClick, Clock, CheckCircle2, XCircle, Pause } from "lucide-react";
+import { Plus, Eye, MousePointerClick, Clock, CheckCircle2, XCircle, Pause, BarChart3, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 
@@ -33,6 +33,12 @@ export default function MyAdsPage() {
       });
   }, [user]);
 
+  const totalImpressions = campaigns.reduce((s, c) => s + (c.impressions || 0), 0);
+  const totalClicks = campaigns.reduce((s, c) => s + (c.clicks || 0), 0);
+  const totalSpent = campaigns.reduce((s, c) => s + (c.credits_charged || 0), 0);
+  const ctr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(1) : "0.0";
+  const activeCampaigns = campaigns.filter((c) => c.status === "active").length;
+
   return (
     <AppLayout>
       <div className="container py-8 max-w-3xl">
@@ -47,6 +53,43 @@ export default function MyAdsPage() {
             </Button>
           </Link>
         </div>
+
+        {/* Analytics Overview */}
+        {campaigns.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            {[
+              { label: "Impressions", value: totalImpressions.toLocaleString(), icon: Eye, color: "text-blue-500" },
+              { label: "Clicks", value: totalClicks.toLocaleString(), icon: MousePointerClick, color: "text-green-500" },
+              { label: "CTR", value: `${ctr}%`, icon: TrendingUp, color: "text-accent" },
+              { label: "Active", value: activeCampaigns, icon: BarChart3, color: "text-primary" },
+            ].map((stat, i) => (
+              <motion.div key={stat.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                <Card>
+                  <CardContent className="py-4 text-center">
+                    <stat.icon className={`h-5 w-5 mx-auto mb-1 ${stat.color}`} />
+                    <p className="text-lg font-bold">{stat.value}</p>
+                    <p className="text-[11px] text-muted-foreground">{stat.label}</p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* Credits spent summary */}
+        {campaigns.length > 0 && (
+          <Card className="mb-6">
+            <CardContent className="py-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Total Credits Spent</p>
+                <p className="text-2xl font-bold text-primary">{totalSpent}</p>
+              </div>
+              <Link to="/vendors">
+                <Button variant="outline" size="sm">Get More Credits</Button>
+              </Link>
+            </CardContent>
+          </Card>
+        )}
 
         {campaigns.length === 0 ? (
           <Card>
@@ -64,6 +107,7 @@ export default function MyAdsPage() {
             {campaigns.map((c, i) => {
               const sc = statusConfig[c.status] || statusConfig.pending;
               const StatusIcon = sc.icon;
+              const itemCtr = c.impressions > 0 ? ((c.clicks / c.impressions) * 100).toFixed(1) : "0.0";
               return (
                 <motion.div key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
                   <Card>
@@ -74,8 +118,9 @@ export default function MyAdsPage() {
                         <p className="text-xs text-muted-foreground truncate">{c.target_link}</p>
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                           <span>{c.duration_days}d</span>
-                          <span>{c.impressions} views</span>
-                          <span>{c.clicks} clicks</span>
+                          <span><Eye className="inline h-3 w-3 mr-0.5" />{c.impressions}</span>
+                          <span><MousePointerClick className="inline h-3 w-3 mr-0.5" />{c.clicks}</span>
+                          <span className="text-accent">{itemCtr}% CTR</span>
                         </div>
                       </div>
                       <Badge variant="secondary" className={sc.color}>
