@@ -93,6 +93,34 @@ export default function CreateAdPage() {
 
       await supabase.from("credit_wallets").update({ balance: credits - selectedPrice.credit_cost }).eq("user_id", user.id);
 
+      // Publish to GGD AD NETWORK via API
+      const { data: networkSettings } = await supabase
+        .from("ad_network_settings")
+        .select("api_key, is_active")
+        .limit(1)
+        .single();
+
+      if (networkSettings?.api_key && networkSettings.is_active) {
+        try {
+          await fetch("https://qpkikianewdbqusrljdq.supabase.co/functions/v1/ad-network-api", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": networkSettings.api_key,
+            },
+            body: JSON.stringify({
+              title: title.trim(),
+              description: title.trim(),
+              target_url: targetLink.trim(),
+              image_url: urlData.publicUrl,
+              duration_days: selectedPrice.duration_days,
+            }),
+          });
+        } catch {
+          // Non-blocking — campaign is saved locally regardless
+        }
+      }
+
       toast.success(autoApprove ? "Ad campaign is live!" : "Ad campaign submitted for review!");
       navigate("/ads");
     } catch (err: any) {

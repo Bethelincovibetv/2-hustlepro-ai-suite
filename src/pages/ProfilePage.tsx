@@ -71,7 +71,9 @@ export default function ProfilePage() {
             <CardContent>
               <p className="text-3xl font-display font-bold mb-1">{user ? credits : 0}</p>
               <p className="text-sm text-muted-foreground mb-4">Credits remaining today</p>
-              <Button variant="accent">Get More Credits</Button>
+              <Link to="/vendors">
+                <Button variant="accent">Get More Credits</Button>
+              </Link>
             </CardContent>
           </Card>
 
