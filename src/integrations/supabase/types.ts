@@ -65,6 +65,33 @@ export type Database = {
         }
         Relationships: []
       }
+      ad_network_settings: {
+        Row: {
+          api_key: string | null
+          auto_approve: boolean | null
+          created_at: string
+          id: string
+          is_active: boolean | null
+          updated_at: string
+        }
+        Insert: {
+          api_key?: string | null
+          auto_approve?: boolean | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string | null
+          auto_approve?: boolean | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ad_pricing: {
         Row: {
           credit_cost: number

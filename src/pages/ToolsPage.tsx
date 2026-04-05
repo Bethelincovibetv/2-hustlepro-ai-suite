@@ -1,4 +1,5 @@
 import AppLayout from "@/components/layout/AppLayout";
+import GGDAdBanner from "@/components/ads/GGDAdBanner";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
@@ -39,6 +40,7 @@ export default function ToolsPage() {
             </Link>
           ))}
         </div>
+        <GGDAdBanner className="mt-6" />
       </div>
     </AppLayout>
   );

@@ -8,9 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Upload, ArrowRight, MousePointerClick, Image as ImageIcon } from "lucide-react";
+import { ArrowRight, MousePointerClick, Image as ImageIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import GGDAdBanner from "@/components/ads/GGDAdBanner";
 
 interface PricingOption {
   id: string;
@@ -29,16 +30,16 @@ export default function CreateAdPage() {
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState("");
   const [loading, setLoading] = useState(false);
+  const [autoApprove, setAutoApprove] = useState(false);
 
   useEffect(() => {
-    supabase
-      .from("ad_pricing")
-      .select("*")
-      .eq("is_active", true)
-      .order("duration_days")
-      .then(({ data }) => {
-        if (data) setPricing(data);
-      });
+    Promise.all([
+      supabase.from("ad_pricing").select("*").eq("is_active", true).order("duration_days"),
+      supabase.from("ad_network_settings").select("auto_approve").limit(1).single(),
+    ]).then(([pricingRes, networkRes]) => {
+      if (pricingRes.data) setPricing(pricingRes.data);
+      if (networkRes.data) setAutoApprove(networkRes.data.auto_approve);
+    });
   }, []);
 
   const selectedPrice = pricing.find((p) => p.id === selectedDuration);
@@ -66,17 +67,17 @@ export default function CreateAdPage() {
 
     setLoading(true);
     try {
-      // Upload banner
       const ext = bannerFile.name.split(".").pop();
       const path = `${user.id}/${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("ad-banners")
-        .upload(path, bannerFile);
+      const { error: uploadError } = await supabase.storage.from("ad-banners").upload(path, bannerFile);
       if (uploadError) throw uploadError;
 
       const { data: urlData } = supabase.storage.from("ad-banners").getPublicUrl(path);
 
-      // Create campaign
+      const status = autoApprove ? "active" : "pending";
+      const now = new Date();
+      const expiresAt = autoApprove ? new Date(now.getTime() + selectedPrice.duration_days * 86400000).toISOString() : null;
+
       const { error } = await supabase.from("ad_campaigns").insert({
         user_id: user.id,
         title: title.trim(),
@@ -84,17 +85,15 @@ export default function CreateAdPage() {
         target_link: targetLink.trim(),
         duration_days: selectedPrice.duration_days,
         credits_charged: selectedPrice.credit_cost,
-        status: "pending",
+        status,
+        starts_at: autoApprove ? now.toISOString() : null,
+        expires_at: expiresAt,
       });
       if (error) throw error;
 
-      // Deduct credits
-      await supabase
-        .from("credit_wallets")
-        .update({ balance: credits - selectedPrice.credit_cost })
-        .eq("user_id", user.id);
+      await supabase.from("credit_wallets").update({ balance: credits - selectedPrice.credit_cost }).eq("user_id", user.id);
 
-      toast.success("Ad campaign submitted for review!");
+      toast.success(autoApprove ? "Ad campaign is live!" : "Ad campaign submitted for review!");
       navigate("/ads");
     } catch (err: any) {
       toast.error(err.message || "Failed to create campaign");
@@ -127,6 +126,9 @@ export default function CreateAdPage() {
               <p className="text-sm text-muted-foreground">GGD Ad Network — Reach thousands of users</p>
             </div>
           </div>
+
+          {/* Top Ad Display */}
+          <GGDAdBanner className="mb-5" />
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <Card>
@@ -198,12 +200,15 @@ export default function CreateAdPage() {
             </Card>
 
             <div className="rounded-lg bg-accent/10 border border-accent/20 p-4 text-sm">
-              <p className="font-medium text-accent mb-1">✨ Your ad will be featured on:</p>
+              <p className="font-medium text-accent mb-1">Your ad will be featured on:</p>
               <ul className="text-muted-foreground space-y-1 ml-4 list-disc">
                 <li>All HustlePro AI applications</li>
                 <li>Partner sites & news blogs</li>
                 <li>WordPress sites via GGD Ad embed code</li>
               </ul>
+              {autoApprove && (
+                <p className="text-green-600 mt-2 text-xs font-medium">Auto-approval is ON — your ad goes live instantly!</p>
+              )}
               <p className="text-muted-foreground/70 mt-2 text-xs">All ads display a "GGD AD NETWORK" watermark.</p>
             </div>
 
@@ -211,6 +216,9 @@ export default function CreateAdPage() {
               {loading ? "Submitting..." : "Submit Campaign"} <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
           </form>
+
+          {/* Bottom Ad Display */}
+          <GGDAdBanner className="mt-6" />
         </motion.div>
       </div>
     </AppLayout>
