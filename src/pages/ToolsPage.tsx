@@ -40,6 +40,7 @@ export default function ToolsPage() {
             </Link>
           ))}
         </div>
+        <GGDAdBanner className="mt-6" />
       </div>
     </AppLayout>
   );
