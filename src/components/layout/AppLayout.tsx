@@ -1,15 +1,16 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield } from "lucide-react";
+import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield, Store } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import NotificationBell from "./NotificationBell";
 import logo from "@/assets/logo.jpg";
 
 const navItems = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/tools", icon: Wrench, label: "Tools" },
   { to: "/vendors", icon: Users, label: "Vendors" },
+  { to: "/store", icon: Store, label: "Store" },
   { to: "/profile", icon: User, label: "Profile" },
-  { to: "/chat", icon: MessageCircle, label: "Chat" },
 ];
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -34,6 +35,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <Shield className="h-4 w-4 inline mr-1" />Admin
               </Link>
             )}
+            <NotificationBell />
             <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium">
               <Zap className="h-4 w-4 text-accent" />
               <span>{user ? credits : 0}</span>
