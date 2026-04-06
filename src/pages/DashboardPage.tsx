@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   Zap, Megaphone, FileText, Mail, MessageSquare,
   Target, Calculator, Lightbulb, ShoppingBag, ArrowRight,
-  MousePointerClick, TrendingUp
+  MousePointerClick, TrendingUp, Building2, BookOpen, ShoppingCart
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,13 +32,9 @@ export default function DashboardPage() {
   return (
     <AppLayout>
       <div className="container py-6">
-        {/* Slider */}
         <DashboardSlider />
-
-        {/* GGD Ad Network Banner */}
         <GGDAdBanner className="mb-6" />
 
-        {/* Welcome */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
           <h1 className="text-2xl font-display font-bold mb-1">
             Welcome back, {profile?.display_name || "Creator"} 👋
@@ -70,24 +66,58 @@ export default function DashboardPage() {
               </div>
             </CardContent>
           </Card>
-          <Card className="col-span-2 md:col-span-2">
+          <Card>
             <CardContent className="py-4 px-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
                   <MousePointerClick className="h-5 w-5 text-accent" />
                 </div>
                 <div>
-                  <div className="font-display font-semibold text-sm">GGD Ad Network</div>
-                  <div className="text-xs text-muted-foreground">Create sponsored ads</div>
+                  <div className="font-display font-semibold text-sm">My Ads</div>
+                  <div className="text-xs text-muted-foreground">Campaigns</div>
                 </div>
               </div>
-              <Link to="/ads/create">
-                <Button variant="accent" size="sm">
-                  Create Ad <ArrowRight className="ml-1 h-4 w-4" />
-                </Button>
+              <Link to="/ads">
+                <Button variant="accent" size="sm">View <ArrowRight className="ml-1 h-4 w-4" /></Button>
               </Link>
             </CardContent>
           </Card>
+          <Card>
+            <CardContent className="py-4 px-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <ShoppingCart className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <div className="font-display font-semibold text-sm">Store</div>
+                  <div className="text-xs text-muted-foreground">Buy tools</div>
+                </div>
+              </div>
+              <Link to="/store">
+                <Button variant="outline" size="sm">Open <ArrowRight className="ml-1 h-4 w-4" /></Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Quick Links */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <Link to="/businesses" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <Building2 className="h-5 w-5 text-primary" />
+            <span className="text-sm font-medium">Businesses</span>
+          </Link>
+          <Link to="/docs" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <BookOpen className="h-5 w-5 text-primary" />
+            <span className="text-sm font-medium">Guide</span>
+          </Link>
+          <Link to="/ads/create" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <Megaphone className="h-5 w-5 text-accent" />
+            <span className="text-sm font-medium">Create Ad</span>
+          </Link>
+          <Link to="/ads" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <MousePointerClick className="h-5 w-5 text-accent" />
+            <span className="text-sm font-medium">My Ads</span>
+          </Link>
         </div>
 
         {/* Quick Tools */}
@@ -113,7 +143,6 @@ export default function DashboardPage() {
           </motion.div>
         </div>
 
-        {/* Bottom Ad */}
         <GGDAdBanner className="mb-4" />
       </div>
     </AppLayout>

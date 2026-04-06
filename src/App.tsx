@@ -30,6 +30,9 @@ import LinktreeBuilderPage from "./pages/LinktreeBuilderPage";
 import LinktreeViewPage from "./pages/LinktreeViewPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import TermsOfServicePage from "./pages/TermsOfServicePage";
+import AppStorePage from "./pages/AppStorePage";
+import BusinessListingsPage from "./pages/BusinessListingsPage";
+import DocumentationPage from "./pages/DocumentationPage";
 
 const queryClient = new QueryClient();
 
@@ -63,11 +66,13 @@ const App = () => (
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/vendor-portal" element={<VendorPortalPage />} />
+            <Route path="/store" element={<AppStorePage />} />
+            <Route path="/businesses" element={<BusinessListingsPage />} />
+            <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
-            {/* Catch-all: redirect to home instead of showing 404 */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthProvider>
