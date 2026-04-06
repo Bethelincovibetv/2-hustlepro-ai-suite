@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Zap, History, LogIn, ShoppingBag, Link as LinkIcon, ArrowRight, CreditCard, Save } from "lucide-react";
+import { User, Zap, History, LogIn, ShoppingBag, Link as LinkIcon, ArrowRight, CreditCard, Save, Camera, Megaphone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,16 +10,32 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+interface SavedItem {
+  id: string;
+  title: string | null;
+  tool_type: string;
+  created_at: string;
+  content: string;
+}
+
 export default function ProfilePage() {
   const { user, profile, credits } = useAuth();
   const [paystackKey, setPaystackKey] = useState("");
   const [savingKey, setSavingKey] = useState(false);
+  const [recentActivity, setRecentActivity] = useState<SavedItem[]>([]);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
-      supabase.from("profiles").select("paystack_public_key").eq("user_id", user.id).single().then(({ data }) => {
+      supabase.from("profiles").select("paystack_public_key, avatar_url").eq("user_id", user.id).single().then(({ data }) => {
         if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
+        if (data?.avatar_url) setAvatarUrl(data.avatar_url);
       });
+      // Load recent saved content
+      supabase.from("saved_content").select("id, title, tool_type, created_at, content")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(10)
+        .then(({ data }) => { if (data) setRecentActivity(data); });
     }
   }, [user]);
 
@@ -32,6 +48,28 @@ export default function ProfilePage() {
     toast.success("Paystack key saved!");
   };
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (file.size > 2 * 1024 * 1024) return toast.error("Max 2MB");
+    setUploadingAvatar(true);
+    const ext = file.name.split(".").pop();
+    const path = `avatars/${user.id}.${ext}`;
+    const { error: uploadErr } = await supabase.storage.from("app-uploads").upload(path, file, { upsert: true });
+    if (uploadErr) { setUploadingAvatar(false); return toast.error("Upload failed"); }
+    const { data: urlData } = supabase.storage.from("app-uploads").getPublicUrl(path);
+    const publicUrl = urlData.publicUrl;
+    await supabase.from("profiles").update({ avatar_url: publicUrl } as any).eq("user_id", user.id);
+    setAvatarUrl(publicUrl);
+    setUploadingAvatar(false);
+    toast.success("Profile picture updated!");
+  };
+
+  const copyContent = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success("Copied to clipboard!");
+  };
+
   return (
     <AppLayout>
       <div className="container py-8 max-w-2xl">
@@ -39,8 +77,20 @@ export default function ProfilePage() {
         <div className="grid gap-4">
           <Card>
             <CardContent className="flex items-center gap-4 py-6">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <User className="h-7 w-7 text-primary" />
+              <div className="relative">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="h-14 w-14 rounded-full object-cover border-2 border-border" />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+                    <User className="h-7 w-7 text-primary" />
+                  </div>
+                )}
+                {user && (
+                  <label className="absolute -bottom-1 -right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+                    <Camera className="h-3 w-3" />
+                    <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
+                  </label>
+                )}
               </div>
               <div>
                 {user ? (
@@ -77,7 +127,6 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          {/* Paystack Settings */}
           {user && (
             <Card>
               <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><CreditCard className="h-5 w-5 text-green-500" /> Payment Settings</CardTitle></CardHeader>
@@ -106,6 +155,16 @@ export default function ProfilePage() {
           </Card>
 
           <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Megaphone className="h-5 w-5 text-primary" /> My Ads</CardTitle></CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-3">View and manage your ad campaigns</p>
+              <Link to="/ads">
+                <Button variant="outline" className="w-full">View My Ads <ArrowRight className="h-4 w-4 ml-2" /></Button>
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><LinkIcon className="h-5 w-5 text-primary" /> My Link Tree</CardTitle></CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-3">Create and manage your link-in-bio page</p>
@@ -115,10 +174,28 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
+          {/* Recent Activity (saved content) */}
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><History className="h-5 w-5" /> Recent Activity</CardTitle></CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">No activity yet. Start generating content!</p>
+              {recentActivity.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No saved content yet. Generate and save content from any tool!</p>
+              ) : (
+                <div className="space-y-3">
+                  {recentActivity.map(item => (
+                    <div key={item.id} className="flex items-start justify-between gap-2 rounded-lg border border-border p-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{item.title || item.tool_type}</p>
+                        <p className="text-xs text-muted-foreground">{item.tool_type} · {new Date(item.created_at).toLocaleDateString()}</p>
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{item.content.slice(0, 100)}...</p>
+                      </div>
+                      <Button size="sm" variant="ghost" className="shrink-0 h-7 text-xs" onClick={() => copyContent(item.content)}>
+                        Copy
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
