@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     if (action === "click") {
       const adId = url.searchParams.get("id");
       if (adId) {
-        await supabase.rpc("increment_ad_clicks", { ad_id: adId }).catch(() => {});
+        try { await supabase.rpc("increment_ad_clicks", { ad_id: adId }); } catch {}
         // Get target link
         const { data: ad } = await supabase
           .from("ad_campaigns")
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     const ad = ads[Math.floor(Math.random() * ads.length)];
 
     // Increment impressions
-    await supabase.rpc("increment_ad_impressions", { ad_id: ad.id }).catch(() => {});
+    try { await supabase.rpc("increment_ad_impressions", { ad_id: ad.id }); } catch {}
 
     const projectRef = supabaseUrl.replace("https://", "").split(".")[0];
     const clickUrl = `${supabaseUrl}/functions/v1/serve-ad?action=click&id=${ad.id}`;
@@ -94,8 +94,9 @@ Deno.serve(async (req) => {
     return new Response(script, {
       headers: { ...corsHeaders, "Content-Type": "application/javascript" },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
