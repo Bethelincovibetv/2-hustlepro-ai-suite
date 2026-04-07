@@ -1,34 +1,482 @@
-// Adding product_access_link field to StoreProduct interface
-interface StoreProduct {
-    // existing fields...
-    product_access_link: string;
-}
+import { useState, useEffect } from "react";
+import AppLayout from "@/components/layout/AppLayout";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Navigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import {
+  Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
+  Search, Zap, Plus, Trash2, Upload, Check, X
+} from "lucide-react";
 
-// Updating the newProduct state
-const [newProduct, setNewProduct] = useState<{product_access_link: string, /* other fields */}>({
-    product_access_link: '',
-    // other initial states...
-});
+// ── Types ──
+interface UserProfile { user_id: string; display_name: string | null; }
+interface Wallet { user_id: string; balance: number; }
+interface StoreProduct { id: string; name: string; description: string | null; image_url: string | null; price_credits: number; is_active: boolean; is_free: boolean; product_access_link: string | null; }
+interface Slider { id: string; title: string | null; description: string | null; image_url: string; link_url: string | null; is_active: boolean; sort_order: number; }
+interface AdCampaign { id: string; title: string; status: string; user_id: string; impressions: number; clicks: number; }
+interface NetworkSettings { id: string; api_key: string | null; is_active: boolean | null; auto_approve: boolean | null; }
+interface Notification { id: string; title: string; message: string; type: string; created_at: string; }
+interface BusinessListing { id: string; business_name: string; category: string; is_approved: boolean; is_active: boolean; user_id: string; }
+interface FeatureToggle { id: string; feature_key: string; label: string; is_enabled: boolean; }
+interface AdPricing { id: string; label: string; duration_days: number; credit_cost: number; is_active: boolean; }
 
-// Modifying the addProduct function to include product_access_link
-const addProduct = async () => {
-    // existing logic...
-    const productData = {
-        // other fields...
-        product_access_link: newProduct.product_access_link,
+export default function AdminPage() {
+  const { user, isAdmin } = useAuth();
+
+  // ── State ──
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [creditAmounts, setCreditAmounts] = useState<Record<string, string>>({});
+
+  const [products, setProducts] = useState<StoreProduct[]>([]);
+  const [newProduct, setNewProduct] = useState({ name: "", description: "", price_credits: "0", image_url: "", is_free: false, product_access_link: "" });
+
+  const [sliders, setSliders] = useState<Slider[]>([]);
+  const [newSlider, setNewSlider] = useState({ title: "", description: "", link_url: "" });
+  const [sliderFile, setSliderFile] = useState<File | null>(null);
+
+  const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
+  const [adPricing, setAdPricing] = useState<AdPricing[]>([]);
+  const [newPricing, setNewPricing] = useState({ label: "", duration_days: "1", credit_cost: "5" });
+
+  const [networkSettings, setNetworkSettings] = useState<NetworkSettings | null>(null);
+
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [newNotif, setNewNotif] = useState({ title: "", message: "", type: "info" });
+
+  const [listings, setListings] = useState<BusinessListing[]>([]);
+
+  const [toggles, setToggles] = useState<FeatureToggle[]>([]);
+
+  const [vendorCost, setVendorCost] = useState("50");
+
+  // ── Load Data ──
+  useEffect(() => {
+    if (!isAdmin) return;
+    const load = async () => {
+      const [u, w, p, s, c, n, ns, bl, ft, vs, ap] = await Promise.all([
+        supabase.from("profiles").select("user_id, display_name"),
+        supabase.from("credit_wallets").select("user_id, balance"),
+        supabase.from("app_store_products").select("*").order("created_at"),
+        supabase.from("dashboard_sliders").select("*").order("sort_order"),
+        supabase.from("ad_campaigns").select("*").order("created_at", { ascending: false }),
+        supabase.from("notifications").select("*").order("created_at", { ascending: false }),
+        supabase.from("ad_network_settings").select("*").limit(1).single(),
+        supabase.from("business_listings").select("*").order("created_at", { ascending: false }),
+        supabase.from("feature_toggles").select("*"),
+        supabase.from("vendor_upgrade_settings").select("*").limit(1).single(),
+        supabase.from("ad_pricing").select("*").order("duration_days"),
+      ]);
+      if (u.data) setUsers(u.data);
+      if (w.data) setWallets(w.data);
+      if (p.data) setProducts(p.data as StoreProduct[]);
+      if (s.data) setSliders(s.data as Slider[]);
+      if (c.data) setCampaigns(c.data as AdCampaign[]);
+      if (n.data) setNotifications(n.data);
+      if (ns.data) setNetworkSettings(ns.data as NetworkSettings);
+      if (bl.data) setListings(bl.data as BusinessListing[]);
+      if (ft.data) setToggles(ft.data);
+      if (vs.data) setVendorCost(String(vs.data.credit_cost));
+      if (ap.data) setAdPricing(ap.data as AdPricing[]);
     };
-    // save productData to database...
-};
+    load();
+  }, [isAdmin]);
 
-// Adding an input field for product access link in the Store tab
-return (
-    <div>
-        <input
-            type="text"
-            value={newProduct.product_access_link}
-            onChange={(e) => setNewProduct({...newProduct, product_access_link: e.target.value})}
-            placeholder="Product Access Link"
-        />
-        {/* other input fields... */}
-    </div>
-);
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!isAdmin) return <Navigate to="/" replace />;
+
+  const getBalance = (uid: string) => wallets.find(w => w.user_id === uid)?.balance ?? 0;
+
+  // ── Actions ──
+  const creditUser = async (uid: string) => {
+    const amt = parseInt(creditAmounts[uid] || "0");
+    if (isNaN(amt) || amt <= 0) return toast.error("Enter a valid amount");
+    const cur = getBalance(uid);
+    const { error } = await supabase.from("credit_wallets").update({ balance: cur + amt }).eq("user_id", uid);
+    if (!error) {
+      setWallets(prev => prev.map(w => w.user_id === uid ? { ...w, balance: cur + amt } : w));
+      setCreditAmounts(prev => ({ ...prev, [uid]: "" }));
+      toast.success(`Added ${amt} credits`);
+    }
+  };
+
+  const makeVendor = async (uid: string) => {
+    const { error } = await supabase.from("user_roles").insert({ user_id: uid, role: "vendor" } as any);
+    if (!error) {
+      await supabase.from("credit_vendors").insert({ user_id: uid, vendor_name: users.find(u => u.user_id === uid)?.display_name || "Vendor", approved: true } as any);
+      toast.success("User upgraded to vendor");
+    } else toast.error("Failed or already a vendor");
+  };
+
+  const addProduct = async () => {
+    if (!newProduct.name) return toast.error("Name required");
+    const { error } = await supabase.from("app_store_products").insert({
+      name: newProduct.name,
+      description: newProduct.description || null,
+      price_credits: newProduct.is_free ? 0 : parseInt(newProduct.price_credits) || 0,
+      image_url: newProduct.image_url || null,
+      is_free: newProduct.is_free,
+      product_access_link: newProduct.product_access_link || null,
+    } as any);
+    if (!error) {
+      toast.success("Product added");
+      setNewProduct({ name: "", description: "", price_credits: "0", image_url: "", is_free: false, product_access_link: "" });
+      const { data } = await supabase.from("app_store_products").select("*").order("created_at");
+      if (data) setProducts(data as StoreProduct[]);
+    }
+  };
+
+  const toggleProduct = async (id: string, active: boolean) => {
+    await supabase.from("app_store_products").update({ is_active: !active } as any).eq("id", id);
+    setProducts(prev => prev.map(p => p.id === id ? { ...p, is_active: !active } : p));
+  };
+
+  const deleteProduct = async (id: string) => {
+    await supabase.from("app_store_products").delete().eq("id", id);
+    setProducts(prev => prev.filter(p => p.id !== id));
+    toast.success("Deleted");
+  };
+
+  const addSlider = async () => {
+    let imageUrl = "";
+    if (sliderFile) {
+      const path = `sliders/${Date.now()}_${sliderFile.name}`;
+      const { error: upErr } = await supabase.storage.from("app-uploads").upload(path, sliderFile, { upsert: true });
+      if (upErr) return toast.error("Upload failed");
+      const { data } = supabase.storage.from("app-uploads").getPublicUrl(path);
+      imageUrl = data.publicUrl;
+    }
+    if (!imageUrl) return toast.error("Image required");
+    const { error } = await supabase.from("dashboard_sliders").insert({ image_url: imageUrl, title: newSlider.title || null, description: newSlider.description || null, link_url: newSlider.link_url || null, sort_order: sliders.length } as any);
+    if (!error) {
+      toast.success("Slider added");
+      setNewSlider({ title: "", description: "", link_url: "" });
+      setSliderFile(null);
+      const { data } = await supabase.from("dashboard_sliders").select("*").order("sort_order");
+      if (data) setSliders(data as Slider[]);
+    }
+  };
+
+  const deleteSlider = async (id: string) => {
+    await supabase.from("dashboard_sliders").delete().eq("id", id);
+    setSliders(prev => prev.filter(s => s.id !== id));
+  };
+
+  const updateCampaignStatus = async (id: string, status: string) => {
+    const update: any = { status };
+    if (status === "active") {
+      const now = new Date();
+      const camp = campaigns.find(c => c.id === id);
+      update.starts_at = now.toISOString();
+      update.expires_at = new Date(now.getTime() + (camp ? 7 : 7) * 86400000).toISOString();
+    }
+    await supabase.from("ad_campaigns").update(update).eq("id", id);
+    setCampaigns(prev => prev.map(c => c.id === id ? { ...c, status } : c));
+    toast.success(`Campaign ${status}`);
+  };
+
+  const addPricing = async () => {
+    if (!newPricing.label) return toast.error("Label required");
+    const { error } = await supabase.from("ad_pricing").insert({
+      label: newPricing.label,
+      duration_days: parseInt(newPricing.duration_days) || 1,
+      credit_cost: parseInt(newPricing.credit_cost) || 5,
+    } as any);
+    if (!error) {
+      toast.success("Pricing added");
+      setNewPricing({ label: "", duration_days: "1", credit_cost: "5" });
+      const { data } = await supabase.from("ad_pricing").select("*").order("duration_days");
+      if (data) setAdPricing(data as AdPricing[]);
+    }
+  };
+
+  const deletePricing = async (id: string) => {
+    await supabase.from("ad_pricing").delete().eq("id", id);
+    setAdPricing(prev => prev.filter(p => p.id !== id));
+  };
+
+  const saveNetworkSettings = async () => {
+    if (!networkSettings) return;
+    await supabase.from("ad_network_settings").update({
+      api_key: networkSettings.api_key,
+      is_active: networkSettings.is_active,
+      auto_approve: networkSettings.auto_approve,
+    } as any).eq("id", networkSettings.id);
+    toast.success("Settings saved");
+  };
+
+  const sendNotification = async () => {
+    if (!newNotif.title || !newNotif.message) return toast.error("Title and message required");
+    const { error } = await supabase.from("notifications").insert(newNotif as any);
+    if (!error) {
+      toast.success("Notification sent");
+      setNewNotif({ title: "", message: "", type: "info" });
+      const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
+      if (data) setNotifications(data);
+    }
+  };
+
+  const toggleListing = async (id: string, approved: boolean) => {
+    await supabase.from("business_listings").update({ is_approved: !approved } as any).eq("id", id);
+    setListings(prev => prev.map(l => l.id === id ? { ...l, is_approved: !approved } : l));
+  };
+
+  const toggleFeature = async (id: string, enabled: boolean) => {
+    await supabase.from("feature_toggles").update({ is_enabled: !enabled } as any).eq("id", id);
+    setToggles(prev => prev.map(t => t.id === id ? { ...t, is_enabled: !enabled } : t));
+  };
+
+  const saveVendorCost = async () => {
+    const { data: existing } = await supabase.from("vendor_upgrade_settings").select("id").limit(1).single();
+    if (existing) {
+      await supabase.from("vendor_upgrade_settings").update({ credit_cost: parseInt(vendorCost) || 50 } as any).eq("id", existing.id);
+    }
+    toast.success("Vendor cost saved");
+  };
+
+  const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
+
+  return (
+    <AppLayout>
+      <div className="container py-6 max-w-4xl">
+        <div className="flex items-center gap-3 mb-6">
+          <Shield className="h-8 w-8 text-primary" />
+          <h1 className="text-2xl font-display font-bold">Admin Panel</h1>
+        </div>
+
+        <Tabs defaultValue="users" className="space-y-4">
+          <TabsList className="flex flex-wrap h-auto gap-1">
+            <TabsTrigger value="users" className="text-xs"><Users className="h-3 w-3 mr-1" />Users</TabsTrigger>
+            <TabsTrigger value="store" className="text-xs"><Store className="h-3 w-3 mr-1" />Store</TabsTrigger>
+            <TabsTrigger value="sliders" className="text-xs"><Image className="h-3 w-3 mr-1" />Sliders</TabsTrigger>
+            <TabsTrigger value="ads" className="text-xs"><Megaphone className="h-3 w-3 mr-1" />Ads</TabsTrigger>
+            <TabsTrigger value="network" className="text-xs"><Globe className="h-3 w-3 mr-1" />GGD</TabsTrigger>
+            <TabsTrigger value="notifs" className="text-xs"><Bell className="h-3 w-3 mr-1" />Notifs</TabsTrigger>
+            <TabsTrigger value="business" className="text-xs"><Building2 className="h-3 w-3 mr-1" />Biz</TabsTrigger>
+            <TabsTrigger value="toggles" className="text-xs"><Settings className="h-3 w-3 mr-1" />Toggles</TabsTrigger>
+          </TabsList>
+
+          {/* ── USERS ── */}
+          <TabsContent value="users" className="space-y-4">
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Search users..." className="pl-9" value={userSearch} onChange={e => setUserSearch(e.target.value)} />
+              </div>
+              <div className="flex items-center gap-2">
+                <Input className="w-24" value={vendorCost} onChange={e => setVendorCost(e.target.value)} placeholder="Cost" />
+                <Button size="sm" onClick={saveVendorCost}>Save Cost</Button>
+              </div>
+            </div>
+            {filteredUsers.map(u => (
+              <Card key={u.user_id}>
+                <CardContent className="py-3 flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{u.display_name || "Unnamed"}</p>
+                    <p className="text-xs text-muted-foreground"><Zap className="h-3 w-3 inline mr-1" />{getBalance(u.user_id)} credits</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input type="number" className="w-20 h-8 text-xs" placeholder="Credits" value={creditAmounts[u.user_id] || ""} onChange={e => setCreditAmounts(p => ({ ...p, [u.user_id]: e.target.value }))} />
+                    <Button size="sm" className="h-8 text-xs" onClick={() => creditUser(u.user_id)}>Credit</Button>
+                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => makeVendor(u.user_id)}>→ Vendor</Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* ── STORE ── */}
+          <TabsContent value="store" className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <Input placeholder="Product name" value={newProduct.name} onChange={e => setNewProduct(p => ({ ...p, name: e.target.value }))} />
+                <Textarea placeholder="Description" value={newProduct.description} onChange={e => setNewProduct(p => ({ ...p, description: e.target.value }))} rows={2} />
+                <Input placeholder="Image URL" value={newProduct.image_url} onChange={e => setNewProduct(p => ({ ...p, image_url: e.target.value }))} />
+                <Input placeholder="App/Tool Access Link" value={newProduct.product_access_link} onChange={e => setNewProduct(p => ({ ...p, product_access_link: e.target.value }))} />
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <Switch checked={newProduct.is_free} onCheckedChange={v => setNewProduct(p => ({ ...p, is_free: v }))} />
+                    <Label className="text-sm">Free</Label>
+                  </div>
+                  {!newProduct.is_free && (
+                    <Input type="number" className="w-32" placeholder="Price (credits)" value={newProduct.price_credits} onChange={e => setNewProduct(p => ({ ...p, price_credits: e.target.value }))} />
+                  )}
+                </div>
+                <Button onClick={addProduct}><Plus className="h-4 w-4 mr-1" /> Add Product</Button>
+              </CardContent>
+            </Card>
+            {products.map(p => (
+              <Card key={p.id}>
+                <CardContent className="py-3 flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{p.name}</p>
+                    <div className="flex gap-2 mt-1">
+                      <Badge variant="secondary" className="text-xs">{p.is_free ? "Free" : `${p.price_credits} credits`}</Badge>
+                      <Badge variant={p.is_active ? "default" : "outline"} className="text-xs">{p.is_active ? "Active" : "Hidden"}</Badge>
+                    </div>
+                    {p.product_access_link && <p className="text-xs text-muted-foreground mt-1 truncate max-w-[200px]">Link: {p.product_access_link}</p>}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => toggleProduct(p.id, p.is_active)}>{p.is_active ? "Hide" : "Show"}</Button>
+                    <Button size="sm" variant="destructive" onClick={() => deleteProduct(p.id)}><Trash2 className="h-3 w-3" /></Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* ── SLIDERS ── */}
+          <TabsContent value="sliders" className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <Input placeholder="Title (optional)" value={newSlider.title} onChange={e => setNewSlider(p => ({ ...p, title: e.target.value }))} />
+                <Input placeholder="Description (optional)" value={newSlider.description} onChange={e => setNewSlider(p => ({ ...p, description: e.target.value }))} />
+                <Input placeholder="Link URL (optional)" value={newSlider.link_url} onChange={e => setNewSlider(p => ({ ...p, link_url: e.target.value }))} />
+                <div>
+                  <Label>Upload Image *</Label>
+                  <label className="mt-1 flex items-center gap-2 border border-dashed border-border rounded-lg p-3 cursor-pointer hover:border-primary/50">
+                    <Upload className="h-5 w-5 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">{sliderFile ? sliderFile.name : "Choose image..."}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={e => setSliderFile(e.target.files?.[0] || null)} />
+                  </label>
+                </div>
+                <Button onClick={addSlider}><Plus className="h-4 w-4 mr-1" /> Add Slider</Button>
+              </CardContent>
+            </Card>
+            {sliders.map(s => (
+              <Card key={s.id} className="overflow-hidden">
+                <div className="flex items-center gap-3 p-3">
+                  <img src={s.image_url} alt={s.title || ""} className="h-16 w-24 rounded object-cover" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{s.title || "Untitled"}</p>
+                    <Badge variant={s.is_active ? "default" : "outline"} className="text-xs">{s.is_active ? "Active" : "Hidden"}</Badge>
+                  </div>
+                  <Button size="sm" variant="destructive" onClick={() => deleteSlider(s.id)}><Trash2 className="h-3 w-3" /></Button>
+                </div>
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* ── ADS ── */}
+          <TabsContent value="ads" className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Ad Pricing Tiers</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex gap-2">
+                  <Input placeholder="Label (e.g. 7 Days)" className="flex-1" value={newPricing.label} onChange={e => setNewPricing(p => ({ ...p, label: e.target.value }))} />
+                  <Input type="number" className="w-20" placeholder="Days" value={newPricing.duration_days} onChange={e => setNewPricing(p => ({ ...p, duration_days: e.target.value }))} />
+                  <Input type="number" className="w-24" placeholder="Credits" value={newPricing.credit_cost} onChange={e => setNewPricing(p => ({ ...p, credit_cost: e.target.value }))} />
+                  <Button onClick={addPricing}><Plus className="h-4 w-4" /></Button>
+                </div>
+                {adPricing.map(ap => (
+                  <div key={ap.id} className="flex items-center justify-between border border-border rounded-lg p-2">
+                    <span className="text-sm">{ap.label} — {ap.duration_days}d — {ap.credit_cost} credits</span>
+                    <Button size="sm" variant="ghost" onClick={() => deletePricing(ap.id)}><Trash2 className="h-3 w-3" /></Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+            <h3 className="font-display font-semibold">Campaigns</h3>
+            {campaigns.map(c => (
+              <Card key={c.id}>
+                <CardContent className="py-3 flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <p className="font-semibold text-sm">{c.title}</p>
+                    <p className="text-xs text-muted-foreground">{c.impressions} imp · {c.clicks} clicks</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={c.status === "active" ? "default" : "secondary"} className="text-xs">{c.status}</Badge>
+                    {c.status === "pending" && <Button size="sm" className="h-7 text-xs" onClick={() => updateCampaignStatus(c.id, "active")}><Check className="h-3 w-3 mr-1" />Approve</Button>}
+                    {c.status === "active" && <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => updateCampaignStatus(c.id, "paused")}>Pause</Button>}
+                    {c.status !== "rejected" && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => updateCampaignStatus(c.id, "rejected")}><X className="h-3 w-3" /></Button>}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+
+          {/* ── GGD NETWORK ── */}
+          <TabsContent value="network" className="space-y-4">
+            {networkSettings && (
+              <Card>
+                <CardHeader><CardTitle className="text-base">GGD Ad Network Settings</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  <div><Label>API Key</Label><Input value={networkSettings.api_key || ""} onChange={e => setNetworkSettings({ ...networkSettings, api_key: e.target.value })} /></div>
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2"><Switch checked={!!networkSettings.is_active} onCheckedChange={v => setNetworkSettings({ ...networkSettings, is_active: v })} /><Label>Active</Label></div>
+                    <div className="flex items-center gap-2"><Switch checked={!!networkSettings.auto_approve} onCheckedChange={v => setNetworkSettings({ ...networkSettings, auto_approve: v })} /><Label>Auto-Approve</Label></div>
+                  </div>
+                  <Button onClick={saveNetworkSettings}>Save Settings</Button>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* ── NOTIFICATIONS ── */}
+          <TabsContent value="notifs" className="space-y-4">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Send Notification</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <Input placeholder="Title" value={newNotif.title} onChange={e => setNewNotif(p => ({ ...p, title: e.target.value }))} />
+                <Textarea placeholder="Message" value={newNotif.message} onChange={e => setNewNotif(p => ({ ...p, message: e.target.value }))} rows={2} />
+                <select className="rounded-md border border-input bg-background px-3 py-2 text-sm w-full" value={newNotif.type} onChange={e => setNewNotif(p => ({ ...p, type: e.target.value }))}>
+                  <option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option>
+                </select>
+                <Button onClick={sendNotification}><Bell className="h-4 w-4 mr-1" /> Send</Button>
+              </CardContent>
+            </Card>
+            {notifications.slice(0, 10).map(n => (
+              <Card key={n.id}><CardContent className="py-3"><p className="font-semibold text-sm">{n.title}</p><p className="text-xs text-muted-foreground">{n.message}</p></CardContent></Card>
+            ))}
+          </TabsContent>
+
+          {/* ── BUSINESS LISTINGS ── */}
+          <TabsContent value="business" className="space-y-4">
+            {listings.map(l => (
+              <Card key={l.id}>
+                <CardContent className="py-3 flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-sm">{l.business_name}</p>
+                    <Badge variant="secondary" className="text-xs">{l.category}</Badge>
+                  </div>
+                  <Button size="sm" variant={l.is_approved ? "destructive" : "default"} onClick={() => toggleListing(l.id, l.is_approved)}>
+                    {l.is_approved ? "Revoke" : "Approve"}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+            {listings.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No listings yet</p>}
+          </TabsContent>
+
+          {/* ── FEATURE TOGGLES ── */}
+          <TabsContent value="toggles" className="space-y-4">
+            {toggles.map(t => (
+              <Card key={t.id}>
+                <CardContent className="py-3 flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-sm">{t.label}</p>
+                    <p className="text-xs text-muted-foreground">{t.feature_key}</p>
+                  </div>
+                  <Switch checked={t.is_enabled} onCheckedChange={() => toggleFeature(t.id, t.is_enabled)} />
+                </CardContent>
+              </Card>
+            ))}
+            {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AppLayout>
+  );
+}
