@@ -123,8 +123,10 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          is_free: boolean
           name: string
           price_credits: number
+          product_access_link: string | null
           updated_at: string
         }
         Insert: {
@@ -133,8 +135,10 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_free?: boolean
           name: string
           price_credits?: number
+          product_access_link?: string | null
           updated_at?: string
         }
         Update: {
@@ -143,8 +147,10 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_free?: boolean
           name?: string
           price_credits?: number
+          product_access_link?: string | null
           updated_at?: string
         }
         Relationships: []
