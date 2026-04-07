@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Helmet } from "react-helmet-async";
+
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,29 +77,8 @@ export default function AppStorePage() {
     }
   };
 
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Store",
-    name: "HustlePro AI App Store",
-    description: "Buy AI-powered business tools with credits",
-    url: `${window.location.origin}/store`,
-    offers: products.map(p => ({
-      "@type": "Offer",
-      name: p.name,
-      description: p.description,
-      price: p.is_free ? "0" : String(p.price_credits),
-      priceCurrency: "CREDITS",
-    })),
-  };
-
   return (
     <AppLayout>
-      <Helmet>
-        <title>App Store – AI Business Tools | HustlePro AI</title>
-        <meta name="description" content="Browse and purchase AI-powered business tools with credits. Ad copy generators, proposal writers, email marketing tools and more." />
-        <link rel="canonical" href={`${window.location.origin}/store`} />
-        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
-      </Helmet>
 
       <div className="container py-8 max-w-4xl">
         <div className="flex items-center gap-3 mb-6">
