@@ -167,6 +167,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         is_digital_product: isDigitalProduct,
         paystack_public_key: isDigitalProduct ? paystackKey : null,
         product_access_link: isDigitalProduct ? productAccessLink : null,
+        template: selectedTemplate,
       } as any);
 
       if (error) throw error;
