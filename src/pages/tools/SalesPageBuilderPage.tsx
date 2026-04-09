@@ -13,6 +13,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 
+const TEMPLATES = [
+  { id: "modern", name: "Modern Clean", desc: "Clean, minimal design with gradient accents and smooth animations" },
+  { id: "warriorplus", name: "WarriorPlus Style", desc: "High-converting long-form sales page with urgency elements and bold CTAs" },
+  { id: "elegant", name: "Elegant Premium", desc: "Luxury feel with dark accents, gold highlights and premium typography" },
+  { id: "minimal", name: "Simple Minimal", desc: "Stripped-down, fast-loading page focused on the core message" },
+];
+
 export default function SalesPageBuilderPage() {
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
@@ -27,6 +34,7 @@ export default function SalesPageBuilderPage() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState("modern");
   const { deductCredit, user } = useAuth();
 
   // Load Paystack key from profile
