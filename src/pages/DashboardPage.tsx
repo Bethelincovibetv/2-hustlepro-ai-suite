@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import {
   Zap, Megaphone, FileText, Mail, MessageSquare,
   Target, Calculator, Lightbulb, ShoppingBag, ArrowRight,
-  MousePointerClick, TrendingUp, Building2, BookOpen, ShoppingCart
+  MousePointerClick, TrendingUp, Building2, BookOpen, ShoppingCart, Globe
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -102,9 +102,17 @@ export default function DashboardPage() {
 
         {/* Quick Links */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <Link to="/community" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <Globe className="h-5 w-5 text-primary" />
+            <span className="text-sm font-medium">Community</span>
+          </Link>
           <Link to="/businesses" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
             <Building2 className="h-5 w-5 text-primary" />
             <span className="text-sm font-medium">Businesses</span>
+          </Link>
+          <Link to="/store" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
+            <ShoppingCart className="h-5 w-5 text-primary" />
+            <span className="text-sm font-medium">Store</span>
           </Link>
           <Link to="/docs" className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 card-hover">
             <BookOpen className="h-5 w-5 text-primary" />

@@ -33,6 +33,7 @@ import TermsOfServicePage from "./pages/TermsOfServicePage";
 import AppStorePage from "./pages/AppStorePage";
 import BusinessListingsPage from "./pages/BusinessListingsPage";
 import DocumentationPage from "./pages/DocumentationPage";
+import CommunityPage from "./pages/CommunityPage";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +70,7 @@ const App = () => (
             <Route path="/store" element={<AppStorePage />} />
             <Route path="/businesses" element={<BusinessListingsPage />} />
             <Route path="/docs" element={<DocumentationPage />} />
+            <Route path="/community" element={<CommunityPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
