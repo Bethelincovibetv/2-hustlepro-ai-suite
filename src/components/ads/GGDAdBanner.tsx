@@ -85,7 +85,7 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
             <img
               src={ad.image_url}
               alt={ad.title}
-              className="w-full h-auto max-h-[200px] object-cover"
+              className="w-full h-auto object-contain"
             />
           )}
           <div className="p-3">

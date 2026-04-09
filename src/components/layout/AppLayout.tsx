@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield, Store } from "lucide-react";
+import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield, Store, Globe } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
 import logo from "@/assets/logo.jpg";
@@ -8,8 +8,8 @@ import logo from "@/assets/logo.jpg";
 const navItems = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/tools", icon: Wrench, label: "Tools" },
+  { to: "/community", icon: Globe, label: "Community" },
   { to: "/vendors", icon: Users, label: "Vendors" },
-  { to: "/store", icon: Store, label: "Store" },
   { to: "/profile", icon: User, label: "Profile" },
 ];
 

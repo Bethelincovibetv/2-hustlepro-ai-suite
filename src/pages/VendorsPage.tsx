@@ -63,15 +63,12 @@ export default function VendorsPage() {
     if (credits < upgradeCost) return toast.error(`You need ${upgradeCost} credits to upgrade`);
     setUpgrading(true);
     try {
-      // Deduct credits
       const { error: walletErr } = await supabase.from("credit_wallets")
         .update({ balance: credits - upgradeCost }).eq("user_id", user.id);
       if (walletErr) throw walletErr;
 
-      // Add vendor role
       await supabase.from("user_roles").insert({ user_id: user.id, role: "vendor" as any });
 
-      // Create vendor profile
       const displayName = (await supabase.from("profiles").select("display_name").eq("user_id", user.id).single()).data?.display_name;
       await supabase.from("credit_vendors").insert({
         user_id: user.id,
@@ -81,7 +78,11 @@ export default function VendorsPage() {
 
       setIsVendor(true);
       await refreshCredits();
-      toast.success("You are now a vendor! Visit your Vendor Portal.");
+      toast.success("You are now a vendor! Redirecting to Vendor Portal...");
+      // Auto-redirect to vendor portal
+      setTimeout(() => {
+        window.location.href = "/vendor-portal";
+      }, 1500);
     } catch {
       toast.error("Upgrade failed");
     }
