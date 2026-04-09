@@ -233,6 +233,27 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
             <Card className="mb-6">
               <CardHeader><CardTitle className="text-lg">Product Details</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                {/* Template Selection */}
+                <div>
+                  <Label className="mb-2 block">Sales Page Template *</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {TEMPLATES.map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSelectedTemplate(t.id)}
+                        className={`text-left p-3 rounded-xl border-2 transition-all ${
+                          selectedTemplate === t.id
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/30"
+                        }`}
+                      >
+                        <p className="font-semibold text-sm">{t.name}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{t.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div>
                   <Label>Product Name *</Label>
                   <Input value={productName} onChange={e => setProductName(e.target.value)} placeholder="e.g. Premium Marketing Course" />
