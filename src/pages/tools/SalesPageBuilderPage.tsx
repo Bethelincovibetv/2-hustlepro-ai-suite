@@ -193,7 +193,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     setGeneratedSlug(""); setImages([]); setImagePreviews([]);
     setProductName(""); setDescription(""); setPrice("");
     setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
-    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink("");
+    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink(""); setSelectedTemplate("modern");
   };
 
   return (
