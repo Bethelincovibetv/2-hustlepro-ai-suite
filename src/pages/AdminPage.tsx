@@ -333,7 +333,24 @@ export default function AdminPage() {
               <CardContent className="space-y-3">
                 <Input placeholder="Product name" value={newProduct.name} onChange={e => setNewProduct(p => ({ ...p, name: e.target.value }))} />
                 <Textarea placeholder="Description" value={newProduct.description} onChange={e => setNewProduct(p => ({ ...p, description: e.target.value }))} rows={2} />
-                <Input placeholder="Image URL" value={newProduct.image_url} onChange={e => setNewProduct(p => ({ ...p, image_url: e.target.value }))} />
+                <div>
+                  <Label className="mb-2 block">Product Images (max 5)</Label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {productPreviews.map((src, i) => (
+                      <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border">
+                        <img src={src} alt="" className="w-full h-full object-cover" />
+                        <button onClick={() => removeProductImage(i)} className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1"><X className="h-3 w-3" /></button>
+                      </div>
+                    ))}
+                    {productFiles.length < 5 && (
+                      <label className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50">
+                        <Upload className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">Upload</span>
+                        <input type="file" accept="image/*" multiple className="hidden" onChange={handleProductImageUpload} />
+                      </label>
+                    )}
+                  </div>
+                </div>
                 <Input placeholder="App/Tool Access Link" value={newProduct.product_access_link} onChange={e => setNewProduct(p => ({ ...p, product_access_link: e.target.value }))} />
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
