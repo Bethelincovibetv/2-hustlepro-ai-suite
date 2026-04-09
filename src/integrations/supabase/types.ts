@@ -127,6 +127,7 @@ export type Database = {
           name: string
           price_credits: number
           product_access_link: string | null
+          product_images: string[] | null
           updated_at: string
         }
         Insert: {
@@ -139,6 +140,7 @@ export type Database = {
           name: string
           price_credits?: number
           product_access_link?: string | null
+          product_images?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -151,6 +153,7 @@ export type Database = {
           name?: string
           price_credits?: number
           product_access_link?: string | null
+          product_images?: string[] | null
           updated_at?: string
         }
         Relationships: []
@@ -554,6 +557,7 @@ export type Database = {
           product_name: string
           slug: string | null
           solution_text: string | null
+          template: string
           testimonials: Json | null
           title: string
           updated_at: string
@@ -582,6 +586,7 @@ export type Database = {
           product_name: string
           slug?: string | null
           solution_text?: string | null
+          template?: string
           testimonials?: Json | null
           title: string
           updated_at?: string
@@ -610,6 +615,7 @@ export type Database = {
           product_name?: string
           slug?: string | null
           solution_text?: string | null
+          template?: string
           testimonials?: Json | null
           title?: string
           updated_at?: string

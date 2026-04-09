@@ -30,6 +30,7 @@ interface SalesPage {
   is_digital_product: boolean;
   paystack_public_key: string | null;
   product_access_link: string | null;
+  template: string;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -186,8 +187,44 @@ export default function SalesPageView() {
     document.getElementById("paystack-section")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const template = page.template || "modern";
+
+  // Template-specific style classes
+  const templateStyles = {
+    modern: {
+      bg: "bg-gradient-to-b from-background to-muted/30",
+      heroGradient: "bg-gradient-to-br from-primary/10 via-transparent to-accent/10",
+      headlineClass: "bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent",
+      cardClass: "bg-card border border-border rounded-2xl",
+      sectionBg: "bg-muted/50",
+    },
+    warriorplus: {
+      bg: "bg-gradient-to-b from-red-950/20 via-background to-yellow-950/10",
+      heroGradient: "bg-gradient-to-br from-red-500/20 via-transparent to-yellow-500/10",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border-2 border-yellow-500/30 rounded-xl shadow-lg",
+      sectionBg: "bg-red-500/5 border-y border-red-500/20",
+    },
+    elegant: {
+      bg: "bg-gradient-to-b from-background to-muted/20",
+      heroGradient: "bg-gradient-to-br from-yellow-500/5 via-transparent to-purple-500/5",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border border-border/50 rounded-2xl shadow-md",
+      sectionBg: "bg-muted/30",
+    },
+    minimal: {
+      bg: "bg-background",
+      heroGradient: "",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border border-border rounded-lg",
+      sectionBg: "bg-muted/20",
+    },
+  };
+
+  const styles = templateStyles[template as keyof typeof templateStyles] || templateStyles.modern;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-0">
+    <div className={`min-h-screen ${styles.bg} pb-20 md:pb-0`}>
       {!isDigital && <StickyMobileCTA ctaUrl={ctaUrl} ctaText={ctaText} isWhatsApp={isWhatsApp} price={page.price} />}
 
       {/* Sticky Mobile CTA for digital products */}
@@ -201,10 +238,10 @@ export default function SalesPageView() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
+        <div className={`absolute inset-0 ${styles.heroGradient}`} />
         <div className="container max-w-4xl mx-auto px-4 py-16 md:py-24 relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="text-center">
-            <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent">
+            <h1 className={`text-3xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 ${styles.headlineClass}`}>
               {page.hero_headline || page.product_name}
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">

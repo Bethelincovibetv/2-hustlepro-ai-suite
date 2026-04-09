@@ -13,6 +13,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 
+const TEMPLATES = [
+  { id: "modern", name: "Modern Clean", desc: "Clean, minimal design with gradient accents and smooth animations" },
+  { id: "warriorplus", name: "WarriorPlus Style", desc: "High-converting long-form sales page with urgency elements and bold CTAs" },
+  { id: "elegant", name: "Elegant Premium", desc: "Luxury feel with dark accents, gold highlights and premium typography" },
+  { id: "minimal", name: "Simple Minimal", desc: "Stripped-down, fast-loading page focused on the core message" },
+];
+
 export default function SalesPageBuilderPage() {
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
@@ -27,6 +34,7 @@ export default function SalesPageBuilderPage() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState("modern");
   const { deductCredit, user } = useAuth();
 
   // Load Paystack key from profile
@@ -85,10 +93,20 @@ export default function SalesPageBuilderPage() {
     try {
       const imageUrls = await uploadImages();
 
+      const templateInstruction = selectedTemplate === "warriorplus"
+        ? "Use an aggressive, high-converting WarriorPlus/JVZoo style. Use scarcity, urgency, bold claims, bullet-point benefits, and strong emotional triggers. Include warning-style headlines and 'Act Now' language."
+        : selectedTemplate === "elegant"
+        ? "Use a premium, elegant tone. Focus on exclusivity, sophistication, and quality. Use refined language suited for high-end products."
+        : selectedTemplate === "minimal"
+        ? "Use a minimal, clean tone. Keep text short and punchy. Focus on clarity over persuasion."
+        : "Use a modern, professional tone with clean formatting and compelling copy.";
+
       const prompt = `Create compelling sales page content for:
 Product: ${productName}
 Description: ${description}
 ${price ? `Price: ${price}` : ""}
+
+Style: ${templateInstruction}
 
 Return a JSON object with these exact keys:
 {
@@ -149,6 +167,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         is_digital_product: isDigitalProduct,
         paystack_public_key: isDigitalProduct ? paystackKey : null,
         product_access_link: isDigitalProduct ? productAccessLink : null,
+        template: selectedTemplate,
       } as any);
 
       if (error) throw error;
@@ -174,7 +193,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     setGeneratedSlug(""); setImages([]); setImagePreviews([]);
     setProductName(""); setDescription(""); setPrice("");
     setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
-    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink("");
+    setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink(""); setSelectedTemplate("modern");
   };
 
   return (
@@ -214,6 +233,27 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
             <Card className="mb-6">
               <CardHeader><CardTitle className="text-lg">Product Details</CardTitle></CardHeader>
               <CardContent className="space-y-4">
+                {/* Template Selection */}
+                <div>
+                  <Label className="mb-2 block">Sales Page Template *</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {TEMPLATES.map(t => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSelectedTemplate(t.id)}
+                        className={`text-left p-3 rounded-xl border-2 transition-all ${
+                          selectedTemplate === t.id
+                            ? "border-primary bg-primary/5"
+                            : "border-border hover:border-primary/30"
+                        }`}
+                      >
+                        <p className="font-semibold text-sm">{t.name}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{t.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div>
                   <Label>Product Name *</Label>
                   <Input value={productName} onChange={e => setProductName(e.target.value)} placeholder="e.g. Premium Marketing Course" />
