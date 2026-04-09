@@ -20,7 +20,7 @@ import {
 // ── Types ──
 interface UserProfile { user_id: string; display_name: string | null; }
 interface Wallet { user_id: string; balance: number; }
-interface StoreProduct { id: string; name: string; description: string | null; image_url: string | null; price_credits: number; is_active: boolean; is_free: boolean; product_access_link: string | null; }
+interface StoreProduct { id: string; name: string; description: string | null; image_url: string | null; product_images: string[] | null; price_credits: number; is_active: boolean; is_free: boolean; product_access_link: string | null; }
 interface Slider { id: string; title: string | null; description: string | null; image_url: string; link_url: string | null; is_active: boolean; sort_order: number; }
 interface AdCampaign { id: string; title: string; status: string; user_id: string; impressions: number; clicks: number; }
 interface NetworkSettings { id: string; api_key: string | null; is_active: boolean | null; auto_approve: boolean | null; }
@@ -39,7 +39,9 @@ export default function AdminPage() {
   const [creditAmounts, setCreditAmounts] = useState<Record<string, string>>({});
 
   const [products, setProducts] = useState<StoreProduct[]>([]);
-  const [newProduct, setNewProduct] = useState({ name: "", description: "", price_credits: "0", image_url: "", is_free: false, product_access_link: "" });
+  const [newProduct, setNewProduct] = useState({ name: "", description: "", price_credits: "0", is_free: false, product_access_link: "" });
+  const [productFiles, setProductFiles] = useState<File[]>([]);
+  const [productPreviews, setProductPreviews] = useState<string[]>([]);
 
   const [sliders, setSliders] = useState<Slider[]>([]);
   const [newSlider, setNewSlider] = useState({ title: "", description: "", link_url: "" });
@@ -118,19 +120,48 @@ export default function AdminPage() {
     } else toast.error("Failed or already a vendor");
   };
 
+  const handleProductImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (productFiles.length + files.length > 5) { toast.error("Maximum 5 images"); return; }
+    setProductFiles(prev => [...prev, ...files]);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => setProductPreviews(prev => [...prev, ev.target?.result as string]);
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeProductImage = (index: number) => {
+    setProductFiles(prev => prev.filter((_, i) => i !== index));
+    setProductPreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
   const addProduct = async () => {
     if (!newProduct.name) return toast.error("Name required");
+    // Upload images
+    const imageUrls: string[] = [];
+    for (const file of productFiles) {
+      const ext = file.name.split('.').pop();
+      const path = `store/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("app-uploads").upload(path, file);
+      if (!upErr) {
+        const { data } = supabase.storage.from("app-uploads").getPublicUrl(path);
+        imageUrls.push(data.publicUrl);
+      }
+    }
     const { error } = await supabase.from("app_store_products").insert({
       name: newProduct.name,
       description: newProduct.description || null,
       price_credits: newProduct.is_free ? 0 : parseInt(newProduct.price_credits) || 0,
-      image_url: newProduct.image_url || null,
+      image_url: imageUrls[0] || null,
+      product_images: imageUrls,
       is_free: newProduct.is_free,
       product_access_link: newProduct.product_access_link || null,
     } as any);
     if (!error) {
       toast.success("Product added");
-      setNewProduct({ name: "", description: "", price_credits: "0", image_url: "", is_free: false, product_access_link: "" });
+      setNewProduct({ name: "", description: "", price_credits: "0", is_free: false, product_access_link: "" });
+      setProductFiles([]); setProductPreviews([]);
       const { data } = await supabase.from("app_store_products").select("*").order("created_at");
       if (data) setProducts(data as StoreProduct[]);
     }
