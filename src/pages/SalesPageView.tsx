@@ -30,6 +30,7 @@ interface SalesPage {
   is_digital_product: boolean;
   paystack_public_key: string | null;
   product_access_link: string | null;
+  template: string;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -186,8 +187,44 @@ export default function SalesPageView() {
     document.getElementById("paystack-section")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const template = page.template || "modern";
+
+  // Template-specific style classes
+  const templateStyles = {
+    modern: {
+      bg: "bg-gradient-to-b from-background to-muted/30",
+      heroGradient: "bg-gradient-to-br from-primary/10 via-transparent to-accent/10",
+      headlineClass: "bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent",
+      cardClass: "bg-card border border-border rounded-2xl",
+      sectionBg: "bg-muted/50",
+    },
+    warriorplus: {
+      bg: "bg-gradient-to-b from-red-950/20 via-background to-yellow-950/10",
+      heroGradient: "bg-gradient-to-br from-red-500/20 via-transparent to-yellow-500/10",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border-2 border-yellow-500/30 rounded-xl shadow-lg",
+      sectionBg: "bg-red-500/5 border-y border-red-500/20",
+    },
+    elegant: {
+      bg: "bg-gradient-to-b from-background to-muted/20",
+      heroGradient: "bg-gradient-to-br from-yellow-500/5 via-transparent to-purple-500/5",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border border-border/50 rounded-2xl shadow-md",
+      sectionBg: "bg-muted/30",
+    },
+    minimal: {
+      bg: "bg-background",
+      heroGradient: "",
+      headlineClass: "text-foreground",
+      cardClass: "bg-card border border-border rounded-lg",
+      sectionBg: "bg-muted/20",
+    },
+  };
+
+  const styles = templateStyles[template as keyof typeof templateStyles] || templateStyles.modern;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20 md:pb-0">
+    <div className={`min-h-screen ${styles.bg} pb-20 md:pb-0`}>
       {!isDigital && <StickyMobileCTA ctaUrl={ctaUrl} ctaText={ctaText} isWhatsApp={isWhatsApp} price={page.price} />}
 
       {/* Sticky Mobile CTA for digital products */}
