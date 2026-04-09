@@ -136,13 +136,11 @@ export default function BusinessListingsPage() {
                   </div>
                   <div><Label>Description</Label><Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} /></div>
                   <div><Label>Location</Label><Input value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="City, State" /></div>
-
-                  {/* Image Upload */}
                   <div>
                     <Label>Business Image</Label>
                     {imagePreview ? (
                       <div className="relative mt-1">
-                        <img src={imagePreview} alt="Preview" className="w-full h-40 object-cover rounded-lg border border-border" />
+                        <img src={imagePreview} alt="Preview" className="w-full h-auto rounded-lg border border-border" />
                         <button onClick={clearImage} className="absolute top-2 right-2 bg-background/80 rounded-full p-1 hover:bg-destructive hover:text-destructive-foreground transition-colors">
                           <X className="h-4 w-4" />
                         </button>
@@ -156,7 +154,6 @@ export default function BusinessListingsPage() {
                       </label>
                     )}
                   </div>
-
                   <div><Label>WhatsApp</Label><Input value={form.contact_whatsapp} onChange={e => setForm(f => ({ ...f, contact_whatsapp: e.target.value }))} placeholder="+234..." /></div>
                   <div><Label>Email</Label><Input value={form.contact_email} onChange={e => setForm(f => ({ ...f, contact_email: e.target.value }))} /></div>
                   <div><Label>Phone</Label><Input value={form.contact_phone} onChange={e => setForm(f => ({ ...f, contact_phone: e.target.value }))} /></div>
@@ -189,38 +186,64 @@ export default function BusinessListingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {filtered.map((l, i) => (
               <motion.div key={l.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                <Card className="overflow-hidden card-hover">
-                  {l.image_url && <img src={l.image_url} alt={l.business_name} className="w-full h-36 object-cover" loading="lazy" />}
-                  <CardContent className="py-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-display font-bold">{l.business_name}</h3>
-                      <Badge variant="secondary" className="text-xs shrink-0">{l.category}</Badge>
-                    </div>
-                    {l.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{l.description}</p>}
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Card className="overflow-hidden card-hover cursor-pointer">
+                      {l.image_url && (
+                        <div className="w-full aspect-video bg-muted flex items-center justify-center">
+                          <img src={l.image_url} alt={l.business_name} className="w-full h-full object-contain" loading="lazy" />
+                        </div>
+                      )}
+                      <CardContent className="py-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <h3 className="font-display font-bold">{l.business_name}</h3>
+                          <Badge variant="secondary" className="text-xs shrink-0">{l.category}</Badge>
+                        </div>
+                        {l.description && <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{l.description}</p>}
+                        {l.location && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
+                            <MapPin className="h-3 w-3" /> {l.location}
+                          </p>
+                        )}
+                        <div className="flex gap-2 flex-wrap">
+                          {l.contact_whatsapp && <Badge variant="outline" className="text-xs"><MessageCircle className="h-3 w-3 mr-1" /> WhatsApp</Badge>}
+                          {l.contact_email && <Badge variant="outline" className="text-xs"><Mail className="h-3 w-3 mr-1" /> Email</Badge>}
+                          {l.contact_phone && <Badge variant="outline" className="text-xs"><Phone className="h-3 w-3 mr-1" /> Call</Badge>}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[90vh] overflow-y-auto max-w-lg">
+                    <DialogHeader><DialogTitle>{l.business_name}</DialogTitle></DialogHeader>
+                    {l.image_url && (
+                      <img src={l.image_url} alt={l.business_name} className="w-full h-auto rounded-lg" />
+                    )}
+                    <Badge variant="secondary" className="w-fit">{l.category}</Badge>
+                    {l.description && <p className="text-sm text-muted-foreground">{l.description}</p>}
                     {l.location && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mb-2">
-                        <MapPin className="h-3 w-3" /> {l.location}
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <MapPin className="h-4 w-4" /> {l.location}
                       </p>
                     )}
-                    <div className="flex gap-2 flex-wrap">
+                    <div className="space-y-2 mt-2">
                       {l.contact_whatsapp && (
-                        <a href={`https://wa.me/${l.contact_whatsapp}`} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline" className="h-7 text-xs"><MessageCircle className="h-3 w-3 mr-1" /> WhatsApp</Button>
+                        <a href={`https://wa.me/${l.contact_whatsapp}`} target="_blank" rel="noopener noreferrer" className="block">
+                          <Button variant="outline" className="w-full justify-start"><MessageCircle className="h-4 w-4 mr-2" /> WhatsApp: {l.contact_whatsapp}</Button>
                         </a>
                       )}
                       {l.contact_email && (
-                        <a href={`mailto:${l.contact_email}`}>
-                          <Button size="sm" variant="outline" className="h-7 text-xs"><Mail className="h-3 w-3 mr-1" /> Email</Button>
+                        <a href={`mailto:${l.contact_email}`} className="block">
+                          <Button variant="outline" className="w-full justify-start"><Mail className="h-4 w-4 mr-2" /> {l.contact_email}</Button>
                         </a>
                       )}
                       {l.contact_phone && (
-                        <a href={`tel:${l.contact_phone}`}>
-                          <Button size="sm" variant="outline" className="h-7 text-xs"><Phone className="h-3 w-3 mr-1" /> Call</Button>
+                        <a href={`tel:${l.contact_phone}`} className="block">
+                          <Button variant="outline" className="w-full justify-start"><Phone className="h-4 w-4 mr-2" /> {l.contact_phone}</Button>
                         </a>
                       )}
                     </div>
-                  </CardContent>
-                </Card>
+                  </DialogContent>
+                </Dialog>
               </motion.div>
             ))}
           </div>
