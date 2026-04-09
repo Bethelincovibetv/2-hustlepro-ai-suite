@@ -238,10 +238,10 @@ export default function SalesPageView() {
 
       {/* Hero Section */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
+        <div className={`absolute inset-0 ${styles.heroGradient}`} />
         <div className="container max-w-4xl mx-auto px-4 py-16 md:py-24 relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="text-center">
-            <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent">
+            <h1 className={`text-3xl md:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 ${styles.headlineClass}`}>
               {page.hero_headline || page.product_name}
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
