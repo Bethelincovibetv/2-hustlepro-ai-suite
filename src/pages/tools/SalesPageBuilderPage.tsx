@@ -93,10 +93,20 @@ export default function SalesPageBuilderPage() {
     try {
       const imageUrls = await uploadImages();
 
+      const templateInstruction = selectedTemplate === "warriorplus"
+        ? "Use an aggressive, high-converting WarriorPlus/JVZoo style. Use scarcity, urgency, bold claims, bullet-point benefits, and strong emotional triggers. Include warning-style headlines and 'Act Now' language."
+        : selectedTemplate === "elegant"
+        ? "Use a premium, elegant tone. Focus on exclusivity, sophistication, and quality. Use refined language suited for high-end products."
+        : selectedTemplate === "minimal"
+        ? "Use a minimal, clean tone. Keep text short and punchy. Focus on clarity over persuasion."
+        : "Use a modern, professional tone with clean formatting and compelling copy.";
+
       const prompt = `Create compelling sales page content for:
 Product: ${productName}
 Description: ${description}
 ${price ? `Price: ${price}` : ""}
+
+Style: ${templateInstruction}
 
 Return a JSON object with these exact keys:
 {
