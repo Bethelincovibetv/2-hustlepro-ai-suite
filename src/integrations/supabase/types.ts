@@ -481,6 +481,111 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_feedback: {
+        Row: {
+          created_at: string
+          feedback_date: string
+          id: string
+          insights: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feedback_date?: string
+          id?: string
+          insights: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feedback_date?: string
+          id?: string
+          insights?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_results: {
+        Row: {
+          created_at: string
+          id: string
+          messages_sent: number
+          replies_received: number
+          result_date: string
+          revenue: number
+          sales_made: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          messages_sent?: number
+          replies_received?: number
+          result_date?: string
+          revenue?: number
+          sales_made?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          messages_sent?: number
+          replies_received?: number
+          result_date?: string
+          revenue?: number
+          sales_made?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_tasks: {
+        Row: {
+          created_at: string
+          cta_label: string | null
+          cta_link: string | null
+          description: string | null
+          id: string
+          snooze_until: string | null
+          source: string
+          status: string
+          task_date: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cta_label?: string | null
+          cta_link?: string | null
+          description?: string | null
+          id?: string
+          snooze_until?: string | null
+          source?: string
+          status?: string
+          task_date?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cta_label?: string | null
+          cta_link?: string | null
+          description?: string | null
+          id?: string
+          snooze_until?: string | null
+          source?: string
+          status?: string
+          task_date?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       dashboard_sliders: {
         Row: {
           created_at: string
@@ -800,6 +905,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_goals: {
+        Row: {
+          budget: number | null
+          business_type: string | null
+          created_at: string
+          goal_type: string
+          id: string
+          is_active: boolean
+          preferred_platform: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          budget?: number | null
+          business_type?: string | null
+          created_at?: string
+          goal_type: string
+          id?: string
+          is_active?: boolean
+          preferred_platform?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          budget?: number | null
+          business_type?: string | null
+          created_at?: string
+          goal_type?: string
+          id?: string
+          is_active?: boolean
+          preferred_platform?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_notification_reads: {
         Row: {
