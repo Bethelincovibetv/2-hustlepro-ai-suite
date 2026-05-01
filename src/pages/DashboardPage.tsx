@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import DashboardSlider from "@/components/dashboard/DashboardSlider";
 import GGDAdBanner from "@/components/ads/GGDAdBanner";
+import ExecutionEngine from "@/components/dashboard/ExecutionEngine";
 import { useState } from "react";
 
 const goals = [
@@ -107,6 +108,11 @@ export default function DashboardPage() {
           <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/30 blur-3xl" />
         </motion.section>
+
+        {/* ===== EXECUTION ENGINE — Today's Tasks + Result Tracker + AI Feedback ===== */}
+        <section id="today">
+          <ExecutionEngine />
+        </section>
 
         {/* ===== GOAL SELECTION ===== */}
         <section id="goals">
