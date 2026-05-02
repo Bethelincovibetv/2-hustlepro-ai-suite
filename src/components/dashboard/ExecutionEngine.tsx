@@ -166,7 +166,7 @@ export default function ExecutionEngine() {
         const todayStr = new Date().toISOString().slice(0, 10);
         const { data: parts } = await supabase
           .from("challenge_participants")
-          .select("id, challenge_id, progress, completed, weekly_challenges!inner(target_value, goal_type, ends_on, is_active)")
+          .select("id, challenge_id, progress, completed, weekly_challenges!inner(target_value, goal_type, ends_on, is_active, reward_credits)")
           .eq("user_id", user.id)
           .eq("completed", false);
         for (const p of (parts as any[]) || []) {
@@ -176,9 +176,10 @@ export default function ExecutionEngine() {
           const completed = newProgress >= ch.target_value;
           await supabase.from("challenge_participants").update({ progress: newProgress, completed } as any).eq("id", p.id);
           if (completed) {
+            const reward = ch.reward_credits || 0;
             const { data: w } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).single();
-            if (w) await supabase.from("credit_wallets").update({ balance: w.balance + ch.target_value && w.balance + (ch.reward_credits || 0) }).eq("user_id", user.id);
-            toast({ title: "🏆 Challenge complete!", description: "Reward credits added to your wallet." });
+            if (w) await supabase.from("credit_wallets").update({ balance: (w.balance || 0) + reward }).eq("user_id", user.id);
+            toast({ title: "🏆 Challenge complete!", description: `+${reward} credits added to your wallet.` });
           }
         }
       } catch (e) {
