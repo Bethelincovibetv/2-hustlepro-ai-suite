@@ -160,6 +160,31 @@ export default function ExecutionEngine() {
     const { error } = await supabase.from("daily_tasks").update(patch).eq("id", id);
     if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return; }
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
+    if (status === "done" && user) {
+      // Increment progress on any active "tasks_completed" challenges the user has joined
+      try {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const { data: parts } = await supabase
+          .from("challenge_participants")
+          .select("id, challenge_id, progress, completed, weekly_challenges!inner(target_value, goal_type, ends_on, is_active)")
+          .eq("user_id", user.id)
+          .eq("completed", false);
+        for (const p of (parts as any[]) || []) {
+          const ch = p.weekly_challenges;
+          if (!ch?.is_active || ch.goal_type !== "tasks_completed" || ch.ends_on < todayStr) continue;
+          const newProgress = (p.progress || 0) + 1;
+          const completed = newProgress >= ch.target_value;
+          await supabase.from("challenge_participants").update({ progress: newProgress, completed } as any).eq("id", p.id);
+          if (completed) {
+            const { data: w } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).single();
+            if (w) await supabase.from("credit_wallets").update({ balance: w.balance + ch.target_value && w.balance + (ch.reward_credits || 0) }).eq("user_id", user.id);
+            toast({ title: "🏆 Challenge complete!", description: "Reward credits added to your wallet." });
+          }
+        }
+      } catch (e) {
+        console.error("Challenge progress update failed", e);
+      }
+    }
   }
 
   async function regenerateAITasks() {
