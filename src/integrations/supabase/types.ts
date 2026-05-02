@@ -241,6 +241,44 @@ export type Database = {
         }
         Relationships: []
       }
+      challenge_participants: {
+        Row: {
+          challenge_id: string
+          completed: boolean
+          id: string
+          joined_at: string
+          progress: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          completed?: boolean
+          id?: string
+          joined_at?: string
+          progress?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          completed?: boolean
+          id?: string
+          joined_at?: string
+          progress?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_participants_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           created_at: string
@@ -752,6 +790,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          opt_in_top_earners: boolean
           paystack_public_key: string | null
           updated_at: string
           user_id: string
@@ -762,6 +801,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          opt_in_top_earners?: boolean
           paystack_public_key?: string | null
           updated_at?: string
           user_id: string
@@ -772,6 +812,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          opt_in_top_earners?: boolean
           paystack_public_key?: string | null
           updated_at?: string
           user_id?: string
@@ -1001,6 +1042,48 @@ export type Database = {
         Update: {
           credit_cost?: number
           id?: string
+        }
+        Relationships: []
+      }
+      weekly_challenges: {
+        Row: {
+          created_at: string
+          description: string | null
+          ends_on: string
+          goal_type: string
+          id: string
+          is_active: boolean
+          reward_credits: number
+          starts_on: string
+          target_value: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          ends_on?: string
+          goal_type?: string
+          id?: string
+          is_active?: boolean
+          reward_credits?: number
+          starts_on?: string
+          target_value?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          ends_on?: string
+          goal_type?: string
+          id?: string
+          is_active?: boolean
+          reward_credits?: number
+          starts_on?: string
+          target_value?: number
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
