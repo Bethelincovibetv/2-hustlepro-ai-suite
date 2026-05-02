@@ -17,6 +17,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import communityBg from "@/assets/community-bg.jpg";
+import ChallengesPanel from "@/components/community/ChallengesPanel";
+import Leaderboard from "@/components/community/Leaderboard";
 
 interface Post {
   id: string;
@@ -285,6 +287,9 @@ export default function CommunityPage() {
       </div>
 
       <div className="container py-6 max-w-2xl">
+        <ChallengesPanel />
+        <Leaderboard />
+
         {/* Create Post */}
         {user && (
           <Card className="mb-6">

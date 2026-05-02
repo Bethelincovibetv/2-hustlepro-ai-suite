@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Zap, History, LogIn, ShoppingBag, Link as LinkIcon, ArrowRight, CreditCard, Save, Camera, Megaphone } from "lucide-react";
+import { User, Zap, History, LogIn, ShoppingBag, Link as LinkIcon, ArrowRight, CreditCard, Save, Camera, Megaphone, Trophy } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,12 +26,14 @@ export default function ProfilePage() {
   const [recentActivity, setRecentActivity] = useState<SavedItem[]>([]);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [optInEarners, setOptInEarners] = useState(false);
 
   useEffect(() => {
     if (user) {
-      supabase.from("profiles").select("paystack_public_key, avatar_url").eq("user_id", user.id).single().then(({ data }) => {
+      supabase.from("profiles").select("paystack_public_key, avatar_url, opt_in_top_earners").eq("user_id", user.id).single().then(({ data }) => {
         if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
         if (data?.avatar_url) setAvatarUrl(data.avatar_url);
+        if ((data as any)?.opt_in_top_earners) setOptInEarners(true);
       });
       // Load recent saved content
       supabase.from("saved_content").select("id, title, tool_type, created_at, content")
@@ -46,6 +49,13 @@ export default function ProfilePage() {
     setSavingKey(false);
     if (error) { toast.error("Failed to save"); return; }
     toast.success("Paystack key saved!");
+  };
+
+  const toggleOptIn = async (val: boolean) => {
+    if (!user) return;
+    setOptInEarners(val);
+    await supabase.from("profiles").update({ opt_in_top_earners: val } as any).eq("user_id", user.id);
+    toast.success(val ? "You're on the Top Earners leaderboard" : "Removed from Top Earners");
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,6 +150,19 @@ export default function ProfilePage() {
                 <Button onClick={savePaystackKey} disabled={savingKey} variant="outline" size="sm">
                   <Save className="h-4 w-4 mr-1" /> {savingKey ? "Saving..." : "Save Key"}
                 </Button>
+              </CardContent>
+            </Card>
+          )}
+
+          {user && (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-accent" /> Leaderboard Settings</CardTitle></CardHeader>
+              <CardContent className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">Show on Top Earners</p>
+                  <p className="text-xs text-muted-foreground">Opt in to display your weekly revenue on the public leaderboard.</p>
+                </div>
+                <Switch checked={optInEarners} onCheckedChange={toggleOptIn} />
               </CardContent>
             </Card>
           )}
