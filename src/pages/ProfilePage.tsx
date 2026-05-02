@@ -154,6 +154,19 @@ export default function ProfilePage() {
             </Card>
           )}
 
+          {user && (
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-accent" /> Leaderboard Settings</CardTitle></CardHeader>
+              <CardContent className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">Show on Top Earners</p>
+                  <p className="text-xs text-muted-foreground">Opt in to display your weekly revenue on the public leaderboard.</p>
+                </div>
+                <Switch checked={optInEarners} onCheckedChange={toggleOptIn} />
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShoppingBag className="h-5 w-5 text-pink-500" /> My Sales Pages</CardTitle></CardHeader>
             <CardContent>
