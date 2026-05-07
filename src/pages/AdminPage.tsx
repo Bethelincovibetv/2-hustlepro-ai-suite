@@ -308,10 +308,10 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── STORE ── */}
-          <TabsContent value="store" className="space-y-4">
+          <Section when="store">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -366,10 +366,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── SLIDERS ── */}
-          <TabsContent value="sliders" className="space-y-4">
+          </Section>
+          <Section when="sliders">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -399,10 +400,11 @@ export default function AdminPage() {
                 </div>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── ADS ── */}
-          <TabsContent value="ads" className="space-y-4">
+          </Section>
+          <Section when="ads">
             <Card>
               <CardHeader><CardTitle className="text-base">Ad Pricing Tiers</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -437,10 +439,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── GGD NETWORK ── */}
-          <TabsContent value="network" className="space-y-4">
+          </Section>
+          <Section when="network">
             {networkSettings && (
               <Card>
                 <CardHeader><CardTitle className="text-base">GGD Ad Network Settings</CardTitle></CardHeader>
@@ -454,10 +457,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             )}
-          </TabsContent>
+          
 
           {/* ── NOTIFICATIONS ── */}
-          <TabsContent value="notifs" className="space-y-4">
+          </Section>
+          <Section when="notifs">
             <Card>
               <CardHeader><CardTitle className="text-base">Send Notification</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -472,10 +476,11 @@ export default function AdminPage() {
             {notifications.slice(0, 10).map(n => (
               <Card key={n.id}><CardContent className="py-3"><p className="font-semibold text-sm">{n.title}</p><p className="text-xs text-muted-foreground">{n.message}</p></CardContent></Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── BUSINESS LISTINGS ── */}
-          <TabsContent value="business" className="space-y-4">
+          </Section>
+          <Section when="business">
             {listings.map(l => (
               <Card key={l.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -490,10 +495,11 @@ export default function AdminPage() {
               </Card>
             ))}
             {listings.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No listings yet</p>}
-          </TabsContent>
+          
 
           {/* ── FEATURE TOGGLES ── */}
-          <TabsContent value="toggles" className="space-y-4">
+          </Section>
+          <Section when="toggles">
             {toggles.map(t => (
               <Card key={t.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -506,9 +512,8 @@ export default function AdminPage() {
               </Card>
             ))}
             {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
-          </TabsContent>
-        </Tabs>
-      </div>
-    </AppLayout>
+          
+      </Section>
+    </AdminLayout>
   );
 }
