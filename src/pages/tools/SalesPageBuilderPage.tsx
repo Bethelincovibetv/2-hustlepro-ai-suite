@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ShoppingBag, Copy, ExternalLink, Upload, X, Link, Image as ImageIcon } from "lucide-react";
+import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
@@ -32,6 +32,9 @@ export default function SalesPageBuilderPage() {
   const [paystackKey, setPaystackKey] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [useAIDesign, setUseAIDesign] = useState(true);
+  const [aiImageUrl, setAiImageUrl] = useState<string>("");
+  const [generatingArt, setGeneratingArt] = useState(false);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
@@ -80,6 +83,42 @@ export default function SalesPageBuilderPage() {
     return urls;
   };
 
+  const generateAICreative = async () => {
+    if (!productName || !description) return toast.error("Add product name and description first");
+    setGeneratingArt(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("graphic-design", {
+        body: {
+          brand: productName,
+          goal: "product hero image for sales page",
+          platform: "Web",
+          style: "modern, clean, high-converting product mockup",
+          topic: description,
+        },
+      });
+      if (error) throw error;
+      const url = data?.imageUrl || data?.image || data?.image_url;
+      if (!url) throw new Error("No image returned");
+      setAiImageUrl(url);
+      toast.success("AI creative ready!");
+    } catch (e: any) {
+      toast.error(e.message || "Could not generate creative");
+    } finally {
+      setGeneratingArt(false);
+    }
+  };
+
+  const uploadAIImageToBucket = async (dataUrl: string): Promise<string | null> => {
+    if (!user) return null;
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const path = `${user.id}/ai-${Date.now()}.png`;
+      const { error } = await supabase.storage.from("product-images").upload(path, blob, { contentType: "image/png" });
+      if (error) return null;
+      return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    } catch { return null; }
+  };
+
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
     if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
@@ -91,7 +130,13 @@ export default function SalesPageBuilderPage() {
     setLoading(true);
 
     try {
-      const imageUrls = await uploadImages();
+      let imageUrls: string[] = [];
+      if (useAIDesign && aiImageUrl) {
+        const persisted = aiImageUrl.startsWith("data:") ? await uploadAIImageToBucket(aiImageUrl) : aiImageUrl;
+        if (persisted) imageUrls = [persisted];
+      } else {
+        imageUrls = await uploadImages();
+      }
 
       const templateInstruction = selectedTemplate === "warriorplus"
         ? "Use an aggressive, high-converting WarriorPlus/JVZoo style. Use scarcity, urgency, bold claims, bullet-point benefits, and strong emotional triggers. Include warning-style headlines and 'Act Now' language."
@@ -322,9 +367,32 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   </div>
                 )}
 
-                {/* Image Upload */}
-                <div>
-                  <Label className="mb-2 block">Product Images (max 5)</Label>
+                {/* Product Creative */}
+                <div className="space-y-3 p-4 rounded-xl border border-border bg-muted/30">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-semibold">Product Creative</Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">{useAIDesign ? "AI designs your product image automatically" : "Upload your own photos"}</p>
+                    </div>
+                    <Switch checked={useAIDesign} onCheckedChange={(v) => { setUseAIDesign(v); setAiImageUrl(""); }} />
+                  </div>
+                  {useAIDesign ? (
+                    <div className="space-y-2">
+                      {aiImageUrl ? (
+                        <div className="relative rounded-lg overflow-hidden border border-border bg-background">
+                          <img src={aiImageUrl} alt="AI creative" className="w-full h-auto" />
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center h-40 rounded-lg border-2 border-dashed border-border text-center text-xs text-muted-foreground p-3">
+                          <Sparkles className="h-6 w-6 mb-2 text-primary" />
+                          AI will design a high-converting product image based on your name & description
+                        </div>
+                      )}
+                      <Button type="button" onClick={generateAICreative} disabled={generatingArt} variant="outline" className="w-full">
+                        {generatingArt ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Designing…</> : <><RefreshCw className="h-4 w-4 mr-2" /> {aiImageUrl ? "Regenerate" : "Generate AI Creative"}</>}
+                      </Button>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-3 gap-3">
                     {imagePreviews.map((src, i) => (
                       <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border">
@@ -342,6 +410,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                       </label>
                     )}
                   </div>
+                  )}
                 </div>
 
                 <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full mt-4">

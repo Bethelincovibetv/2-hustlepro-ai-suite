@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import AppLayout from "@/components/layout/AppLayout";
+import AdminLayout from "@/components/layout/AdminLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Navigate } from "react-router-dom";
@@ -10,7 +10,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
   Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
@@ -61,6 +60,7 @@ export default function AdminPage() {
   const [toggles, setToggles] = useState<FeatureToggle[]>([]);
 
   const [vendorCost, setVendorCost] = useState("50");
+  const [activeTab, setActiveTab] = useState("users");
 
   // ── Load Data ──
   useEffect(() => {
@@ -277,28 +277,12 @@ export default function AdminPage() {
 
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
 
+  const Section = ({ when, children }: { when: string; children: any }) =>
+    activeTab === when ? <div className="space-y-4 animate-in fade-in-50">{children}</div> : null;
+
   return (
-    <AppLayout>
-      <div className="container py-6 max-w-4xl">
-        <div className="flex items-center gap-3 mb-6">
-          <Shield className="h-8 w-8 text-primary" />
-          <h1 className="text-2xl font-display font-bold">Admin Panel</h1>
-        </div>
-
-        <Tabs defaultValue="users" className="space-y-4">
-          <TabsList className="flex flex-wrap h-auto gap-1">
-            <TabsTrigger value="users" className="text-xs"><Users className="h-3 w-3 mr-1" />Users</TabsTrigger>
-            <TabsTrigger value="store" className="text-xs"><Store className="h-3 w-3 mr-1" />Store</TabsTrigger>
-            <TabsTrigger value="sliders" className="text-xs"><Image className="h-3 w-3 mr-1" />Sliders</TabsTrigger>
-            <TabsTrigger value="ads" className="text-xs"><Megaphone className="h-3 w-3 mr-1" />Ads</TabsTrigger>
-            <TabsTrigger value="network" className="text-xs"><Globe className="h-3 w-3 mr-1" />GGD</TabsTrigger>
-            <TabsTrigger value="notifs" className="text-xs"><Bell className="h-3 w-3 mr-1" />Notifs</TabsTrigger>
-            <TabsTrigger value="business" className="text-xs"><Building2 className="h-3 w-3 mr-1" />Biz</TabsTrigger>
-            <TabsTrigger value="toggles" className="text-xs"><Settings className="h-3 w-3 mr-1" />Toggles</TabsTrigger>
-          </TabsList>
-
-          {/* ── USERS ── */}
-          <TabsContent value="users" className="space-y-4">
+    <AdminLayout active={activeTab} onSelect={setActiveTab}>
+      <Section when="users">
             <div className="flex gap-2 items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -324,10 +308,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── STORE ── */}
-          <TabsContent value="store" className="space-y-4">
+          </Section>
+          <Section when="store">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -382,10 +367,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── SLIDERS ── */}
-          <TabsContent value="sliders" className="space-y-4">
+          </Section>
+          <Section when="sliders">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -415,10 +401,11 @@ export default function AdminPage() {
                 </div>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── ADS ── */}
-          <TabsContent value="ads" className="space-y-4">
+          </Section>
+          <Section when="ads">
             <Card>
               <CardHeader><CardTitle className="text-base">Ad Pricing Tiers</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -453,10 +440,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── GGD NETWORK ── */}
-          <TabsContent value="network" className="space-y-4">
+          </Section>
+          <Section when="network">
             {networkSettings && (
               <Card>
                 <CardHeader><CardTitle className="text-base">GGD Ad Network Settings</CardTitle></CardHeader>
@@ -470,10 +458,11 @@ export default function AdminPage() {
                 </CardContent>
               </Card>
             )}
-          </TabsContent>
+          
 
           {/* ── NOTIFICATIONS ── */}
-          <TabsContent value="notifs" className="space-y-4">
+          </Section>
+          <Section when="notifs">
             <Card>
               <CardHeader><CardTitle className="text-base">Send Notification</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -488,10 +477,11 @@ export default function AdminPage() {
             {notifications.slice(0, 10).map(n => (
               <Card key={n.id}><CardContent className="py-3"><p className="font-semibold text-sm">{n.title}</p><p className="text-xs text-muted-foreground">{n.message}</p></CardContent></Card>
             ))}
-          </TabsContent>
+          
 
           {/* ── BUSINESS LISTINGS ── */}
-          <TabsContent value="business" className="space-y-4">
+          </Section>
+          <Section when="business">
             {listings.map(l => (
               <Card key={l.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -506,10 +496,11 @@ export default function AdminPage() {
               </Card>
             ))}
             {listings.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No listings yet</p>}
-          </TabsContent>
+          
 
           {/* ── FEATURE TOGGLES ── */}
-          <TabsContent value="toggles" className="space-y-4">
+          </Section>
+          <Section when="toggles">
             {toggles.map(t => (
               <Card key={t.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -522,9 +513,8 @@ export default function AdminPage() {
               </Card>
             ))}
             {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
-          </TabsContent>
-        </Tabs>
-      </div>
-    </AppLayout>
+          
+      </Section>
+    </AdminLayout>
   );
 }

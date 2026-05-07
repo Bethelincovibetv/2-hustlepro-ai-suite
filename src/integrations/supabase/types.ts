@@ -199,11 +199,15 @@ export type Database = {
           contact_whatsapp: string | null
           created_at: string
           description: string | null
+          gallery_images: string[] | null
           id: string
           image_url: string | null
           is_active: boolean
           is_approved: boolean
           location: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string | null
           updated_at: string
           user_id: string
         }
@@ -215,11 +219,15 @@ export type Database = {
           contact_whatsapp?: string | null
           created_at?: string
           description?: string | null
+          gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           is_approved?: boolean
           location?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string | null
           updated_at?: string
           user_id: string
         }
@@ -231,11 +239,15 @@ export type Database = {
           contact_whatsapp?: string | null
           created_at?: string
           description?: string | null
+          gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           is_approved?: boolean
           location?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -790,6 +802,8 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          onboarding_completed: boolean
+          onboarding_data: Json | null
           opt_in_top_earners: boolean
           paystack_public_key: string | null
           updated_at: string
@@ -801,6 +815,8 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarding_completed?: boolean
+          onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
           updated_at?: string
@@ -812,6 +828,8 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarding_completed?: boolean
+          onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
           updated_at?: string

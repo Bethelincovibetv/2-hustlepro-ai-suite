@@ -1,79 +1,184 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Wrench, Users, User, MessageCircle, Zap, LogOut, Shield, Store, Globe } from "lucide-react";
+import {
+  Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
+  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.jpg";
 
-const navItems = [
+type NavItem = { to: string; icon: any; label: string; group?: string };
+
+const NAV: NavItem[] = [
+  { to: "/", icon: Home, label: "Dashboard", group: "Main" },
+  { to: "/tools", icon: Wrench, label: "AI Tools", group: "Main" },
+  { to: "/community", icon: Globe, label: "Community", group: "Main" },
+  { to: "/businesses", icon: Building2, label: "Directory", group: "Discover" },
+  { to: "/store", icon: Store, label: "App Store", group: "Discover" },
+  { to: "/vendors", icon: Users, label: "Credit Vendors", group: "Discover" },
+  { to: "/ads", icon: Megaphone, label: "My Ads", group: "Earn" },
+  { to: "/profile/sales-pages", icon: ShoppingBag, label: "My Sales Pages", group: "Earn" },
+  { to: "/docs", icon: BookOpen, label: "Docs", group: "Account" },
+  { to: "/profile", icon: User, label: "Profile", group: "Account" },
+];
+
+const BOTTOM_NAV = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/tools", icon: Wrench, label: "Tools" },
   { to: "/community", icon: Globe, label: "Community" },
-  { to: "/vendors", icon: Users, label: "Vendors" },
+  { to: "/businesses", icon: Building2, label: "Directory" },
   { to: "/profile", icon: User, label: "Profile" },
 ];
 
-export default function AppLayout({ children }: { children: ReactNode }) {
-  const location = useLocation();
-  const { user, credits, signOut, isAdmin } = useAuth();
-
-  const allNavItems = isAdmin
-    ? [...navItems, { to: "/admin", icon: Shield, label: "Admin" }]
-    : navItems;
-
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const { pathname } = useLocation();
+  const { isAdmin } = useAuth();
+  const groups = Array.from(new Set(NAV.map((n) => n.group || "Main")));
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="container flex h-14 items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={logo} alt="HustlePro AI" className="h-8 w-auto rounded" />
-            <span className="font-display text-lg font-bold hidden sm:inline">HustlePro AI</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            {isAdmin && (
-              <Link to="/admin" className="text-xs font-medium text-primary hover:underline hidden sm:inline">
-                <Shield className="h-4 w-4 inline mr-1" />Admin
-              </Link>
-            )}
-            <NotificationBell />
-            <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm font-medium">
-              <Zap className="h-4 w-4 text-accent" />
-              <span>{user ? credits : 0}</span>
-            </div>
-            {user ? (
-              <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
-                <LogOut className="h-5 w-5" />
-              </button>
-            ) : (
-              <Link to="/auth" className="text-sm font-medium text-primary hover:underline">
-                Sign In
-              </Link>
-            )}
+    <nav className="flex-1 overflow-y-auto px-3 py-4">
+      {groups.map((g) => (
+        <div key={g} className="mb-5">
+          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">{g}</p>
+          <div className="space-y-1">
+            {NAV.filter((n) => (n.group || "Main") === g).map((item) => {
+              const active = pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  }`}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{item.label}</span>
+                  {active && <ChevronRight className="h-3.5 w-3.5" />}
+                </Link>
+              );
+            })}
           </div>
         </div>
-      </header>
+      ))}
+      {isAdmin && (
+        <div className="mb-5">
+          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">Admin</p>
+          <Link
+            to="/admin"
+            onClick={onNavigate}
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium bg-accent/15 text-accent hover:bg-accent/25 transition-colors"
+          >
+            <Shield className="h-4 w-4" />
+            Admin Portal
+          </Link>
+        </div>
+      )}
+    </nav>
+  );
+}
 
-      <main className="flex-1 pb-20 md:pb-0">
-        {children}
-      </main>
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex items-center gap-2 px-5 h-16 border-b border-sidebar-border">
+        <img src={logo} alt="HustlePro AI" className="h-8 w-8 rounded" />
+        <div className="leading-tight">
+          <p className="font-display font-bold text-sm">HustlePro AI</p>
+          <p className="text-[10px] text-sidebar-foreground/60">Make money with AI</p>
+        </div>
+      </div>
+      <NavList onNavigate={onNavigate} />
+      <div className="border-t border-sidebar-border p-3">
+        {user ? (
+          <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent">
+            <LogOut className="h-4 w-4 mr-2" /> Sign Out
+          </Button>
+        ) : (
+          <Link to="/auth" onClick={onNavigate}>
+            <Button variant="hero" size="sm" className="w-full">Sign In</Button>
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
 
-      <footer className="hidden md:block border-t border-border py-4 text-center text-sm text-muted-foreground">
-        Powered by Goodgift Digital
-      </footer>
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const { user, credits } = useAuth();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { pathname } = useLocation();
 
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur md:hidden">
-        <div className="flex items-center justify-around py-2">
-          {allNavItems.map((item) => {
-            const active = location.pathname === item.to;
+  return (
+    <div className="min-h-screen flex bg-background">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top header */}
+        <header className="sticky top-0 z-40 h-14 border-b border-border bg-background/85 backdrop-blur-md">
+          <div className="flex h-full items-center gap-2 px-3 sm:px-5">
+            <button
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted transition"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link to="/" className="lg:hidden flex items-center gap-2">
+              <img src={logo} alt="" className="h-7 w-7 rounded" />
+              <span className="font-display font-bold text-sm">HustlePro</span>
+            </Link>
+            <div className="flex-1" />
+            <NotificationBell />
+            <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold">
+              <Zap className="h-3.5 w-3.5 text-accent" />
+              <span>{user ? credits : 0}</span>
+            </div>
+            {!user && (
+              <Link to="/auth"><Button size="sm" variant="hero" className="h-8">Sign In</Button></Link>
+            )}
+          </div>
+        </header>
+
+        <main className="flex-1 pb-24 lg:pb-6">{children}</main>
+
+        <footer className="hidden lg:block border-t border-border py-4 text-center text-xs text-muted-foreground">
+          Powered by Goodgift Digital
+        </footer>
+      </div>
+
+      {/* Mobile drawer */}
+      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <SheetContent side="left" className="p-0 w-72 bg-sidebar border-sidebar-border">
+          <SheetHeader className="sr-only"><SheetTitle>Menu</SheetTitle></SheetHeader>
+          <SidebarContent onNavigate={() => setDrawerOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      {/* Bottom tab nav (mobile) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md lg:hidden">
+        <div className="flex items-center justify-around h-16 px-2">
+          {BOTTOM_NAV.map((item) => {
+            const active = pathname === item.to;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[10px] font-medium transition-colors ${
                   active ? "text-primary" : "text-muted-foreground"
                 }`}
               >
-                <item.icon className="h-5 w-5" />
+                <div className={`h-7 w-12 flex items-center justify-center rounded-full transition-all ${active ? "bg-primary/12" : ""}`}>
+                  <item.icon className="h-5 w-5" />
+                </div>
                 {item.label}
               </Link>
             );

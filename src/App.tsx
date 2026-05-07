@@ -35,11 +35,15 @@ import AppStorePage from "./pages/AppStorePage";
 import BusinessListingsPage from "./pages/BusinessListingsPage";
 import DocumentationPage from "./pages/DocumentationPage";
 import CommunityPage from "./pages/CommunityPage";
+import OnboardingPage from "./pages/OnboardingPage";
+import BusinessDetailPage from "./pages/BusinessDetailPage";
+import { HelmetProvider } from "react-helmet-async";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+   <HelmetProvider>
     <TooltipProvider>
       <Toaster />
       <Sonner />
@@ -48,6 +52,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/tools/ad-copy" element={<AdCopyPage />} />
             <Route path="/tools/business-ideas" element={<BusinessIdeasPage />} />
@@ -71,6 +76,7 @@ const App = () => (
             <Route path="/vendor-portal" element={<VendorPortalPage />} />
             <Route path="/store" element={<AppStorePage />} />
             <Route path="/businesses" element={<BusinessListingsPage />} />
+            <Route path="/businesses/:slug" element={<BusinessDetailPage />} />
             <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/community" element={<CommunityPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
@@ -82,6 +88,7 @@ const App = () => (
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
+   </HelmetProvider>
   </QueryClientProvider>
 );
 
