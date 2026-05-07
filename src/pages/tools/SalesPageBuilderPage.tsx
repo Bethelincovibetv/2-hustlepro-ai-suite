@@ -367,9 +367,32 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   </div>
                 )}
 
-                {/* Image Upload */}
-                <div>
-                  <Label className="mb-2 block">Product Images (max 5)</Label>
+                {/* Product Creative */}
+                <div className="space-y-3 p-4 rounded-xl border border-border bg-muted/30">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-sm font-semibold">Product Creative</Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">{useAIDesign ? "AI designs your product image automatically" : "Upload your own photos"}</p>
+                    </div>
+                    <Switch checked={useAIDesign} onCheckedChange={(v) => { setUseAIDesign(v); setAiImageUrl(""); }} />
+                  </div>
+                  {useAIDesign ? (
+                    <div className="space-y-2">
+                      {aiImageUrl ? (
+                        <div className="relative rounded-lg overflow-hidden border border-border bg-background">
+                          <img src={aiImageUrl} alt="AI creative" className="w-full h-auto" />
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center h-40 rounded-lg border-2 border-dashed border-border text-center text-xs text-muted-foreground p-3">
+                          <Sparkles className="h-6 w-6 mb-2 text-primary" />
+                          AI will design a high-converting product image based on your name & description
+                        </div>
+                      )}
+                      <Button type="button" onClick={generateAICreative} disabled={generatingArt} variant="outline" className="w-full">
+                        {generatingArt ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Designing…</> : <><RefreshCw className="h-4 w-4 mr-2" /> {aiImageUrl ? "Regenerate" : "Generate AI Creative"}</>}
+                      </Button>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-3 gap-3">
                     {imagePreviews.map((src, i) => (
                       <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border">
@@ -387,6 +410,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                       </label>
                     )}
                   </div>
+                  )}
                 </div>
 
                 <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full mt-4">
