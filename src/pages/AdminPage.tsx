@@ -311,6 +311,7 @@ export default function AdminPage() {
           
 
           {/* ── STORE ── */}
+          </Section>
           <Section when="store">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
@@ -370,6 +371,7 @@ export default function AdminPage() {
 
           {/* ── SLIDERS ── */}
           </Section>
+          </Section>
           <Section when="sliders">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
@@ -403,6 +405,7 @@ export default function AdminPage() {
           
 
           {/* ── ADS ── */}
+          </Section>
           </Section>
           <Section when="ads">
             <Card>
@@ -443,6 +446,7 @@ export default function AdminPage() {
 
           {/* ── GGD NETWORK ── */}
           </Section>
+          </Section>
           <Section when="network">
             {networkSettings && (
               <Card>
@@ -460,6 +464,7 @@ export default function AdminPage() {
           
 
           {/* ── NOTIFICATIONS ── */}
+          </Section>
           </Section>
           <Section when="notifs">
             <Card>
@@ -480,6 +485,7 @@ export default function AdminPage() {
 
           {/* ── BUSINESS LISTINGS ── */}
           </Section>
+          </Section>
           <Section when="business">
             {listings.map(l => (
               <Card key={l.id}>
@@ -498,6 +504,7 @@ export default function AdminPage() {
           
 
           {/* ── FEATURE TOGGLES ── */}
+          </Section>
           </Section>
           <Section when="toggles">
             {toggles.map(t => (
