@@ -8,6 +8,7 @@ import {
   MousePointerClick, TrendingUp, Building2, BookOpen, ShoppingCart, Globe,
   Users, Package, Rocket, FlaskConical, CheckCircle2, Send, DollarSign,
   Sparkles, ChevronRight, Wallet
+  ,Palette
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,6 +52,7 @@ const goals = [
 
 const supportTools = [
   { icon: Megaphone, name: "Ad Copy", to: "/tools/ad-copy", color: "bg-primary/10 text-primary" },
+  { icon: Palette, name: "Graphic Design", to: "/tools/graphic-design", color: "bg-pink-500/10 text-pink-500" },
   { icon: FileText, name: "Proposal", to: "/tools/proposal", color: "bg-blue-500/10 text-blue-500" },
   { icon: Mail, name: "Email Marketing", to: "/tools/email", color: "bg-green-500/10 text-green-500" },
   { icon: ShoppingBag, name: "Sales Page", to: "/tools/sales-page", color: "bg-pink-500/10 text-pink-500" },
@@ -85,12 +87,12 @@ export default function DashboardPage() {
               <Sparkles className="h-3 w-3" /> Welcome back, {profile?.display_name || "Hustler"}
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-bold leading-tight text-primary-foreground mb-3">
-              Stop Generating.
+              Execute.
               <br />
-              <span className="text-accent">Start Earning.</span>
+              <span className="text-accent">Don't just generate.</span>
             </h1>
-            <p className="text-primary-foreground/70 mb-6 text-sm sm:text-base">
-              Turn your skills, ideas, or products into real income with guided AI execution.
+            <p className="text-primary-foreground/80 mb-6 text-sm sm:text-base">
+              Your AI business coach gives you daily tasks, tracks real results, and tells you the next move that makes money — not more content.
             </p>
             <div className="flex flex-wrap gap-3">
               <a href="#goals">

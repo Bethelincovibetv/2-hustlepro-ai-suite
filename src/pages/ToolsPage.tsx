@@ -3,11 +3,12 @@ import GGDAdBanner from "@/components/ads/GGDAdBanner";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
-  Calculator, Lightbulb, ShoppingBag, ArrowRight, Link as LinkIcon, Video, DollarSign
+  Calculator, Lightbulb, ShoppingBag, ArrowRight, Link as LinkIcon, Video, DollarSign, Palette
 } from "lucide-react";
 
 const tools = [
   { icon: Megaphone, name: "Ad Copy Generator", desc: "Create high-converting ad copy for any platform", to: "/tools/ad-copy", color: "text-primary", credits: 1 },
+  { icon: Palette, name: "Graphic Design Creator", desc: "AI designs your post + caption + ranking hashtags", to: "/tools/graphic-design", color: "text-pink-500", credits: 1 },
   { icon: FileText, name: "Proposal Writer", desc: "Professional client proposals in seconds", to: "/tools/proposal", color: "text-blue-500", credits: 1 },
   { icon: Mail, name: "Email Marketing", desc: "Generate email campaigns that convert", to: "/tools/email", color: "text-green-500", credits: 1 },
   { icon: MessageSquare, name: "Social Captions", desc: "Engaging captions for every platform", to: "/tools/captions", color: "text-purple-500", credits: 1 },
