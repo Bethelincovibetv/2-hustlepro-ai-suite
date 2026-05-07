@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ShoppingBag, Copy, ExternalLink, Upload, X, Link, Image as ImageIcon } from "lucide-react";
+import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
@@ -32,6 +32,9 @@ export default function SalesPageBuilderPage() {
   const [paystackKey, setPaystackKey] = useState("");
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [useAIDesign, setUseAIDesign] = useState(true);
+  const [aiImageUrl, setAiImageUrl] = useState<string>("");
+  const [generatingArt, setGeneratingArt] = useState(false);
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
@@ -80,6 +83,42 @@ export default function SalesPageBuilderPage() {
     return urls;
   };
 
+  const generateAICreative = async () => {
+    if (!productName || !description) return toast.error("Add product name and description first");
+    setGeneratingArt(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("graphic-design", {
+        body: {
+          brand: productName,
+          goal: "product hero image for sales page",
+          platform: "Web",
+          style: "modern, clean, high-converting product mockup",
+          topic: description,
+        },
+      });
+      if (error) throw error;
+      const url = data?.imageUrl || data?.image || data?.image_url;
+      if (!url) throw new Error("No image returned");
+      setAiImageUrl(url);
+      toast.success("AI creative ready!");
+    } catch (e: any) {
+      toast.error(e.message || "Could not generate creative");
+    } finally {
+      setGeneratingArt(false);
+    }
+  };
+
+  const uploadAIImageToBucket = async (dataUrl: string): Promise<string | null> => {
+    if (!user) return null;
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const path = `${user.id}/ai-${Date.now()}.png`;
+      const { error } = await supabase.storage.from("product-images").upload(path, blob, { contentType: "image/png" });
+      if (error) return null;
+      return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    } catch { return null; }
+  };
+
   const handleGenerate = async () => {
     if (!productName || !description) { toast.error("Fill in product name and description"); return; }
     if (!isDigitalProduct && !checkoutLink && !whatsappLink) { toast.error("Add a checkout link or WhatsApp link"); return; }
@@ -91,7 +130,13 @@ export default function SalesPageBuilderPage() {
     setLoading(true);
 
     try {
-      const imageUrls = await uploadImages();
+      let imageUrls: string[] = [];
+      if (useAIDesign && aiImageUrl) {
+        const persisted = aiImageUrl.startsWith("data:") ? await uploadAIImageToBucket(aiImageUrl) : aiImageUrl;
+        if (persisted) imageUrls = [persisted];
+      } else {
+        imageUrls = await uploadImages();
+      }
 
       const templateInstruction = selectedTemplate === "warriorplus"
         ? "Use an aggressive, high-converting WarriorPlus/JVZoo style. Use scarcity, urgency, bold claims, bullet-point benefits, and strong emotional triggers. Include warning-style headlines and 'Act Now' language."
