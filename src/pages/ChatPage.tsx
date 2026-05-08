@@ -27,14 +27,29 @@ interface Message {
 export default function ChatPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const toUserId = searchParams.get("to");
+  const toUserIdParam = searchParams.get("to");
+  const supportMode = searchParams.get("support");
+  const [toUserId, setToUserId] = useState<string | null>(toUserIdParam);
   const [threads, setThreads] = useState<ChatThread[]>([]);
-  const [activeChat, setActiveChat] = useState<string | null>(toUserId);
+  const [activeChat, setActiveChat] = useState<string | null>(toUserIdParam);
   const [activeName, setActiveName] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMsg, setNewMsg] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Resolve support admin id when ?support=1
+  useEffect(() => {
+    if (!supportMode || toUserId) return;
+    (async () => {
+      const { data } = await supabase.rpc("get_support_admin_id" as any);
+      if (data) {
+        setToUserId(data as string);
+        setActiveChat(data as string);
+        setActiveName("Support");
+      }
+    })();
+  }, [supportMode, toUserId]);
 
   // Fetch conversation threads
   useEffect(() => {
