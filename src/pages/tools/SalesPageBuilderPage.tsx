@@ -401,6 +401,38 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   </div>
                 )}
 
+                {/* Secondary YouTube */}
+                <div>
+                  <Label className="flex items-center gap-1.5"><Youtube className="h-3.5 w-3.5" /> Second YouTube Video (optional)</Label>
+                  <Input value={secondaryYoutubeUrl} onChange={e => setSecondaryYoutubeUrl(e.target.value)} placeholder="Embedded lower on the page" />
+                  <p className="text-xs text-muted-foreground mt-1">Shown after features as a second proof video.</p>
+                </div>
+
+                {/* AI Full Creative Pack */}
+                <div className="space-y-3 p-4 rounded-xl border-2 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/5">
+                  <div className="flex items-center gap-2">
+                    <Wand2 className="h-5 w-5 text-primary" />
+                    <div className="flex-1">
+                      <Label className="text-sm font-bold">AI Design Everything (5 credits)</Label>
+                      <p className="text-xs text-muted-foreground">Hero + 3 mockups + chat/payment/review proof screenshots + 4 Nigerian reviewers with quotes.</p>
+                    </div>
+                  </div>
+                  <Button type="button" onClick={generateFullPack} disabled={generatingPack} variant="hero" className="w-full">
+                    {generatingPack ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Designing full pack… (60–90s)</> : <><Sparkles className="h-4 w-4 mr-2" /> Generate Full Creative Pack</>}
+                  </Button>
+                  {(creativePack.mockups.length > 0 || creativePack.proofs.length > 0 || creativePack.reviewers.length > 0) && (
+                    <div className="space-y-2 text-xs">
+                      <p className="font-semibold text-primary">✓ Pack ready:</p>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {creativePack.hero && <img src={creativePack.hero} alt="" className="aspect-square object-cover rounded" />}
+                        {creativePack.mockups.map((m, i) => <img key={`m${i}`} src={m} alt="" className="aspect-square object-cover rounded" />)}
+                        {creativePack.proofs.map((p, i) => <img key={`p${i}`} src={p} alt="" className="aspect-square object-cover rounded" />)}
+                        {creativePack.reviewers.map((r, i) => <img key={`r${i}`} src={r.avatar_url} alt={r.name} className="aspect-square object-cover rounded" title={r.name} />)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* Product Creative */}
                 <div className="space-y-3 p-4 rounded-xl border border-border bg-muted/30">
                   <div className="flex items-center justify-between">
