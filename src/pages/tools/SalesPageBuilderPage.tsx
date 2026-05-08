@@ -5,13 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw } from "lucide-react";
+import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw, Wand2, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
+import { playSuccessSound } from "@/lib/sounds";
 
 const TEMPLATES = [
   { id: "modern", name: "Modern Clean", desc: "Clean, minimal design with gradient accents and smooth animations" },
@@ -27,6 +28,7 @@ export default function SalesPageBuilderPage() {
   const [checkoutLink, setCheckoutLink] = useState("");
   const [whatsappLink, setWhatsappLink] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [secondaryYoutubeUrl, setSecondaryYoutubeUrl] = useState("");
   const [isDigitalProduct, setIsDigitalProduct] = useState(false);
   const [productAccessLink, setProductAccessLink] = useState("");
   const [paystackKey, setPaystackKey] = useState("");
@@ -35,6 +37,8 @@ export default function SalesPageBuilderPage() {
   const [useAIDesign, setUseAIDesign] = useState(true);
   const [aiImageUrl, setAiImageUrl] = useState<string>("");
   const [generatingArt, setGeneratingArt] = useState(false);
+  const [generatingPack, setGeneratingPack] = useState(false);
+  const [creativePack, setCreativePack] = useState<{ hero?: string; mockups: string[]; proofs: string[]; reviewers: any[] }>({ mockups: [], proofs: [], reviewers: [] });
   const [loading, setLoading] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState("modern");
@@ -105,6 +109,30 @@ export default function SalesPageBuilderPage() {
       toast.error(e.message || "Could not generate creative");
     } finally {
       setGeneratingArt(false);
+    }
+  };
+
+  const generateFullPack = async () => {
+    if (!productName || !description) return toast.error("Add product name and description first");
+    setGeneratingPack(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("sales-page-creative", {
+        body: { productName, description, price },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setCreativePack({
+        hero: data.hero_image,
+        mockups: data.mockup_images || [],
+        proofs: data.proof_screenshots || [],
+        reviewers: data.reviewer_avatars || [],
+      });
+      if (data.hero_image) setAiImageUrl(data.hero_image);
+      toast.success("Full creative pack ready! Hero, mockups, proof & reviewers generated.");
+    } catch (e: any) {
+      toast.error(e.message || "Could not generate creative pack");
+    } finally {
+      setGeneratingPack(false);
     }
   };
 
@@ -213,6 +241,10 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
         paystack_public_key: isDigitalProduct ? paystackKey : null,
         product_access_link: isDigitalProduct ? productAccessLink : null,
         template: selectedTemplate,
+        secondary_youtube_url: secondaryYoutubeUrl || null,
+        mockup_images: creativePack.mockups,
+        proof_screenshots: creativePack.proofs,
+        reviewer_avatars: creativePack.reviewers,
       } as any);
 
       if (error) throw error;
@@ -227,6 +259,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
       });
 
       toast.success("Sales page created and published!");
+      playSuccessSound();
     } catch (e: any) {
       toast.error(e.message || "Generation failed");
     } finally { setLoading(false); }
@@ -237,7 +270,8 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
   const resetForm = () => {
     setGeneratedSlug(""); setImages([]); setImagePreviews([]);
     setProductName(""); setDescription(""); setPrice("");
-    setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl("");
+    setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl(""); setSecondaryYoutubeUrl("");
+    setCreativePack({ mockups: [], proofs: [], reviewers: [] }); setAiImageUrl("");
     setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink(""); setSelectedTemplate("modern");
   };
 
