@@ -15,6 +15,7 @@ import {
   Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
   Search, Zap, Plus, Trash2, Upload, Check, X
 } from "lucide-react";
+import AdminChatPage from "./AdminChatPage";
 
 // ── Types ──
 interface UserProfile { user_id: string; display_name: string | null; }
@@ -514,6 +515,9 @@ export default function AdminPage() {
             ))}
             {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
           
+      </Section>
+      <Section when="chat">
+        <AdminChatPage />
       </Section>
     </AdminLayout>
   );
