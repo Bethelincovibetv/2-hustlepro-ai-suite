@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
-  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight,
+  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
@@ -23,6 +23,7 @@ const NAV: NavItem[] = [
   { to: "/profile/sales-pages", icon: ShoppingBag, label: "My Sales Pages", group: "Earn" },
   { to: "/docs", icon: BookOpen, label: "Docs", group: "Account" },
   { to: "/profile", icon: User, label: "Profile", group: "Account" },
+  { to: "/chat?support=1", icon: MessageCircle, label: "Contact Support", group: "Account" },
 ];
 
 const BOTTOM_NAV = [

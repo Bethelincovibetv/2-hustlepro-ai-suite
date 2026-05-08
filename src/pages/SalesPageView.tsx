@@ -31,6 +31,10 @@ interface SalesPage {
   paystack_public_key: string | null;
   product_access_link: string | null;
   template: string;
+  secondary_youtube_url?: string | null;
+  mockup_images?: string[] | null;
+  proof_screenshots?: string[] | null;
+  reviewer_avatars?: any;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -181,6 +185,10 @@ export default function SalesPageView() {
   const ctaUrl = isDigital ? "#pay" : (page.checkout_link || page.whatsapp_link || "#");
   const isWhatsApp = !isDigital && !page.checkout_link && !!page.whatsapp_link;
   const youtubeId = page.youtube_url ? extractYouTubeId(page.youtube_url) : null;
+  const youtubeId2 = page.secondary_youtube_url ? extractYouTubeId(page.secondary_youtube_url) : null;
+  const mockups = page.mockup_images || [];
+  const proofs = page.proof_screenshots || [];
+  const reviewers = Array.isArray(page.reviewer_avatars) ? page.reviewer_avatars : [];
   const ctaText = page.cta_text || (isDigital ? "Buy Now" : isWhatsApp ? "Order on WhatsApp" : "Buy Now");
 
   const scrollToPay = () => {
@@ -344,6 +352,73 @@ export default function SalesPageView() {
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="flex gap-3 p-4 rounded-xl bg-card border border-border">
                 <CheckCircle className="h-6 w-6 text-green-500 shrink-0 mt-0.5" />
                 <p className="text-foreground">{feature}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Mockups */}
+      {mockups.length > 0 && (
+        <section className="container max-w-5xl mx-auto px-4 py-12">
+          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-8">See It In Action</motion.h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            {mockups.map((m, i) => (
+              <motion.img key={i} src={m} alt={`Mockup ${i + 1}`} loading="lazy"
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                className="w-full rounded-2xl border border-border shadow-lg object-cover aspect-square" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Second YouTube Video */}
+      {youtubeId2 && (
+        <section className="container max-w-4xl mx-auto px-4 py-12">
+          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-2xl font-bold text-center mb-6">More Proof On Video</motion.h2>
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="rounded-2xl overflow-hidden shadow-2xl border border-border aspect-video">
+            <iframe src={`https://www.youtube.com/embed/${youtubeId2}`} title="More proof" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+          </motion.div>
+        </section>
+      )}
+
+      {/* Proof Screenshots */}
+      {proofs.length > 0 && (
+        <section className="bg-muted/40 py-16">
+          <div className="container max-w-5xl mx-auto px-4">
+            <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-8">
+              <p className="text-sm font-semibold text-green-600 uppercase tracking-wider mb-2">Real Proof</p>
+              <h2 className="text-3xl font-bold">Screenshots from Real Customers</h2>
+            </motion.div>
+            <div className="grid md:grid-cols-3 gap-4">
+              {proofs.map((p, i) => (
+                <motion.div key={i} initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                  className="relative rounded-2xl overflow-hidden border-2 border-green-500/30 bg-card shadow-xl">
+                  <img src={p} alt={`Customer proof ${i + 1}`} loading="lazy" className="w-full h-auto" />
+                  <div className="absolute top-2 right-2 bg-green-500 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Verified</div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* AI Reviewer Cards */}
+      {reviewers.length > 0 && (
+        <section className="container max-w-5xl mx-auto px-4 py-16">
+          <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-2">Trusted by Real People</motion.h2>
+          <p className="text-center text-muted-foreground mb-10">Hear from customers who got results</p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {reviewers.map((r: any, i: number) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
+                className="bg-card rounded-2xl p-5 border border-border shadow-md text-center">
+                {r.avatar_url && <img src={r.avatar_url} alt={r.name} loading="lazy" className="w-20 h-20 mx-auto rounded-full object-cover border-4 border-primary/20 mb-3" />}
+                <div className="flex justify-center gap-0.5 mb-2">
+                  {[1,2,3,4,5].map(s => <Star key={s} className="h-3 w-3 fill-yellow-400 text-yellow-400" />)}
+                </div>
+                <p className="text-xs text-muted-foreground italic mb-3">"{r.quote}"</p>
+                <p className="font-semibold text-sm">{r.name}</p>
+                {r.role && <p className="text-[11px] text-muted-foreground">{r.role}</p>}
               </motion.div>
             ))}
           </div>

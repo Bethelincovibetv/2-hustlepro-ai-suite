@@ -295,6 +295,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          is_admin_message: boolean
           message: string
           read: boolean
           receiver_id: string
@@ -303,6 +304,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          is_admin_message?: boolean
           message: string
           read?: boolean
           receiver_id: string
@@ -311,6 +313,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          is_admin_message?: boolean
           message?: string
           read?: boolean
           receiver_id?: string
@@ -355,6 +358,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          image_url: string | null
           is_pinned: boolean
           likes_count: number
           post_type: string
@@ -367,6 +371,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          image_url?: string | null
           is_pinned?: boolean
           likes_count?: number
           post_type?: string
@@ -379,6 +384,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          image_url?: string | null
           is_pinned?: boolean
           likes_count?: number
           post_type?: string
@@ -840,6 +846,7 @@ export type Database = {
       sales_pages: {
         Row: {
           checkout_link: string | null
+          content_blocks: Json
           created_at: string
           cta_text: string | null
           description: string
@@ -851,12 +858,16 @@ export type Database = {
           id: string
           is_digital_product: boolean
           is_published: boolean | null
+          mockup_images: string[]
           paystack_public_key: string | null
           price: string | null
           problem_text: string | null
           product_access_link: string | null
           product_images: string[] | null
           product_name: string
+          proof_screenshots: string[]
+          reviewer_avatars: Json
+          secondary_youtube_url: string | null
           slug: string | null
           solution_text: string | null
           template: string
@@ -869,6 +880,7 @@ export type Database = {
         }
         Insert: {
           checkout_link?: string | null
+          content_blocks?: Json
           created_at?: string
           cta_text?: string | null
           description: string
@@ -880,12 +892,16 @@ export type Database = {
           id?: string
           is_digital_product?: boolean
           is_published?: boolean | null
+          mockup_images?: string[]
           paystack_public_key?: string | null
           price?: string | null
           problem_text?: string | null
           product_access_link?: string | null
           product_images?: string[] | null
           product_name: string
+          proof_screenshots?: string[]
+          reviewer_avatars?: Json
+          secondary_youtube_url?: string | null
           slug?: string | null
           solution_text?: string | null
           template?: string
@@ -898,6 +914,7 @@ export type Database = {
         }
         Update: {
           checkout_link?: string | null
+          content_blocks?: Json
           created_at?: string
           cta_text?: string | null
           description?: string
@@ -909,12 +926,16 @@ export type Database = {
           id?: string
           is_digital_product?: boolean
           is_published?: boolean | null
+          mockup_images?: string[]
           paystack_public_key?: string | null
           price?: string | null
           problem_text?: string | null
           product_access_link?: string | null
           product_images?: string[] | null
           product_name?: string
+          proof_screenshots?: string[]
+          reviewer_avatars?: Json
+          secondary_youtube_url?: string | null
           slug?: string | null
           solution_text?: string | null
           template?: string
@@ -1110,6 +1131,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_support_admin_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

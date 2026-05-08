@@ -1,12 +1,15 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Shield, Users, Store, Image as ImageIcon, Megaphone, Globe, Bell,
-  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight,
+  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight, MessageCircle,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { playNotifySound } from "@/lib/sounds";
+import { toast } from "sonner";
 
 export const ADMIN_TABS = [
   { key: "users", label: "Users & Wallets", icon: Users, desc: "Credits, vendor upgrades" },
@@ -16,6 +19,7 @@ export const ADMIN_TABS = [
   { key: "network", label: "GGD Network", icon: Globe, desc: "Ad network settings" },
   { key: "notifs", label: "Notifications", icon: Bell, desc: "Broadcast messages" },
   { key: "business", label: "Directory", icon: Building2, desc: "Approve listings" },
+  { key: "chat", label: "Support Chat", icon: MessageCircle, desc: "User conversations" },
   { key: "toggles", label: "Feature Flags", icon: Settings, desc: "Turn features on/off" },
 ];
 
@@ -73,7 +77,22 @@ export default function AdminLayout({
   active, onSelect, children,
 }: { active: string; onSelect: (k: string) => void; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
   const current = ADMIN_TABS.find((t) => t.key === active) ?? ADMIN_TABS[0];
+
+  // Realtime: notify admin of incoming chat messages
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase.channel(`admin-incoming-${user.id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `receiver_id=eq.${user.id}` }, (p: any) => {
+        const m = p.new;
+        if (m.sender_id === user.id) return;
+        playNotifySound();
+        toast.message("New support message", { description: m.message?.slice(0, 80) || "Tap Support Chat to reply" });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user]);
 
   return (
     <div className="min-h-screen flex bg-background">

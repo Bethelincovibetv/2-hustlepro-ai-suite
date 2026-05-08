@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageSquare, Heart, Flame, ThumbsUp, Send, Trash2,
-  Youtube, Share2, Coins, Pin, ChevronDown, ChevronUp, Users
+  Youtube, Share2, Coins, Pin, ChevronDown, ChevronUp, Users, Image as ImageIcon, X as XIcon
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
@@ -25,6 +25,7 @@ interface Post {
   user_id: string;
   content: string;
   youtube_url: string | null;
+  image_url?: string | null;
   post_type: string;
   likes_count: number;
   tips_received: number;
@@ -66,6 +67,9 @@ export default function CommunityPage() {
   const [loading, setLoading] = useState(true);
   const [newPost, setNewPost] = useState("");
   const [newYoutube, setNewYoutube] = useState("");
+  const [newImage, setNewImage] = useState<File | null>(null);
+  const [newImagePreview, setNewImagePreview] = useState<string>("");
+  const [uploading, setUploading] = useState(false);
   const [posting, setPosting] = useState(false);
   const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
@@ -136,14 +140,25 @@ export default function CommunityPage() {
 
   const handlePost = async () => {
     if (!user) return toast.error("Please sign in");
-    if (!newPost.trim()) return toast.error("Write something!");
+    if (!newPost.trim() && !newImage) return toast.error("Write something or attach an image!");
     setPosting(true);
 
-    const postType = newYoutube ? "youtube" : "text";
+    let image_url: string | null = null;
+    if (newImage) {
+      setUploading(true);
+      const ext = newImage.name.split(".").pop() || "jpg";
+      const path = `community/${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("app-uploads").upload(path, newImage, { contentType: newImage.type, upsert: true });
+      if (!upErr) image_url = supabase.storage.from("app-uploads").getPublicUrl(path).data.publicUrl;
+      setUploading(false);
+    }
+
+    const postType = newYoutube ? "youtube" : (image_url ? "image" : "text");
     const { error } = await supabase.from("community_posts").insert({
       user_id: user.id,
-      content: newPost.trim(),
+      content: newPost.trim() || "",
       youtube_url: newYoutube || null,
+      image_url,
       post_type: postType,
     } as any);
 
@@ -151,9 +166,21 @@ export default function CommunityPage() {
     else {
       setNewPost("");
       setNewYoutube("");
+      setNewImage(null);
+      setNewImagePreview("");
       toast.success("Posted!");
     }
     setPosting(false);
+  };
+
+  const onPickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { toast.error("Image must be under 5MB"); return; }
+    setNewImage(f);
+    const reader = new FileReader();
+    reader.onload = (ev) => setNewImagePreview(ev.target?.result as string);
+    reader.readAsDataURL(f);
   };
 
   const handleReaction = async (postId: string, currentReaction: string | null) => {
@@ -311,10 +338,22 @@ export default function CommunityPage() {
                     onChange={e => setNewYoutube(e.target.value)}
                   />
                 </div>
-                <Button onClick={handlePost} disabled={posting} size="sm">
-                  <Send className="h-4 w-4 mr-1" /> Post
+                <label className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-input hover:bg-muted transition" title="Add image">
+                  <ImageIcon className="h-4 w-4" />
+                  <input type="file" accept="image/*" className="hidden" onChange={onPickImage} />
+                </label>
+                <Button onClick={handlePost} disabled={posting || uploading} size="sm">
+                  <Send className="h-4 w-4 mr-1" /> {uploading ? "Uploading…" : "Post"}
                 </Button>
               </div>
+              {newImagePreview && (
+                <div className="relative inline-block">
+                  <img src={newImagePreview} alt="preview" className="max-h-48 rounded-lg border border-border" />
+                  <button onClick={() => { setNewImage(null); setNewImagePreview(""); }} className="absolute top-1 right-1 bg-black/70 text-white rounded-full p-1 hover:bg-black">
+                    <XIcon className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -372,6 +411,13 @@ export default function CommunityPage() {
 
                       {/* Content */}
                       <p className="text-sm whitespace-pre-wrap mb-3">{post.content}</p>
+
+                      {/* Image */}
+                      {post.image_url && (
+                        <a href={post.image_url} target="_blank" rel="noopener noreferrer" className="block mb-3 rounded-lg overflow-hidden border border-border">
+                          <img src={post.image_url} alt="Post image" loading="lazy" className="w-full max-h-96 object-cover" />
+                        </a>
+                      )}
 
                       {/* YouTube Embed */}
                       {post.youtube_url && extractYouTubeId(post.youtube_url) && (
