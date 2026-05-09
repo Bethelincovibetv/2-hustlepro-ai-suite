@@ -37,6 +37,12 @@ import DocumentationPage from "./pages/DocumentationPage";
 import CommunityPage from "./pages/CommunityPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import BusinessDetailPage from "./pages/BusinessDetailPage";
+import MyWebsitePage from "./pages/MyWebsitePage";
+import WebsiteOrdersPage from "./pages/WebsiteOrdersPage";
+import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
+import WebsiteViewPage from "./pages/WebsiteViewPage";
+import WebsiteOrderFormPage from "./pages/WebsiteOrderFormPage";
+import WebsiteBookingFormPage from "./pages/WebsiteBookingFormPage";
 import { HelmetProvider } from "react-helmet-async";
 
 const queryClient = new QueryClient();
@@ -79,6 +85,12 @@ const App = () => (
             <Route path="/businesses/:slug" element={<BusinessDetailPage />} />
             <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/community" element={<CommunityPage />} />
+            <Route path="/my-website" element={<MyWebsitePage />} />
+            <Route path="/my-website/orders" element={<WebsiteOrdersPage />} />
+            <Route path="/my-website/bookings" element={<WebsiteBookingsPage />} />
+            <Route path="/w/:slug" element={<WebsiteViewPage />} />
+            <Route path="/w/:slug/order/:productId" element={<WebsiteOrderFormPage />} />
+            <Route path="/w/:slug/book/:serviceId" element={<WebsiteBookingFormPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
