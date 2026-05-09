@@ -1069,6 +1069,60 @@ export type Database = {
         }
         Relationships: []
       }
+      user_websites: {
+        Row: {
+          about: string | null
+          business_name: string
+          contact: Json
+          created_at: string
+          hero_image_url: string | null
+          id: string
+          is_published: boolean
+          sections: Json
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          tagline: string | null
+          theme: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          about?: string | null
+          business_name: string
+          contact?: Json
+          created_at?: string
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean
+          sections?: Json
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          tagline?: string | null
+          theme?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          about?: string | null
+          business_name?: string
+          contact?: Json
+          created_at?: string
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean
+          sections?: Json
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          tagline?: string | null
+          theme?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vendor_upgrade_settings: {
         Row: {
           credit_cost: number
@@ -1083,6 +1137,223 @@ export type Database = {
           id?: string
         }
         Relationships: []
+      }
+      website_bookings: {
+        Row: {
+          created_at: string
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          note: string | null
+          scheduled_for: string
+          service_id: string | null
+          status: string
+          updated_at: string
+          website_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          note?: string | null
+          scheduled_for: string
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+          website_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          note?: string | null
+          scheduled_for?: string
+          service_id?: string | null
+          status?: string
+          updated_at?: string
+          website_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_bookings_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "website_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "website_bookings_website_id_fkey"
+            columns: ["website_id"]
+            isOneToOne: false
+            referencedRelation: "user_websites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_orders: {
+        Row: {
+          created_at: string
+          customer_email: string | null
+          customer_name: string
+          customer_phone: string | null
+          id: string
+          note: string | null
+          product_id: string | null
+          quantity: number
+          status: string
+          total: number
+          updated_at: string
+          website_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          id?: string
+          note?: string | null
+          product_id?: string | null
+          quantity?: number
+          status?: string
+          total?: number
+          updated_at?: string
+          website_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_email?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          id?: string
+          note?: string | null
+          product_id?: string | null
+          quantity?: number
+          status?: string
+          total?: number
+          updated_at?: string
+          website_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "website_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "website_orders_website_id_fkey"
+            columns: ["website_id"]
+            isOneToOne: false
+            referencedRelation: "user_websites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_products: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          price: number
+          sort_order: number
+          stock: number
+          updated_at: string
+          website_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          price?: number
+          sort_order?: number
+          stock?: number
+          updated_at?: string
+          website_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          price?: number
+          sort_order?: number
+          stock?: number
+          updated_at?: string
+          website_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_products_website_id_fkey"
+            columns: ["website_id"]
+            isOneToOne: false
+            referencedRelation: "user_websites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_services: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration_mins: number
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          price: number
+          sort_order: number
+          updated_at: string
+          website_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration_mins?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+          website_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration_mins?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+          website_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_services_website_id_fkey"
+            columns: ["website_id"]
+            isOneToOne: false
+            referencedRelation: "user_websites"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       weekly_challenges: {
         Row: {
