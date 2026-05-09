@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Phone, Mail, MapPin, MessageCircle, Clock, ShoppingBag, Calendar } from "lucide-react";
+
+export default function WebsiteViewPage() {
+  const { slug } = useParams();
+  const [site, setSite] = useState<any>(null);
+  const [products, setProducts] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { (async () => {
+    const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
+    if (!s) { setLoading(false); return; }
+    setSite(s);
+    const [{ data: p }, { data: sv }] = await Promise.all([
+      supabase.from("website_products").select("*").eq("website_id", s.id).eq("is_active", true).order("sort_order"),
+      supabase.from("website_services").select("*").eq("website_id", s.id).eq("is_active", true).order("sort_order"),
+    ]);
+    setProducts(p || []); setServices(sv || []);
+    setLoading(false);
+  })(); }, [slug]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (!site) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Site not found.</div>;
+
+  const primary = site.theme?.primary || "#DC2626";
+  const accent = site.theme?.accent || "#F59E0B";
+  const wa = site.contact?.whatsapp ? `https://wa.me/${String(site.contact.whatsapp).replace(/\D/g, "")}` : null;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: site.business_name,
+    description: site.seo_description || site.tagline,
+    image: site.hero_image_url,
+    telephone: site.contact?.phone,
+    email: site.contact?.email,
+    address: site.contact?.address,
+    url: typeof window !== "undefined" ? window.location.href : "",
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-24" style={{ ['--site-primary' as any]: primary, ['--site-accent' as any]: accent }}>
+      <Helmet>
+        <title>{site.seo_title || site.business_name}</title>
+        <meta name="description" content={site.seo_description || site.tagline || ""} />
+        <meta property="og:title" content={site.seo_title || site.business_name} />
+        <meta property="og:description" content={site.seo_description || site.tagline || ""} />
+        {site.hero_image_url && <meta property="og:image" content={site.hero_image_url} />}
+        <link rel="canonical" href={typeof window !== "undefined" ? window.location.href : ""} />
+        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      </Helmet>
+
+      {/* Hero */}
+      <header className="relative">
+        {site.hero_image_url && (
+          <div className="aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden">
+            <img src={site.hero_image_url} alt={site.business_name} className="w-full h-full object-cover" />
+          </div>
+        )}
+        <div className="px-5 pt-6 pb-4 text-center" style={{ background: `linear-gradient(180deg, transparent, ${primary}10)` }}>
+          <h1 className="text-3xl sm:text-4xl font-bold" style={{ color: primary }}>{site.business_name}</h1>
+          {site.tagline && <p className="mt-2 text-muted-foreground">{site.tagline}</p>}
+          <div className="flex justify-center gap-2 mt-4 flex-wrap">
+            {wa && <Button asChild style={{ backgroundColor: primary }}><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />WhatsApp</a></Button>}
+            {site.contact?.phone && <Button variant="outline" asChild><a href={`tel:${site.contact.phone}`}><Phone className="h-4 w-4 mr-1" />Call</a></Button>}
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8 mt-4">
+        {site.about && (
+          <section>
+            <h2 className="text-xl font-bold mb-2">About</h2>
+            <p className="text-muted-foreground whitespace-pre-line">{site.about}</p>
+          </section>
+        )}
+
+        {products.length > 0 && (
+          <section>
+            <h2 className="text-xl font-bold mb-3 flex items-center gap-2"><ShoppingBag className="h-5 w-5" style={{ color: accent }} />Products</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {products.map((p) => (
+                <Card key={p.id} className="overflow-hidden">
+                  {p.image_url && <img src={p.image_url} alt={p.name} className="w-full h-48 object-cover" />}
+                  <div className="p-4 space-y-2">
+                    <h3 className="font-semibold">{p.name}</h3>
+                    {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
+                    <p className="font-bold" style={{ color: primary }}>₦{Number(p.price).toLocaleString()}</p>
+                    <Button asChild className="w-full" style={{ backgroundColor: primary }}>
+                      <Link to={`/w/${slug}/order/${p.id}`}>Order Now</Link>
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {services.length > 0 && (
+          <section>
+            <h2 className="text-xl font-bold mb-3 flex items-center gap-2"><Calendar className="h-5 w-5" style={{ color: accent }} />Services</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {services.map((s) => (
+                <Card key={s.id} className="overflow-hidden">
+                  {s.image_url && <img src={s.image_url} alt={s.name} className="w-full h-48 object-cover" />}
+                  <div className="p-4 space-y-2">
+                    <h3 className="font-semibold">{s.name}</h3>
+                    {s.description && <p className="text-sm text-muted-foreground">{s.description}</p>}
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold" style={{ color: primary }}>₦{Number(s.price).toLocaleString()}</p>
+                      <span className="text-xs text-muted-foreground inline-flex items-center"><Clock className="h-3 w-3 mr-1" />{s.duration_mins} min</span>
+                    </div>
+                    <Button asChild className="w-full" style={{ backgroundColor: primary }}>
+                      <Link to={`/w/${slug}/book/${s.id}`}>Book Now</Link>
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {Array.isArray(site.sections) && site.sections.length > 0 && (
+          <section className="space-y-4">
+            {site.sections.map((sec: any, i: number) => (
+              <Card key={i} className="p-5">
+                <h3 className="font-semibold mb-1">{sec.title}</h3>
+                <p className="text-sm text-muted-foreground whitespace-pre-line">{sec.body}</p>
+              </Card>
+            ))}
+          </section>
+        )}
+
+        <section>
+          <h2 className="text-xl font-bold mb-2">Contact</h2>
+          <div className="space-y-2 text-sm">
+            {site.contact?.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" />{site.contact.phone}</p>}
+            {site.contact?.email && <p className="flex items-center gap-2"><Mail className="h-4 w-4" />{site.contact.email}</p>}
+            {site.contact?.address && <p className="flex items-center gap-2"><MapPin className="h-4 w-4" />{site.contact.address}</p>}
+          </div>
+        </section>
+
+        <p className="text-center text-xs text-muted-foreground py-6">Powered by Goodgift Digital</p>
+      </main>
+
+      {/* Sticky CTA */}
+      <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur border-t p-3 flex gap-2 z-40">
+        {wa && <Button asChild className="flex-1" style={{ backgroundColor: primary }}><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Chat on WhatsApp</a></Button>}
+        {products[0] && <Button asChild variant="outline" className="flex-1"><Link to={`/w/${slug}/order/${products[0].id}`}>Order</Link></Button>}
+        {!products[0] && services[0] && <Button asChild variant="outline" className="flex-1"><Link to={`/w/${slug}/book/${services[0].id}`}>Book</Link></Button>}
+      </div>
+    </div>
+  );
+}
