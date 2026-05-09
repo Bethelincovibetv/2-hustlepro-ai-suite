@@ -1,3 +1,4 @@
+import { notifyOutOfCredits } from "@/lib/credits";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ export default function SalesPageBuilderPage() {
     if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
     if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
     const ok = await deductCredit();
-    if (!ok) { toast.error("Not enough credits"); return; }
+    if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
 
     try {

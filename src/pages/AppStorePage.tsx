@@ -1,3 +1,4 @@
+import { notifyOutOfCredits } from "@/lib/credits";
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,7 +53,7 @@ export default function AppStorePage() {
     if (!user) return toast.error("Please sign in first");
     if (purchased.has(product.id)) return toast.info("Already purchased");
     if (!product.is_free) {
-      if (credits < product.price_credits) return toast.error("Not enough credits");
+      if (credits < product.price_credits) return notifyOutOfCredits("buy this product");
     }
     setBuying(product.id);
     try {

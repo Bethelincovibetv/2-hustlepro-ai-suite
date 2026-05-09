@@ -1,3 +1,4 @@
+import { notifyOutOfCredits } from "@/lib/credits";
 import { useState, useEffect, useCallback } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
@@ -206,7 +207,7 @@ export default function CommunityPage() {
     if (!user) return toast.error("Please sign in");
     const amount = parseInt(tipAmounts[post.id] || "1");
     if (isNaN(amount) || amount < 1) return toast.error("Enter a valid amount");
-    if (credits < amount) return toast.error("Not enough credits");
+    if (credits < amount) return notifyOutOfCredits("send a tip");
     if (post.user_id === user.id) return toast.error("Can't tip yourself");
 
     // Deduct from tipper

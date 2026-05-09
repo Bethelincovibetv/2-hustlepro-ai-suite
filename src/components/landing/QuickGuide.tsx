@@ -1,19 +1,20 @@
 import { motion } from "framer-motion";
-import { UserPlus, Zap, Sparkles, Store, CreditCard } from "lucide-react";
+import { UserPlus, Target, ListChecks, Rocket, Sparkles, Store, CreditCard } from "lucide-react";
 
 const steps = [
-  { icon: UserPlus, title: "Sign Up Free", desc: "Create your account in seconds" },
-  { icon: Zap, title: "Get Daily Credits", desc: "5 free credits every day to generate content" },
-  { icon: Sparkles, title: "Generate Content", desc: "Use any AI tool — each generation costs 1 credit" },
+  { icon: UserPlus, title: "Sign Up & Onboard", desc: "Tell our AI coach your goal, niche, and budget — takes under a minute." },
+  { icon: Target, title: "Get Your Daily Plan", desc: "The Execution Engine drops 3-5 high-leverage tasks on your dashboard every morning." },
+  { icon: ListChecks, title: "Execute With AI Tools", desc: "Build sales pages, design creatives, write ad copy, and launch — all from one place." },
+  { icon: Rocket, title: "Track & Earn", desc: "Log results, hit weekly challenges, climb the leaderboard, and grow your hustle." },
 ];
 
 const benefits = [
-  "Professional results in seconds",
-  "Free daily credits — no credit card needed",
-  "Install as an app on your phone",
-  "8 powerful AI tools at your fingertips",
-  "Shareable sales pages with unique links",
-  "Become a credit vendor and earn",
+  "AI execution coach — not just another generator",
+  "Daily action plan tied to your real goals",
+  "Sales page builder with AI-designed creatives",
+  "Graphic & social content generator (Nano Banana)",
+  "Linktree, business directory & community feed",
+  "5 free credits daily — install as a mobile app",
 ];
 
 export default function QuickGuide() {
@@ -21,12 +22,12 @@ export default function QuickGuide() {
     <section id="quick-guide" className="py-16 bg-muted/50">
       <div className="container">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-display font-bold mb-2">Quick Guide</h2>
-          <p className="text-muted-foreground">Get started in 3 simple steps</p>
+          <h2 className="text-3xl font-display font-bold mb-2">How It Works</h2>
+          <p className="text-muted-foreground">From signup to your first sale in 4 steps</p>
         </div>
 
         {/* Steps */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
           {steps.map((step, i) => (
             <motion.div
               key={step.title}
@@ -50,7 +51,7 @@ export default function QuickGuide() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
           <div>
             <h3 className="font-display font-semibold text-lg mb-4 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-accent" /> Benefits
+              <Sparkles className="h-5 w-5 text-accent" /> What You Get
             </h3>
             <ul className="space-y-2">
               {benefits.map((b) => (
@@ -66,15 +67,15 @@ export default function QuickGuide() {
               <Store className="h-5 w-5 text-accent" /> Become a Vendor
             </h3>
             <p className="text-sm text-muted-foreground mb-3">
-              Sell credits to other users and earn money. Set your own prices,
-              build your reputation with ratings, and manage customers through built-in chat.
+              Upgrade to vendor status and sell credits to other hustlers. Set your own prices,
+              build a 5-star reputation, and chat with buyers directly inside the platform.
             </p>
             <h3 className="font-display font-semibold text-lg mb-4 flex items-center gap-2 mt-6">
-              <CreditCard className="h-5 w-5 text-accent" /> Credit System
+              <CreditCard className="h-5 w-5 text-accent" /> Credits, Simply
             </h3>
             <p className="text-sm text-muted-foreground">
-              Each AI generation costs 1 credit. You get 5 free credits daily.
-              Need more? Purchase from credit vendors or upgrade your account.
+              You get 5 free credits every day. Each AI action costs 1 credit (premium creatives cost more).
+              Run out? You'll be prompted to chat a vendor — no card, no hassle.
             </p>
           </div>
         </div>

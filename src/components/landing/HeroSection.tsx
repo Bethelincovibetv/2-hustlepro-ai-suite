@@ -27,21 +27,21 @@ export default function HeroSection() {
         >
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm text-primary-foreground/80">
             <Zap className="h-4 w-4 text-accent" />
-            5 Free Credits Daily
+            Execution-First AI Platform
           </div>
           <h1 className="text-gradient-hero text-4xl font-display font-bold leading-tight md:text-6xl lg:text-7xl mb-4">
-            Your AI Marketing
+            Don't Just Generate.
             <br />
-            Assistant
+            Execute & Earn.
           </h1>
           <p className="mx-auto max-w-2xl text-lg text-primary-foreground/70 mb-8">
-            Create ad copy, write proposals, generate business ideas, build sales pages,
-            and more — all powered by AI. Built for freelancers and side hustlers.
+            Your AI execution coach for hustlers. We hand you daily tasks, build your sales pages,
+            design your creatives, and walk you step-by-step from idea to first naira — every single day.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link to="/tools">
+            <Link to="/auth">
               <Button variant="hero" size="lg" className="text-base">
-                Start Creating <ArrowRight className="ml-1 h-5 w-5" />
+                Start Executing <ArrowRight className="ml-1 h-5 w-5" />
               </Button>
             </Link>
             <a href="#quick-guide">
