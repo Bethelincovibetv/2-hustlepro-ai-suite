@@ -1,3 +1,4 @@
+import { notifyOutOfCredits } from "@/lib/credits";
 import { useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export default function StrategyPage() {
   const handleGenerate = async () => {
     if (!business || !goals) { toast.error("Fill in required fields"); return; }
     const ok = await deductCredit();
-    if (!ok) { toast.error("Not enough credits"); return; }
+    if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
       const prompt = `Create a comprehensive marketing strategy for:

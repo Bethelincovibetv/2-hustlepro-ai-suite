@@ -1,3 +1,4 @@
+import { notifyOutOfCredits } from "@/lib/credits";
 import { useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export default function AdCopyPage() {
   const handleGenerate = async () => {
     if (!form.product || !form.audience) { toast.error("Please fill in required fields"); return; }
     const ok = await deductCredit();
-    if (!ok) { toast.error("Not enough credits"); return; }
+    if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
       const prompt = `Create ${form.variations} unique ${form.tone.toLowerCase()} ad copy variations for ${form.platform}.
