@@ -15,6 +15,7 @@ interface Notification {
   message: string;
   type: string;
   created_at: string;
+  image_url?: string | null;
 }
 
 export default function NotificationBell() {
@@ -93,6 +94,9 @@ export default function NotificationBell() {
                     <div className={!isRead ? "" : "ml-4"}>
                       <p className="font-medium text-sm">{n.title}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{n.message}</p>
+                      {n.image_url && (
+                        <img src={n.image_url} alt="" className="mt-2 rounded-lg w-full max-h-40 object-cover" />
+                      )}
                       <p className="text-[10px] text-muted-foreground mt-1">
                         {new Date(n.created_at).toLocaleDateString()}
                       </p>
