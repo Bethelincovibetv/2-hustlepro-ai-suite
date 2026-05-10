@@ -57,6 +57,10 @@ export default function AdminPage() {
   const [newNotif, setNewNotif] = useState({ title: "", message: "", type: "info" });
   const [pushForm, setPushForm] = useState({ title: "", message: "", url: "", alsoPush: true });
   const [sendingPush, setSendingPush] = useState(false);
+  const [pushImageUrl, setPushImageUrl] = useState<string>("");
+  const [uploadingPushImage, setUploadingPushImage] = useState(false);
+  const [notifImageUrl, setNotifImageUrl] = useState<string>("");
+  const [uploadingNotifImage, setUploadingNotifImage] = useState(false);
 
   const [listings, setListings] = useState<BusinessListing[]>([]);
 
@@ -251,16 +255,18 @@ export default function AdminPage() {
 
   const sendNotification = async () => {
     if (!newNotif.title || !newNotif.message) return toast.error("Title and message required");
-    const { error } = await supabase.from("notifications").insert(newNotif as any);
+    const payload = { ...newNotif, image_url: notifImageUrl || null } as any;
+    const { error } = await supabase.from("notifications").insert(payload);
     if (!error) {
       toast.success("Notification sent");
       // Also fire OneSignal push so users get it on their device
       try {
         await supabase.functions.invoke("send-push", {
-          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin },
+          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin, imageUrl: notifImageUrl || undefined },
         });
       } catch (e) { console.warn("push send failed", e); }
       setNewNotif({ title: "", message: "", type: "info" });
+      setNotifImageUrl("");
       const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
       if (data) setNotifications(data);
     }
@@ -274,6 +280,7 @@ export default function AdminPage() {
         title: pushForm.title || "HustlePro AI",
         message: pushForm.message,
         url: pushForm.url || window.location.origin,
+        imageUrl: pushImageUrl || undefined,
       },
     });
     setSendingPush(false);
@@ -284,6 +291,21 @@ export default function AdminPage() {
     }
     toast.success("Push sent to all subscribers");
     setPushForm({ title: "", message: "", url: "", alsoPush: true });
+    setPushImageUrl("");
+  };
+
+  const uploadPushImage = async (file: File, target: "push" | "notif") => {
+    const setBusy = target === "push" ? setUploadingPushImage : setUploadingNotifImage;
+    setBusy(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `push/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("app-uploads").upload(path, file);
+      if (error) { toast.error("Upload failed"); return; }
+      const { data } = supabase.storage.from("app-uploads").getPublicUrl(path);
+      if (target === "push") setPushImageUrl(data.publicUrl);
+      else setNotifImageUrl(data.publicUrl);
+    } finally { setBusy(false); }
   };
 
   const toggleListing = async (id: string, approved: boolean) => {
@@ -500,6 +522,16 @@ export default function AdminPage() {
                 <select className="rounded-md border border-input bg-background px-3 py-2 text-sm w-full" value={newNotif.type} onChange={e => setNewNotif(p => ({ ...p, type: e.target.value }))}>
                   <option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option>
                 </select>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-muted-foreground">Image (optional)</label>
+                  <Input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadPushImage(e.target.files[0], "notif")} disabled={uploadingNotifImage} />
+                  {notifImageUrl && (
+                    <div className="relative inline-block">
+                      <img src={notifImageUrl} alt="" className="h-20 rounded border" />
+                      <button onClick={() => setNotifImageUrl("")} className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground h-5 w-5 text-xs">×</button>
+                    </div>
+                  )}
+                </div>
                 <Button onClick={sendNotification}><Bell className="h-4 w-4 mr-1" /> Send</Button>
               </CardContent>
             </Card>
@@ -554,6 +586,16 @@ export default function AdminPage() {
             <Input placeholder="Title (e.g. New tool unlocked!)" value={pushForm.title} onChange={e => setPushForm(p => ({ ...p, title: e.target.value }))} />
             <Textarea placeholder="Message body shown on the user's device" value={pushForm.message} onChange={e => setPushForm(p => ({ ...p, message: e.target.value }))} rows={3} />
             <Input placeholder="Click-through URL (optional)" value={pushForm.url} onChange={e => setPushForm(p => ({ ...p, url: e.target.value }))} />
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Image (shown in the push)</label>
+              <Input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadPushImage(e.target.files[0], "push")} disabled={uploadingPushImage} />
+              {pushImageUrl && (
+                <div className="relative inline-block">
+                  <img src={pushImageUrl} alt="" className="h-24 rounded border" />
+                  <button onClick={() => setPushImageUrl("")} className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground h-5 w-5 text-xs">×</button>
+                </div>
+              )}
+            </div>
             <Button onClick={sendPushBlast} disabled={sendingPush}>
               <Send className="h-4 w-4 mr-1" /> {sendingPush ? "Sending..." : "Send to all subscribers"}
             </Button>

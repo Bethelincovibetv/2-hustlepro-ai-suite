@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
     const title: string = (body.title || "HustlePro AI").toString().slice(0, 80);
     const message: string = (body.message || "").toString().slice(0, 240);
     const url: string | undefined = body.url;
+    const imageUrl: string | undefined = body.imageUrl;
     const userIds: string[] | undefined = Array.isArray(body.userIds) ? body.userIds : undefined;
     const segment: string = body.segment || "Total Subscriptions";
 
@@ -63,6 +64,13 @@ Deno.serve(async (req) => {
       contents: { en: message },
     };
     if (url) (payload as any).url = url;
+    if (imageUrl) {
+      // Large image on Android, image on iOS, hero image on Chrome web push
+      (payload as any).big_picture = imageUrl;
+      (payload as any).chrome_web_image = imageUrl;
+      (payload as any).ios_attachments = { id1: imageUrl };
+      (payload as any).huawei_big_picture = imageUrl;
+    }
     if (userIds && userIds.length) {
       (payload as any).include_aliases = { external_id: userIds };
       (payload as any).target_channel = "push";

@@ -781,6 +781,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          image_url: string | null
           message: string
           title: string
           type: string
@@ -788,6 +789,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          image_url?: string | null
           message: string
           title: string
           type?: string
@@ -795,6 +797,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          image_url?: string | null
           message?: string
           title?: string
           type?: string
@@ -812,6 +815,8 @@ export type Database = {
           onboarding_data: Json | null
           opt_in_top_earners: boolean
           paystack_public_key: string | null
+          push_opted_in: boolean
+          push_opted_in_at: string | null
           updated_at: string
           user_id: string
         }
@@ -825,6 +830,8 @@ export type Database = {
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
+          push_opted_in?: boolean
+          push_opted_in_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -838,6 +845,8 @@ export type Database = {
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
+          push_opted_in?: boolean
+          push_opted_in_at?: string | null
           updated_at?: string
           user_id?: string
         }
