@@ -522,6 +522,16 @@ export default function AdminPage() {
                 <select className="rounded-md border border-input bg-background px-3 py-2 text-sm w-full" value={newNotif.type} onChange={e => setNewNotif(p => ({ ...p, type: e.target.value }))}>
                   <option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option>
                 </select>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-muted-foreground">Image (optional)</label>
+                  <Input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadPushImage(e.target.files[0], "notif")} disabled={uploadingNotifImage} />
+                  {notifImageUrl && (
+                    <div className="relative inline-block">
+                      <img src={notifImageUrl} alt="" className="h-20 rounded border" />
+                      <button onClick={() => setNotifImageUrl("")} className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground h-5 w-5 text-xs">×</button>
+                    </div>
+                  )}
+                </div>
                 <Button onClick={sendNotification}><Bell className="h-4 w-4 mr-1" /> Send</Button>
               </CardContent>
             </Card>
