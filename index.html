@@ -26,6 +26,19 @@
     <meta name="twitter:site" content="@GoodgiftDigital" />
     <meta name="twitter:image" content="https://cilkybiebptqtuhbopyz.supabase.co/storage/v1/object/public/images/default/1b577a7a-2058-422b-8aa8-995680c1317c.jpg" />
     <meta name="twitter:image:alt" content="HustlePro AI Marketing Assistant Dashboard" />
+
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.init({
+          appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
+          safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
+          notifyButton: { enable: true },
+          allowLocalhostAsSecureOrigin: true,
+        });
+      });
+    </script>
   </head>
 
   <body>

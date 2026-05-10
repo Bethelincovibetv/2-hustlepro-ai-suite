@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { identifyOneSignalUser, logoutOneSignal } from "@/lib/onesignal";
 
 interface AuthContextType {
   session: Session | null;
@@ -87,11 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fetchProfile(session.user.id);
           refreshCredits();
           checkAdmin(session.user.id);
+          identifyOneSignalUser(session.user.id, session.user.email || undefined);
         }, 0);
       } else {
         setProfile(null);
         setCredits(0);
         setIsAdmin(false);
+        logoutOneSignal();
       }
       setLoading(false);
     });
@@ -102,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         fetchProfile(session.user.id);
         checkAdmin(session.user.id);
+        identifyOneSignalUser(session.user.id, session.user.email || undefined);
       }
       setLoading(false);
     });
