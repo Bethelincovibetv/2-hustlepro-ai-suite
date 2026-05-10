@@ -586,6 +586,16 @@ export default function AdminPage() {
             <Input placeholder="Title (e.g. New tool unlocked!)" value={pushForm.title} onChange={e => setPushForm(p => ({ ...p, title: e.target.value }))} />
             <Textarea placeholder="Message body shown on the user's device" value={pushForm.message} onChange={e => setPushForm(p => ({ ...p, message: e.target.value }))} rows={3} />
             <Input placeholder="Click-through URL (optional)" value={pushForm.url} onChange={e => setPushForm(p => ({ ...p, url: e.target.value }))} />
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Image (shown in the push)</label>
+              <Input type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadPushImage(e.target.files[0], "push")} disabled={uploadingPushImage} />
+              {pushImageUrl && (
+                <div className="relative inline-block">
+                  <img src={pushImageUrl} alt="" className="h-24 rounded border" />
+                  <button onClick={() => setPushImageUrl("")} className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground h-5 w-5 text-xs">×</button>
+                </div>
+              )}
+            </div>
             <Button onClick={sendPushBlast} disabled={sendingPush}>
               <Send className="h-4 w-4 mr-1" /> {sendingPush ? "Sending..." : "Send to all subscribers"}
             </Button>
