@@ -1,4 +1,6 @@
 // OneSignal helper — works with the v16 page SDK loaded via index.html
+import { supabase } from "@/integrations/supabase/client";
+
 declare global {
   interface Window {
     OneSignalDeferred?: Array<(os: any) => void>;
@@ -33,5 +35,34 @@ export function logoutOneSignal() {
 export function promptForPush() {
   withOneSignal(async (OneSignal) => {
     try { await OneSignal.Notifications.requestPermission(); } catch {}
+  });
+}
+
+// Returns whether the browser currently has push permission.
+export async function getPushPermission(): Promise<"granted" | "denied" | "default" | "unsupported"> {
+  if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+  return Notification.permission as any;
+}
+
+// One-click opt-in: prompt the user, then mirror status to profiles.push_opted_in
+export async function optInToPush(userId: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    withOneSignal(async (OneSignal) => {
+      try {
+        await OneSignal.Notifications.requestPermission();
+        const granted = (typeof Notification !== "undefined" && Notification.permission === "granted");
+        if (granted) {
+          try { await OneSignal.User.PushSubscription.optIn(); } catch {}
+          await supabase
+            .from("profiles")
+            .update({ push_opted_in: true, push_opted_in_at: new Date().toISOString() } as any)
+            .eq("user_id", userId);
+        }
+        resolve(granted);
+      } catch (e) {
+        console.warn("optInToPush failed", e);
+        resolve(false);
+      }
+    });
   });
 }
