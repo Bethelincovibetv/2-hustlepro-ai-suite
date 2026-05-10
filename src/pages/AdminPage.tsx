@@ -255,16 +255,18 @@ export default function AdminPage() {
 
   const sendNotification = async () => {
     if (!newNotif.title || !newNotif.message) return toast.error("Title and message required");
-    const { error } = await supabase.from("notifications").insert(newNotif as any);
+    const payload = { ...newNotif, image_url: notifImageUrl || null } as any;
+    const { error } = await supabase.from("notifications").insert(payload);
     if (!error) {
       toast.success("Notification sent");
       // Also fire OneSignal push so users get it on their device
       try {
         await supabase.functions.invoke("send-push", {
-          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin },
+          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin, imageUrl: notifImageUrl || undefined },
         });
       } catch (e) { console.warn("push send failed", e); }
       setNewNotif({ title: "", message: "", type: "info" });
+      setNotifImageUrl("");
       const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
       if (data) setNotifications(data);
     }
@@ -278,6 +280,7 @@ export default function AdminPage() {
         title: pushForm.title || "HustlePro AI",
         message: pushForm.message,
         url: pushForm.url || window.location.origin,
+        imageUrl: pushImageUrl || undefined,
       },
     });
     setSendingPush(false);
@@ -288,6 +291,21 @@ export default function AdminPage() {
     }
     toast.success("Push sent to all subscribers");
     setPushForm({ title: "", message: "", url: "", alsoPush: true });
+    setPushImageUrl("");
+  };
+
+  const uploadPushImage = async (file: File, target: "push" | "notif") => {
+    const setBusy = target === "push" ? setUploadingPushImage : setUploadingNotifImage;
+    setBusy(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `push/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("app-uploads").upload(path, file);
+      if (error) { toast.error("Upload failed"); return; }
+      const { data } = supabase.storage.from("app-uploads").getPublicUrl(path);
+      if (target === "push") setPushImageUrl(data.publicUrl);
+      else setNotifImageUrl(data.publicUrl);
+    } finally { setBusy(false); }
   };
 
   const toggleListing = async (id: string, approved: boolean) => {
