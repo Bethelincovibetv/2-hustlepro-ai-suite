@@ -57,6 +57,10 @@ export default function AdminPage() {
   const [newNotif, setNewNotif] = useState({ title: "", message: "", type: "info" });
   const [pushForm, setPushForm] = useState({ title: "", message: "", url: "", alsoPush: true });
   const [sendingPush, setSendingPush] = useState(false);
+  const [pushImageUrl, setPushImageUrl] = useState<string>("");
+  const [uploadingPushImage, setUploadingPushImage] = useState(false);
+  const [notifImageUrl, setNotifImageUrl] = useState<string>("");
+  const [uploadingNotifImage, setUploadingNotifImage] = useState(false);
 
   const [listings, setListings] = useState<BusinessListing[]>([]);
 
