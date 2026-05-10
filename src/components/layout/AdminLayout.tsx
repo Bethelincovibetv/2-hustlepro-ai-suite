@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Shield, Users, Store, Image as ImageIcon, Megaphone, Globe, Bell,
-  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight, MessageCircle,
+  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight, MessageCircle, Send,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ export const ADMIN_TABS = [
   { key: "ads", label: "Ad Campaigns", icon: Megaphone, desc: "Approve & price ads" },
   { key: "network", label: "GGD Network", icon: Globe, desc: "Ad network settings" },
   { key: "notifs", label: "Notifications", icon: Bell, desc: "Broadcast messages" },
+  { key: "push", label: "Push Notifications", icon: Send, desc: "OneSignal push blasts" },
   { key: "business", label: "Directory", icon: Building2, desc: "Approve listings" },
   { key: "chat", label: "Support Chat", icon: MessageCircle, desc: "User conversations" },
   { key: "toggles", label: "Feature Flags", icon: Settings, desc: "Turn features on/off" },

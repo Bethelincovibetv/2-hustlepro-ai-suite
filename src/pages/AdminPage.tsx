@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
-  Search, Zap, Plus, Trash2, Upload, Check, X
+  Search, Zap, Plus, Trash2, Upload, Check, X, Send
 } from "lucide-react";
 import AdminChatPage from "./AdminChatPage";
 
@@ -55,6 +55,8 @@ export default function AdminPage() {
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [newNotif, setNewNotif] = useState({ title: "", message: "", type: "info" });
+  const [pushForm, setPushForm] = useState({ title: "", message: "", url: "", alsoPush: true });
+  const [sendingPush, setSendingPush] = useState(false);
 
   const [listings, setListings] = useState<BusinessListing[]>([]);
 
@@ -252,10 +254,36 @@ export default function AdminPage() {
     const { error } = await supabase.from("notifications").insert(newNotif as any);
     if (!error) {
       toast.success("Notification sent");
+      // Also fire OneSignal push so users get it on their device
+      try {
+        await supabase.functions.invoke("send-push", {
+          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin },
+        });
+      } catch (e) { console.warn("push send failed", e); }
       setNewNotif({ title: "", message: "", type: "info" });
       const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
       if (data) setNotifications(data);
     }
+  };
+
+  const sendPushBlast = async () => {
+    if (!pushForm.message) return toast.error("Message required");
+    setSendingPush(true);
+    const { data, error } = await supabase.functions.invoke("send-push", {
+      body: {
+        title: pushForm.title || "HustlePro AI",
+        message: pushForm.message,
+        url: pushForm.url || window.location.origin,
+      },
+    });
+    setSendingPush(false);
+    if (error || (data && (data as any).errors)) {
+      toast.error("Push failed — check OneSignal keys");
+      console.error(error || data);
+      return;
+    }
+    toast.success("Push sent to all subscribers");
+    setPushForm({ title: "", message: "", url: "", alsoPush: true });
   };
 
   const toggleListing = async (id: string, approved: boolean) => {
@@ -518,6 +546,22 @@ export default function AdminPage() {
       </Section>
       <Section when="chat">
         <AdminChatPage />
+      </Section>
+      <Section when="push">
+        <Card>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Send className="h-4 w-4 text-primary" /> Send Push Notification</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <Input placeholder="Title (e.g. New tool unlocked!)" value={pushForm.title} onChange={e => setPushForm(p => ({ ...p, title: e.target.value }))} />
+            <Textarea placeholder="Message body shown on the user's device" value={pushForm.message} onChange={e => setPushForm(p => ({ ...p, message: e.target.value }))} rows={3} />
+            <Input placeholder="Click-through URL (optional)" value={pushForm.url} onChange={e => setPushForm(p => ({ ...p, url: e.target.value }))} />
+            <Button onClick={sendPushBlast} disabled={sendingPush}>
+              <Send className="h-4 w-4 mr-1" /> {sendingPush ? "Sending..." : "Send to all subscribers"}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Broadcasts via OneSignal to every device that allowed notifications. Use the Notifications tab for in-app + push combined.
+            </p>
+          </CardContent>
+        </Card>
       </Section>
     </AdminLayout>
   );
