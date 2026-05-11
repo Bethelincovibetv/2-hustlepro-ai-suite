@@ -28,6 +28,8 @@ interface Notification { id: string; title: string; message: string; type: strin
 interface BusinessListing { id: string; business_name: string; category: string; is_approved: boolean; is_active: boolean; user_id: string; }
 interface FeatureToggle { id: string; feature_key: string; label: string; is_enabled: boolean; }
 interface AdPricing { id: string; label: string; duration_days: number; credit_cost: number; is_active: boolean; }
+interface PushBlast { id: string; title: string; message: string; image_url: string | null; recipients: number; status: string; created_at: string; }
+interface PushDelivery { id: string; user_id: string; status: string; error: string | null; }
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -68,6 +70,10 @@ export default function AdminPage() {
 
   const [vendorCost, setVendorCost] = useState("50");
   const [activeTab, setActiveTab] = useState("users");
+  const [blasts, setBlasts] = useState<PushBlast[]>([]);
+  const [expandedBlast, setExpandedBlast] = useState<string | null>(null);
+  const [blastDeliveries, setBlastDeliveries] = useState<Record<string, PushDelivery[]>>({});
+  const [optedInCount, setOptedInCount] = useState<number>(0);
 
   // ── Load Data ──
   useEffect(() => {
@@ -292,6 +298,23 @@ export default function AdminPage() {
     toast.success("Push sent to all subscribers");
     setPushForm({ title: "", message: "", url: "", alsoPush: true });
     setPushImageUrl("");
+    loadBlasts();
+  };
+
+  const loadBlasts = async () => {
+    const { data } = await supabase.from("push_blasts").select("*").order("created_at", { ascending: false }).limit(20);
+    if (data) setBlasts(data as any);
+    const { count } = await supabase.from("profiles").select("user_id", { count: "exact", head: true }).eq("push_opted_in", true);
+    setOptedInCount(count || 0);
+  };
+
+  const toggleBlastDeliveries = async (blastId: string) => {
+    if (expandedBlast === blastId) { setExpandedBlast(null); return; }
+    setExpandedBlast(blastId);
+    if (!blastDeliveries[blastId]) {
+      const { data } = await supabase.from("push_deliveries").select("*").eq("blast_id", blastId).limit(500);
+      setBlastDeliveries(prev => ({ ...prev, [blastId]: (data as any) || [] }));
+    }
   };
 
   const uploadPushImage = async (file: File, target: "push" | "notif") => {
