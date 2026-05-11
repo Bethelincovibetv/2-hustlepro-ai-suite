@@ -75,6 +75,11 @@ export default function AdminPage() {
   const [blastDeliveries, setBlastDeliveries] = useState<Record<string, PushDelivery[]>>({});
   const [optedInCount, setOptedInCount] = useState<number>(0);
 
+  useEffect(() => {
+    if (activeTab === "push" && isAdmin) loadBlasts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAdmin]);
+
   // ── Load Data ──
   useEffect(() => {
     if (!isAdmin) return;
