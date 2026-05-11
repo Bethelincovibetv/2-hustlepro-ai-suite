@@ -49,16 +49,27 @@ export async function optInToPush(userId: string): Promise<boolean> {
   return new Promise((resolve) => {
     withOneSignal(async (OneSignal) => {
       try {
+        // Ensure external_id alias is bound so admin can target this user.
+        try { await OneSignal.login(userId); } catch {}
+        // Request OS-level permission
         await OneSignal.Notifications.requestPermission();
         const granted = (typeof Notification !== "undefined" && Notification.permission === "granted");
-        if (granted) {
-          try { await OneSignal.User.PushSubscription.optIn(); } catch {}
-          await supabase
-            .from("profiles")
-            .update({ push_opted_in: true, push_opted_in_at: new Date().toISOString() } as any)
-            .eq("user_id", userId);
+        if (!granted) { resolve(false); return; }
+        // Force-subscribe in OneSignal (v16 requires explicit opt-in)
+        try { await OneSignal.User.PushSubscription.optIn(); } catch {}
+        // Poll briefly for an active subscription id (token registration is async)
+        let subId: string | undefined;
+        for (let i = 0; i < 20; i++) {
+          subId = OneSignal.User?.PushSubscription?.id;
+          const optedIn = OneSignal.User?.PushSubscription?.optedIn;
+          if (subId && optedIn) break;
+          await new Promise((r) => setTimeout(r, 250));
         }
-        resolve(granted);
+        await supabase
+          .from("profiles")
+          .update({ push_opted_in: true, push_opted_in_at: new Date().toISOString() } as any)
+          .eq("user_id", userId);
+        resolve(true);
       } catch (e) {
         console.warn("optInToPush failed", e);
         resolve(false);

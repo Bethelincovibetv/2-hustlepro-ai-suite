@@ -28,6 +28,8 @@ interface Notification { id: string; title: string; message: string; type: strin
 interface BusinessListing { id: string; business_name: string; category: string; is_approved: boolean; is_active: boolean; user_id: string; }
 interface FeatureToggle { id: string; feature_key: string; label: string; is_enabled: boolean; }
 interface AdPricing { id: string; label: string; duration_days: number; credit_cost: number; is_active: boolean; }
+interface PushBlast { id: string; title: string; message: string; image_url: string | null; recipients: number; status: string; created_at: string; }
+interface PushDelivery { id: string; user_id: string; status: string; error: string | null; }
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -68,6 +70,15 @@ export default function AdminPage() {
 
   const [vendorCost, setVendorCost] = useState("50");
   const [activeTab, setActiveTab] = useState("users");
+  const [blasts, setBlasts] = useState<PushBlast[]>([]);
+  const [expandedBlast, setExpandedBlast] = useState<string | null>(null);
+  const [blastDeliveries, setBlastDeliveries] = useState<Record<string, PushDelivery[]>>({});
+  const [optedInCount, setOptedInCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (activeTab === "push" && isAdmin) loadBlasts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAdmin]);
 
   // ── Load Data ──
   useEffect(() => {
@@ -292,6 +303,23 @@ export default function AdminPage() {
     toast.success("Push sent to all subscribers");
     setPushForm({ title: "", message: "", url: "", alsoPush: true });
     setPushImageUrl("");
+    loadBlasts();
+  };
+
+  const loadBlasts = async () => {
+    const { data } = await supabase.from("push_blasts").select("*").order("created_at", { ascending: false }).limit(20);
+    if (data) setBlasts(data as any);
+    const { count } = await supabase.from("profiles").select("user_id", { count: "exact", head: true }).eq("push_opted_in", true);
+    setOptedInCount(count || 0);
+  };
+
+  const toggleBlastDeliveries = async (blastId: string) => {
+    if (expandedBlast === blastId) { setExpandedBlast(null); return; }
+    setExpandedBlast(blastId);
+    if (!blastDeliveries[blastId]) {
+      const { data } = await supabase.from("push_deliveries").select("*").eq("blast_id", blastId).limit(500);
+      setBlastDeliveries(prev => ({ ...prev, [blastId]: (data as any) || [] }));
+    }
   };
 
   const uploadPushImage = async (file: File, target: "push" | "notif") => {
@@ -596,12 +624,87 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
+            {(pushForm.title || pushForm.message || pushImageUrl) && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Preview</label>
+                <div className="rounded-xl border bg-card shadow-sm p-3 flex gap-3 max-w-md">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Bell className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold truncate">{pushForm.title || "HustlePro AI"}</p>
+                      <span className="text-[10px] text-muted-foreground">now</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                      {pushForm.message || "Your message will appear here…"}
+                    </p>
+                    {pushImageUrl && <img src={pushImageUrl} alt="" className="mt-2 rounded-md max-h-40 w-full object-cover" />}
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Will be sent to <span className="font-semibold text-foreground">{optedInCount}</span> subscriber{optedInCount === 1 ? "" : "s"}.
+                </p>
+              </div>
+            )}
             <Button onClick={sendPushBlast} disabled={sendingPush}>
               <Send className="h-4 w-4 mr-1" /> {sendingPush ? "Sending..." : "Send to all subscribers"}
             </Button>
             <p className="text-xs text-muted-foreground">
               Broadcasts via OneSignal to every device that allowed notifications. Use the Notifications tab for in-app + push combined.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-4">
+          <CardHeader><CardTitle className="text-base">Recent broadcasts</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {blasts.length === 0 && <p className="text-xs text-muted-foreground">No pushes sent yet.</p>}
+            {blasts.map(b => {
+              const deliveries = blastDeliveries[b.id] || [];
+              const sent = deliveries.filter(d => d.status === "sent").length;
+              const failed = deliveries.filter(d => d.status === "failed").length;
+              return (
+                <div key={b.id} className="rounded-lg border p-3">
+                  <button onClick={() => toggleBlastDeliveries(b.id)} className="w-full text-left">
+                    <div className="flex items-start gap-3">
+                      {b.image_url && <img src={b.image_url} alt="" className="h-10 w-10 rounded object-cover" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{b.title}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-1">{b.message}</p>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          <Badge variant="secondary" className="text-[10px]">{b.recipients} recipients</Badge>
+                          <Badge variant={b.status === "sent" ? "default" : "destructive"} className="text-[10px]">{b.status}</Badge>
+                          <span className="text-[10px] text-muted-foreground">{new Date(b.created_at).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                  {expandedBlast === b.id && (
+                    <div className="mt-3 pt-3 border-t space-y-1">
+                      <div className="flex gap-2 text-xs">
+                        <Badge variant="default">{sent} sent</Badge>
+                        {failed > 0 && <Badge variant="destructive">{failed} failed</Badge>}
+                      </div>
+                      <div className="max-h-48 overflow-y-auto text-xs space-y-1 mt-2">
+                        {deliveries.map(d => {
+                          const profile = users.find(u => u.user_id === d.user_id);
+                          return (
+                            <div key={d.id} className="flex items-center justify-between gap-2 py-1 border-b last:border-0">
+                              <span className="truncate">{profile?.display_name || d.user_id.slice(0, 8)}</span>
+                              <span className={d.status === "sent" ? "text-green-600" : "text-destructive"}>
+                                {d.status}{d.error ? ` — ${d.error}` : ""}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {deliveries.length === 0 && <p className="text-muted-foreground">No delivery records.</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       </Section>

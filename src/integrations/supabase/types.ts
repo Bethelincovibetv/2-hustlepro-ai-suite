@@ -852,6 +852,83 @@ export type Database = {
         }
         Relationships: []
       }
+      push_blasts: {
+        Row: {
+          created_at: string
+          id: string
+          image_url: string | null
+          message: string
+          onesignal_id: string | null
+          recipients: number
+          response: Json | null
+          sent_by: string
+          status: string
+          title: string
+          url: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          message: string
+          onesignal_id?: string | null
+          recipients?: number
+          response?: Json | null
+          sent_by: string
+          status?: string
+          title: string
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          message?: string
+          onesignal_id?: string | null
+          recipients?: number
+          response?: Json | null
+          sent_by?: string
+          status?: string
+          title?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
+      push_deliveries: {
+        Row: {
+          blast_id: string
+          created_at: string
+          error: string | null
+          id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          blast_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          blast_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_deliveries_blast_id_fkey"
+            columns: ["blast_id"]
+            isOneToOne: false
+            referencedRelation: "push_blasts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sales_pages: {
         Row: {
           checkout_link: string | null

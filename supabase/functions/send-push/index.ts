@@ -51,11 +51,23 @@ Deno.serve(async (req) => {
     const imageUrl: string | undefined = body.imageUrl;
     const userIds: string[] | undefined = Array.isArray(body.userIds) ? body.userIds : undefined;
     const segment: string = body.segment || "Total Subscriptions";
+    const logBlast: boolean = body.logBlast !== false;
 
     if (!message) {
       return new Response(JSON.stringify({ error: "message required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // If broadcasting to all opted-in users and no explicit userIds provided,
+    // resolve the opted-in user list so we can record per-user deliveries.
+    let targetUserIds: string[] = userIds || [];
+    if (!userIds || userIds.length === 0) {
+      const { data: optedIn } = await supabase
+        .from("profiles")
+        .select("user_id")
+        .eq("push_opted_in", true);
+      targetUserIds = (optedIn || []).map((r: any) => r.user_id);
     }
 
     const payload: Record<string, unknown> = {
@@ -71,8 +83,8 @@ Deno.serve(async (req) => {
       (payload as any).ios_attachments = { id1: imageUrl };
       (payload as any).huawei_big_picture = imageUrl;
     }
-    if (userIds && userIds.length) {
-      (payload as any).include_aliases = { external_id: userIds };
+    if (targetUserIds.length) {
+      (payload as any).include_aliases = { external_id: targetUserIds };
       (payload as any).target_channel = "push";
     } else {
       (payload as any).included_segments = [segment];
@@ -87,6 +99,42 @@ Deno.serve(async (req) => {
       body: JSON.stringify(payload),
     });
     const json = await res.json();
+
+    // Log blast + per-user delivery rows
+    if (logBlast && res.ok) {
+      try {
+        const { data: blast } = await supabase
+          .from("push_blasts")
+          .insert({
+            sent_by: caller.id,
+            title, message,
+            image_url: imageUrl || null,
+            url: url || null,
+            recipients: json?.recipients ?? targetUserIds.length,
+            onesignal_id: json?.id || null,
+            response: json,
+            status: json?.errors ? "partial" : "sent",
+          })
+          .select("id").single();
+        if (blast && targetUserIds.length) {
+          const invalidExternal: string[] = Array.isArray(json?.errors?.invalid_external_user_ids)
+            ? json.errors.invalid_external_user_ids : [];
+          const rows = targetUserIds.map((uid) => ({
+            blast_id: blast.id,
+            user_id: uid,
+            status: invalidExternal.includes(uid) ? "failed" : "sent",
+            error: invalidExternal.includes(uid) ? "No active subscription" : null,
+          }));
+          // chunk inserts (Supabase limits ~1000 rows)
+          for (let i = 0; i < rows.length; i += 500) {
+            await supabase.from("push_deliveries").insert(rows.slice(i, i + 500));
+          }
+        }
+      } catch (e) {
+        console.warn("blast log failed", e);
+      }
+    }
+
     return new Response(JSON.stringify(json), {
       status: res.ok ? 200 : res.status,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
