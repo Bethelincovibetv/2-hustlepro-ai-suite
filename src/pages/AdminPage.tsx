@@ -619,12 +619,87 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
+            {(pushForm.title || pushForm.message || pushImageUrl) && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-muted-foreground">Preview</label>
+                <div className="rounded-xl border bg-card shadow-sm p-3 flex gap-3 max-w-md">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Bell className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold truncate">{pushForm.title || "HustlePro AI"}</p>
+                      <span className="text-[10px] text-muted-foreground">now</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                      {pushForm.message || "Your message will appear here…"}
+                    </p>
+                    {pushImageUrl && <img src={pushImageUrl} alt="" className="mt-2 rounded-md max-h-40 w-full object-cover" />}
+                  </div>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Will be sent to <span className="font-semibold text-foreground">{optedInCount}</span> subscriber{optedInCount === 1 ? "" : "s"}.
+                </p>
+              </div>
+            )}
             <Button onClick={sendPushBlast} disabled={sendingPush}>
               <Send className="h-4 w-4 mr-1" /> {sendingPush ? "Sending..." : "Send to all subscribers"}
             </Button>
             <p className="text-xs text-muted-foreground">
               Broadcasts via OneSignal to every device that allowed notifications. Use the Notifications tab for in-app + push combined.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-4">
+          <CardHeader><CardTitle className="text-base">Recent broadcasts</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {blasts.length === 0 && <p className="text-xs text-muted-foreground">No pushes sent yet.</p>}
+            {blasts.map(b => {
+              const deliveries = blastDeliveries[b.id] || [];
+              const sent = deliveries.filter(d => d.status === "sent").length;
+              const failed = deliveries.filter(d => d.status === "failed").length;
+              return (
+                <div key={b.id} className="rounded-lg border p-3">
+                  <button onClick={() => toggleBlastDeliveries(b.id)} className="w-full text-left">
+                    <div className="flex items-start gap-3">
+                      {b.image_url && <img src={b.image_url} alt="" className="h-10 w-10 rounded object-cover" />}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{b.title}</p>
+                        <p className="text-xs text-muted-foreground line-clamp-1">{b.message}</p>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          <Badge variant="secondary" className="text-[10px]">{b.recipients} recipients</Badge>
+                          <Badge variant={b.status === "sent" ? "default" : "destructive"} className="text-[10px]">{b.status}</Badge>
+                          <span className="text-[10px] text-muted-foreground">{new Date(b.created_at).toLocaleString()}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                  {expandedBlast === b.id && (
+                    <div className="mt-3 pt-3 border-t space-y-1">
+                      <div className="flex gap-2 text-xs">
+                        <Badge variant="default">{sent} sent</Badge>
+                        {failed > 0 && <Badge variant="destructive">{failed} failed</Badge>}
+                      </div>
+                      <div className="max-h-48 overflow-y-auto text-xs space-y-1 mt-2">
+                        {deliveries.map(d => {
+                          const profile = users.find(u => u.user_id === d.user_id);
+                          return (
+                            <div key={d.id} className="flex items-center justify-between gap-2 py-1 border-b last:border-0">
+                              <span className="truncate">{profile?.display_name || d.user_id.slice(0, 8)}</span>
+                              <span className={d.status === "sent" ? "text-green-600" : "text-destructive"}>
+                                {d.status}{d.error ? ` — ${d.error}` : ""}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {deliveries.length === 0 && <p className="text-muted-foreground">No delivery records.</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       </Section>
