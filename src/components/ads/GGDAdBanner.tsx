@@ -30,11 +30,17 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
 
   useEffect(() => {
     if (!apiKey) return;
+    const badKeyFlag = `ggd_bad_key_${apiKey}`;
+    if (sessionStorage.getItem(badKeyFlag)) return;
     (async () => {
       try {
         const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}&limit=10`);
         if (!r.ok) {
           console.warn("[GGDAdBanner] Ad network rejected key:", r.status);
+          if (r.status === 403 || r.status === 401) {
+            sessionStorage.setItem(badKeyFlag, "1");
+          }
+          await r.text().catch(() => {});
           return;
         }
         const data = await r.json().catch(() => null);
