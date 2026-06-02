@@ -30,12 +30,19 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
 
   useEffect(() => {
     if (!apiKey) return;
-    fetch(`${GGD_API_URL}?api_key=${apiKey}&limit=10`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.ads?.length) setAds(data.ads);
-      })
-      .catch(() => {});
+    (async () => {
+      try {
+        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}&limit=10`);
+        if (!r.ok) {
+          console.warn("[GGDAdBanner] Ad network rejected key:", r.status);
+          return;
+        }
+        const data = await r.json().catch(() => null);
+        if (data?.ads?.length) setAds(data.ads);
+      } catch (e) {
+        console.warn("[GGDAdBanner] fetch failed", e);
+      }
+    })();
   }, [apiKey]);
 
   const trackEvent = useCallback(
