@@ -31,12 +31,16 @@
     <script>
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.init({
-          appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
-          safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
-          notifyButton: { enable: true },
-          allowLocalhostAsSecureOrigin: true,
-        });
+        try {
+          await OneSignal.init({
+            appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
+            safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
+            notifyButton: { enable: true },
+            allowLocalhostAsSecureOrigin: true,
+          });
+        } catch (e) {
+          console.warn("[OneSignal] init skipped:", e?.message || e);
+        }
       });
     </script>
   </head>
