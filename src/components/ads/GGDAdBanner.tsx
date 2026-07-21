@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
-const GGD_API_URL = "https://qpkikianewdbqusrljdq.supabase.co/functions/v1/ad-network-api";
+const GGD_API_URL = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/serve-ads";
+const GGD_DEFAULT_KEY = "ggd_e410d4513721427085a676531ee13505";
 
 interface Ad {
   id: string;
@@ -24,7 +25,8 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
       .limit(1)
       .single()
       .then(({ data }) => {
-        if (data?.api_key && data.is_active) setApiKey(data.api_key);
+        if (data?.is_active === false) return;
+        setApiKey(data?.api_key || GGD_DEFAULT_KEY);
       });
   }, []);
 
@@ -34,7 +36,7 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
     if (sessionStorage.getItem(badKeyFlag)) return;
     (async () => {
       try {
-        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}&limit=10`);
+        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}`);
         if (!r.ok) {
           console.warn("[GGDAdBanner] Ad network rejected key:", r.status);
           if (r.status === 403 || r.status === 401) {
@@ -56,8 +58,13 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
       if (!apiKey) return;
       fetch(GGD_API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
-        body: JSON.stringify({ ad_id: adId, event_type: eventType }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ad_id: adId,
+          event_type: eventType,
+          api_key: apiKey,
+          referrer: typeof window !== "undefined" ? window.location.href : "",
+        }),
       }).catch(() => {});
     },
     [apiKey]
