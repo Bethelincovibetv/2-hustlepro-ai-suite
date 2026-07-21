@@ -10,43 +10,46 @@ import { PushOptInBanner } from "@/components/PushOptInBanner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.jpg";
+import { useFeatureToggles } from "@/hooks/useFeatureToggles";
 
-type NavItem = { to: string; icon: any; label: string; group?: string };
+type NavItem = { to: string; icon: any; label: string; group?: string; feature?: string };
 
 const NAV: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard", group: "Main" },
   { to: "/tools", icon: Wrench, label: "AI Tools", group: "Main" },
-  { to: "/community", icon: Globe, label: "Community", group: "Main" },
-  { to: "/businesses", icon: Building2, label: "Directory", group: "Discover" },
-  { to: "/store", icon: Store, label: "App Store", group: "Discover" },
-  { to: "/vendors", icon: Users, label: "Credit Vendors", group: "Discover" },
-  { to: "/ads", icon: Megaphone, label: "My Ads", group: "Earn" },
-  { to: "/profile/sales-pages", icon: ShoppingBag, label: "My Sales Pages", group: "Earn" },
+  { to: "/community", icon: Globe, label: "Community", group: "Main", feature: "community" },
+  { to: "/businesses", icon: Building2, label: "Directory", group: "Discover", feature: "business_listings" },
+  { to: "/store", icon: Store, label: "App Store", group: "Discover", feature: "app_store" },
+  { to: "/vendors", icon: Users, label: "Credit Vendors", group: "Discover", feature: "vendors" },
+  { to: "/ads", icon: Megaphone, label: "My Ads", group: "Earn", feature: "ad_network" },
+  { to: "/profile/sales-pages", icon: ShoppingBag, label: "My Sales Pages", group: "Earn", feature: "sales_page" },
   { to: "/my-website", icon: LayoutTemplate, label: "My Website", group: "Earn" },
   { to: "/docs", icon: BookOpen, label: "Docs", group: "Account" },
   { to: "/profile", icon: User, label: "Profile", group: "Account" },
-  { to: "/chat?support=1", icon: MessageCircle, label: "Contact Support", group: "Account" },
+  { to: "/chat?support=1", icon: MessageCircle, label: "Contact Support", group: "Account", feature: "chat" },
 ];
 
-const BOTTOM_NAV = [
+const BOTTOM_NAV: NavItem[] = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/tools", icon: Wrench, label: "Tools" },
-  { to: "/community", icon: Globe, label: "Community" },
-  { to: "/businesses", icon: Building2, label: "Directory" },
+  { to: "/community", icon: Globe, label: "Community", feature: "community" },
+  { to: "/businesses", icon: Building2, label: "Directory", feature: "business_listings" },
   { to: "/profile", icon: User, label: "Profile" },
 ];
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
-  const groups = Array.from(new Set(NAV.map((n) => n.group || "Main")));
+  const { isEnabled } = useFeatureToggles();
+  const items = NAV.filter((n) => !n.feature || isEnabled(n.feature));
+  const groups = Array.from(new Set(items.map((n) => n.group || "Main")));
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-4">
       {groups.map((g) => (
         <div key={g} className="mb-5">
           <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">{g}</p>
           <div className="space-y-1">
-            {NAV.filter((n) => (n.group || "Main") === g).map((item) => {
+            {items.filter((n) => (n.group || "Main") === g).map((item) => {
               const active = pathname === item.to;
               return (
                 <Link
@@ -116,6 +119,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { user, credits } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { pathname } = useLocation();
+  const { isEnabled } = useFeatureToggles();
+  const bottomItems = BOTTOM_NAV.filter((n) => !n.feature || isEnabled(n.feature));
 
   return (
     <div className="min-h-screen flex bg-background">
@@ -171,7 +176,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {/* Bottom tab nav (mobile) */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md lg:hidden">
         <div className="flex items-center justify-around h-16 px-2">
-          {BOTTOM_NAV.map((item) => {
+          {bottomItems.map((item) => {
             const active = pathname === item.to;
             return (
               <Link
