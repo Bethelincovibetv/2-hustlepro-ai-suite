@@ -12,10 +12,15 @@ export default function Index() {
 
   useEffect(() => {
     if (!user) { setChecking(false); return; }
-    supabase.from("profiles").select("onboarding_completed").eq("user_id", user.id).single().then(({ data }) => {
-      setNeedsOnboarding(!data?.onboarding_completed);
+    (async () => {
+      const [{ data: prof }, { data: toggle }] = await Promise.all([
+        supabase.from("profiles").select("onboarding_completed").eq("user_id", user.id).single(),
+        supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "ai_onboarding").maybeSingle(),
+      ]);
+      const enabled = !!toggle?.is_enabled;
+      setNeedsOnboarding(enabled && !prof?.onboarding_completed);
       setChecking(false);
-    });
+    })();
   }, [user]);
 
   if (loading || (user && checking)) {
