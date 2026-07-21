@@ -7,15 +7,13 @@ let inflight: Promise<Record<string, boolean>> | null = null;
 async function load() {
   if (cache) return cache;
   if (inflight) return inflight;
-  inflight = supabase
-    .from("feature_toggles")
-    .select("feature_key, is_enabled")
-    .then(({ data }) => {
-      const map: Record<string, boolean> = {};
-      (data || []).forEach((t: any) => { map[t.feature_key] = !!t.is_enabled; });
-      cache = map;
-      return map;
-    });
+  inflight = (async () => {
+    const { data } = await supabase.from("feature_toggles").select("feature_key, is_enabled");
+    const map: Record<string, boolean> = {};
+    (data || []).forEach((t: any) => { map[t.feature_key] = !!t.is_enabled; });
+    cache = map;
+    return map;
+  })();
   return inflight;
 }
 
