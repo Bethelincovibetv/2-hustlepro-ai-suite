@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
-  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle, LayoutTemplate,
+  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle, LayoutTemplate, Handshake,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
@@ -11,6 +11,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.jpg";
 import { useFeatureToggles } from "@/hooks/useFeatureToggles";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 type NavItem = { to: string; icon: any; label: string; group?: string; feature?: string };
 
@@ -19,6 +21,7 @@ const NAV: NavItem[] = [
   { to: "/tools", icon: Wrench, label: "AI Tools", group: "Main" },
   { to: "/community", icon: Globe, label: "Community", group: "Main", feature: "community" },
   { to: "/businesses", icon: Building2, label: "Directory", group: "Discover", feature: "business_listings" },
+  { to: "/collabs", icon: Handshake, label: "B2B Collabs", group: "Discover", feature: "business_collab" },
   { to: "/store", icon: Store, label: "App Store", group: "Discover", feature: "app_store" },
   { to: "/vendors", icon: Users, label: "Credit Vendors", group: "Discover", feature: "vendors" },
   { to: "/ads", icon: Megaphone, label: "My Ads", group: "Earn", feature: "ad_network" },
@@ -39,8 +42,14 @@ const BOTTOM_NAV: NavItem[] = [
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const { isEnabled } = useFeatureToggles();
+  const [isVendor, setIsVendor] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsVendor(false); return; }
+    supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "vendor").maybeSingle()
+      .then(({ data }) => setIsVendor(!!data));
+  }, [user]);
   const items = NAV.filter((n) => !n.feature || isEnabled(n.feature));
   const groups = Array.from(new Set(items.map((n) => n.group || "Main")));
   return (

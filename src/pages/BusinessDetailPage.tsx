@@ -202,7 +202,7 @@ export default function BusinessDetailPage() {
           <Card>
             <CardContent className="pt-5 space-y-2">
               <h2 className="font-display font-semibold mb-1">Contact</h2>
-              {user && !isOwner && (
+              {user && !isOwner && collabEnabled && (
                 <Link to={`/chat?to=${listing.user_id}`}>
                   <Button variant="hero" className="w-full justify-start">
                     <Handshake className="h-4 w-4 mr-2" /> Start B2B Chat
