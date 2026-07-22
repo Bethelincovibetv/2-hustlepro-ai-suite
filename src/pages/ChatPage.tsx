@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { MessageCircle, Send, ArrowLeft } from "lucide-react";
+import { MessageCircle, Send, ArrowLeft, Banknote, Copy, Check } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams, Link } from "react-router-dom";
+import { toast } from "sonner";
 
 interface ChatThread {
   user_id: string;
@@ -37,6 +38,25 @@ export default function ChatPage() {
   const [newMsg, setNewMsg] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [otherVendor, setOtherVendor] = useState<any>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Load vendor details of the other party (bank + price) so buyers see them without vendor resending
+  useEffect(() => {
+    setOtherVendor(null);
+    if (!activeChat) return;
+    supabase.from("credit_vendors").select("vendor_name, price_per_credit, currency, bank_name, bank_account_name, bank_account_number, credit_stock")
+      .eq("user_id", activeChat).eq("approved", true).maybeSingle()
+      .then(({ data }) => setOtherVendor(data));
+  }, [activeChat]);
+
+  const copyAcct = () => {
+    if (!otherVendor?.bank_account_number) return;
+    navigator.clipboard.writeText(otherVendor.bank_account_number);
+    setCopied(true);
+    toast.success("Account number copied");
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   // Resolve support admin id when ?support=1
   useEffect(() => {
@@ -200,6 +220,35 @@ export default function ChatPage() {
               <Button variant="ghost" size="sm" onClick={() => setActiveChat(null)}><ArrowLeft className="h-4 w-4" /></Button>
               <p className="font-semibold">{activeName}</p>
             </div>
+            {otherVendor && (otherVendor.bank_account_number || otherVendor.price_per_credit) && (
+              <div className="mb-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Banknote className="h-4 w-4 text-primary" />
+                  <p className="text-xs font-semibold">Vendor payment details</p>
+                </div>
+                {otherVendor.price_per_credit != null && (
+                  <p className="text-xs text-muted-foreground mb-1">
+                    Rate: <span className="font-semibold text-foreground">
+                      {otherVendor.currency === "USD" ? "$" : otherVendor.currency === "GHS" ? "₵" : "₦"}{Number(otherVendor.price_per_credit).toLocaleString()}
+                    </span> per credit · {otherVendor.credit_stock ?? 0} in stock
+                  </p>
+                )}
+                {otherVendor.bank_account_number ? (
+                  <div className="space-y-0.5 text-xs">
+                    <p><span className="text-muted-foreground">Bank:</span> <span className="font-semibold">{otherVendor.bank_name || "—"}</span></p>
+                    <p><span className="text-muted-foreground">Name:</span> <span className="font-semibold">{otherVendor.bank_account_name || "—"}</span></p>
+                    <div className="flex items-center gap-2">
+                      <p><span className="text-muted-foreground">Acct:</span> <span className="font-mono font-semibold">{otherVendor.bank_account_number}</span></p>
+                      <Button size="sm" variant="ghost" onClick={copyAcct} className="h-6 px-2 text-[10px]">
+                        {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground italic">Vendor hasn't added bank details yet.</p>
+                )}
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto space-y-2 mb-3">
               {messages.map(m => (
                 <div key={m.id} className={`flex ${m.sender_id === user.id ? "justify-end" : "justify-start"}`}>
