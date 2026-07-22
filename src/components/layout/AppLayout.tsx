@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
@@ -11,7 +11,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/logo.jpg";
 import { useFeatureToggles } from "@/hooks/useFeatureToggles";
-import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 type NavItem = { to: string; icon: any; label: string; group?: string; feature?: string };
@@ -90,6 +89,23 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           >
             <Shield className="h-4 w-4" />
             Admin Portal
+          </Link>
+        </div>
+      )}
+      {isVendor && (
+        <div className="mb-5">
+          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">Vendor</p>
+          <Link
+            to="/vendor-portal"
+            onClick={onNavigate}
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+              pathname === "/vendor-portal"
+                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                : "bg-primary/10 text-primary hover:bg-primary/20"
+            }`}
+          >
+            <Store className="h-4 w-4" />
+            Vendor Portal
           </Link>
         </div>
       )}
