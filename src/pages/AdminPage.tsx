@@ -18,7 +18,8 @@ import {
 import AdminChatPage from "./AdminChatPage";
 
 // ── Types ──
-interface UserProfile { user_id: string; display_name: string | null; }
+interface UserProfile { user_id: string; display_name: string | null; is_banned?: boolean; avatar_url?: string | null; }
+interface VendorRow { user_id: string; id: string; vendor_name: string; credit_stock: number; total_sales: number | null; }
 interface Wallet { user_id: string; balance: number; }
 interface StoreProduct { id: string; name: string; description: string | null; image_url: string | null; product_images: string[] | null; price_credits: number; is_active: boolean; is_free: boolean; product_access_link: string | null; }
 interface Slider { id: string; title: string | null; description: string | null; image_url: string; link_url: string | null; is_active: boolean; sort_order: number; }
@@ -39,6 +40,8 @@ export default function AdminPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [userSearch, setUserSearch] = useState("");
   const [creditAmounts, setCreditAmounts] = useState<Record<string, string>>({});
+  const [vendorsList, setVendorsList] = useState<VendorRow[]>([]);
+  const [stockAmounts, setStockAmounts] = useState<Record<string, string>>({});
 
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [newProduct, setNewProduct] = useState({ name: "", description: "", price_credits: "0", is_free: false, product_access_link: "" });
@@ -84,8 +87,8 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isAdmin) return;
     const load = async () => {
-      const [u, w, p, s, c, n, ns, bl, ft, vs, ap] = await Promise.all([
-        supabase.from("profiles").select("user_id, display_name"),
+      const [u, w, p, s, c, n, ns, bl, ft, vs, ap, vl] = await Promise.all([
+        supabase.from("profiles").select("user_id, display_name, is_banned, avatar_url"),
         supabase.from("credit_wallets").select("user_id, balance"),
         supabase.from("app_store_products").select("*").order("created_at"),
         supabase.from("dashboard_sliders").select("*").order("sort_order"),
@@ -96,6 +99,7 @@ export default function AdminPage() {
         supabase.from("feature_toggles").select("*"),
         supabase.from("vendor_upgrade_settings").select("*").limit(1).single(),
         supabase.from("ad_pricing").select("*").order("duration_days"),
+        supabase.from("credit_vendors").select("id, user_id, vendor_name, credit_stock, total_sales"),
       ]);
       if (u.data) setUsers(u.data);
       if (w.data) setWallets(w.data);
@@ -108,6 +112,7 @@ export default function AdminPage() {
       if (ft.data) setToggles(ft.data);
       if (vs.data) setVendorCost(String(vs.data.credit_cost));
       if (ap.data) setAdPricing(ap.data as AdPricing[]);
+      if (vl.data) setVendorsList(vl.data as VendorRow[]);
     };
     load();
   }, [isAdmin]);
@@ -135,7 +140,29 @@ export default function AdminPage() {
     if (!error) {
       await supabase.from("credit_vendors").insert({ user_id: uid, vendor_name: users.find(u => u.user_id === uid)?.display_name || "Vendor", approved: true } as any);
       toast.success("User upgraded to vendor");
+      const { data } = await supabase.from("credit_vendors").select("id, user_id, vendor_name, credit_stock, total_sales");
+      if (data) setVendorsList(data as VendorRow[]);
     } else toast.error("Failed or already a vendor");
+  };
+
+  const toggleBan = async (uid: string, currently: boolean) => {
+    const { error } = await supabase.from("profiles").update({ is_banned: !currently } as any).eq("user_id", uid);
+    if (error) return toast.error("Failed");
+    setUsers(prev => prev.map(u => u.user_id === uid ? { ...u, is_banned: !currently } : u));
+    toast.success(!currently ? "User banned" : "User unbanned");
+  };
+
+  const restockVendor = async (vendorId: string) => {
+    const amt = parseInt(stockAmounts[vendorId] || "0");
+    if (isNaN(amt) || amt <= 0) return toast.error("Enter a valid amount");
+    const v = vendorsList.find(x => x.id === vendorId);
+    if (!v) return;
+    const newStock = (v.credit_stock || 0) + amt;
+    const { error } = await supabase.from("credit_vendors").update({ credit_stock: newStock } as any).eq("id", vendorId);
+    if (error) return toast.error("Failed to restock");
+    setVendorsList(prev => prev.map(x => x.id === vendorId ? { ...x, credit_stock: newStock } : x));
+    setStockAmounts(prev => ({ ...prev, [vendorId]: "" }));
+    toast.success(`Restocked ${amt} credits`);
   };
 
   const handleProductImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -373,19 +400,48 @@ export default function AdminPage() {
               </div>
             </div>
             {filteredUsers.map(u => (
-              <Card key={u.user_id}>
-                <CardContent className="py-3 flex items-center justify-between flex-wrap gap-2">
-                  <div>
-                    <p className="font-semibold text-sm">{u.display_name || "Unnamed"}</p>
-                    <p className="text-xs text-muted-foreground"><Zap className="h-3 w-3 inline mr-1" />{getBalance(u.user_id)} credits</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Input type="number" className="w-20 h-8 text-xs" placeholder="Credits" value={creditAmounts[u.user_id] || ""} onChange={e => setCreditAmounts(p => ({ ...p, [u.user_id]: e.target.value }))} />
-                    <Button size="sm" className="h-8 text-xs" onClick={() => creditUser(u.user_id)}>Credit</Button>
-                    <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => makeVendor(u.user_id)}>→ Vendor</Button>
-                  </div>
-                </CardContent>
-              </Card>
+              (() => {
+                const vendor = vendorsList.find(v => v.user_id === u.user_id);
+                const listing = listings.find(l => l.user_id === u.user_id);
+                return (
+                  <Card key={u.user_id} className={u.is_banned ? "border-destructive/50 bg-destructive/5" : ""}>
+                    <CardContent className="py-3 space-y-2">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {u.avatar_url ? <img src={u.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="h-9 w-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{(u.display_name || "U").slice(0,1).toUpperCase()}</div>}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-semibold text-sm truncate">{u.display_name || "Unnamed"}</p>
+                              {u.is_banned && <Badge variant="destructive" className="text-[10px]">Banned</Badge>}
+                              {vendor && <Badge className="text-[10px] bg-primary">Vendor</Badge>}
+                              {listing && <Badge variant="secondary" className="text-[10px]">Business</Badge>}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              <Zap className="h-3 w-3 inline mr-1" />{getBalance(u.user_id)} credits
+                              {vendor && <> · Stock: <b>{vendor.credit_stock}</b> · Sold: {vendor.total_sales || 0}</>}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 flex-wrap justify-end">
+                          {listing && <a href={`/businesses/${(listing as any).slug || ""}`} target="_blank" rel="noreferrer"><Button size="sm" variant="ghost" className="h-8 text-xs">View biz</Button></a>}
+                          <Button size="sm" variant={u.is_banned ? "outline" : "destructive"} className="h-8 text-xs" onClick={() => toggleBan(u.user_id, !!u.is_banned)}>{u.is_banned ? "Unban" : "Ban"}</Button>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Input type="number" className="w-24 h-8 text-xs" placeholder="Credits" value={creditAmounts[u.user_id] || ""} onChange={e => setCreditAmounts(p => ({ ...p, [u.user_id]: e.target.value }))} />
+                        <Button size="sm" className="h-8 text-xs" onClick={() => creditUser(u.user_id)}>Credit user</Button>
+                        {!vendor && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => makeVendor(u.user_id)}>→ Vendor</Button>}
+                        {vendor && (
+                          <>
+                            <Input type="number" className="w-24 h-8 text-xs" placeholder="Restock" value={stockAmounts[vendor.id] || ""} onChange={e => setStockAmounts(p => ({ ...p, [vendor.id]: e.target.value }))} />
+                            <Button size="sm" variant="secondary" className="h-8 text-xs" onClick={() => restockVendor(vendor.id)}>Fund stock</Button>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()
             ))}
           
 
