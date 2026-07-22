@@ -190,6 +190,59 @@ export type Database = {
           },
         ]
       }
+      business_collaborations: {
+        Row: {
+          budget: string | null
+          business_listing_id: string | null
+          category: string
+          created_at: string
+          creator_id: string
+          description: string
+          id: string
+          location: string | null
+          looking_for: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          budget?: string | null
+          business_listing_id?: string | null
+          category?: string
+          created_at?: string
+          creator_id: string
+          description: string
+          id?: string
+          location?: string | null
+          looking_for?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          budget?: string | null
+          business_listing_id?: string | null
+          category?: string
+          created_at?: string
+          creator_id?: string
+          description?: string
+          id?: string
+          location?: string | null
+          looking_for?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_collaborations_business_listing_id_fkey"
+            columns: ["business_listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_listings: {
         Row: {
           business_name: string
@@ -465,10 +518,16 @@ export type Database = {
       credit_vendors: {
         Row: {
           approved: boolean
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_name: string | null
           created_at: string
+          credit_stock: number
+          currency: string | null
           email: string | null
           id: string
           is_active: boolean
+          price_per_credit: number | null
           rating: number | null
           response_time: string | null
           telegram: string | null
@@ -480,10 +539,16 @@ export type Database = {
         }
         Insert: {
           approved?: boolean
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
           created_at?: string
+          credit_stock?: number
+          currency?: string | null
           email?: string | null
           id?: string
           is_active?: boolean
+          price_per_credit?: number | null
           rating?: number | null
           response_time?: string | null
           telegram?: string | null
@@ -495,10 +560,16 @@ export type Database = {
         }
         Update: {
           approved?: boolean
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
           created_at?: string
+          credit_stock?: number
+          currency?: string | null
           email?: string | null
           id?: string
           is_active?: boolean
+          price_per_credit?: number | null
           rating?: number | null
           response_time?: string | null
           telegram?: string | null
@@ -807,10 +878,12 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banned_reason: string | null
           bio: string | null
           created_at: string
           display_name: string | null
           id: string
+          is_banned: boolean
           onboarding_completed: boolean
           onboarding_data: Json | null
           opt_in_top_earners: boolean
@@ -822,10 +895,12 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          banned_reason?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
+          is_banned?: boolean
           onboarding_completed?: boolean
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
@@ -837,10 +912,12 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          banned_reason?: string | null
           bio?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
+          is_banned?: boolean
           onboarding_completed?: boolean
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
@@ -1213,14 +1290,17 @@ export type Database = {
         Row: {
           credit_cost: number
           id: string
+          stock_grant: number
         }
         Insert: {
           credit_cost?: number
           id?: string
+          stock_grant?: number
         }
         Update: {
           credit_cost?: number
           id?: string
+          stock_grant?: number
         }
         Relationships: []
       }

@@ -23,6 +23,9 @@ interface Vendor {
   email: string | null;
   user_id: string;
   approved: boolean;
+  credit_stock?: number;
+  price_per_credit?: number | null;
+  currency?: string | null;
 }
 
 export default function VendorsPage() {
@@ -158,30 +161,43 @@ export default function VendorsPage() {
             </CardContent></Card>
           ) : (
             filtered.map((v) => (
-              <Card key={v.id} className="card-hover">
-                <CardContent className="flex items-center justify-between py-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold">{v.vendor_name}</span>
-                      {v.is_active && <Badge variant="default" className="text-xs bg-green-500 hover:bg-green-600">Active</Badge>}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      ⭐ {v.rating || 0} · {v.total_sales || 0} sales · Response: {v.response_time || "N/A"}
-                    </p>
-                    <div className="flex gap-2 mt-1">
-                      {v.whatsapp && <a href={`https://wa.me/${v.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-500 hover:underline">WhatsApp</a>}
-                      {v.telegram && <a href={`https://t.me/${v.telegram}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">Telegram</a>}
-                    </div>
-                  </div>
-                  {user && (
-                    <Link to={`/chat?to=${v.user_id}`}>
-                      <Button size="sm" variant="outline">
-                        <MessageCircle className="h-4 w-4 mr-1" /> Chat
-                      </Button>
-                    </Link>
-                  )}
-                </CardContent>
-              </Card>
+              (() => {
+                const sym = v.currency === "USD" ? "$" : v.currency === "GHS" ? "₵" : "₦";
+                const outOfStock = (v.credit_stock ?? 0) <= 0;
+                return (
+                  <Card key={v.id} className="card-hover overflow-hidden">
+                    <CardContent className="py-4">
+                      <div className="flex items-start justify-between gap-3 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold">{v.vendor_name}</span>
+                            {v.is_active && !outOfStock && <Badge className="text-xs bg-green-500 hover:bg-green-600">Online</Badge>}
+                            {outOfStock && <Badge variant="destructive" className="text-xs">Out of stock</Badge>}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">⭐ {v.rating || 0} · {v.total_sales || 0} sold · {v.response_time || "< 30 min"}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-lg font-display font-bold text-primary">{sym}{Number(v.price_per_credit ?? 0).toLocaleString()}<span className="text-[10px] text-muted-foreground font-normal"> /credit</span></p>
+                          <p className="text-[10px] text-muted-foreground"><Zap className="h-2.5 w-2.5 inline" /> {v.credit_stock ?? 0} in stock</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-border">
+                        <div className="flex gap-3">
+                          {v.whatsapp && <a href={`https://wa.me/${v.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-600 hover:underline">WhatsApp</a>}
+                          {v.telegram && <a href={`https://t.me/${v.telegram}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-500 hover:underline">Telegram</a>}
+                        </div>
+                        {user && (
+                          <Link to={`/chat?to=${v.user_id}`}>
+                            <Button size="sm" disabled={outOfStock}>
+                              <MessageCircle className="h-4 w-4 mr-1" /> {outOfStock ? "Unavailable" : "Buy credits"}
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()
             ))
           )}
         </div>
