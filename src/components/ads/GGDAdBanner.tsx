@@ -34,11 +34,16 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
     if (!apiKey) return;
     const badKeyFlag = `ggd_bad_key_${apiKey}`;
     if (sessionStorage.getItem(badKeyFlag)) return;
+    const controller = new AbortController();
+    let active = true;
+
     (async () => {
       try {
-        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}`);
+        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}`, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
         if (!r.ok) {
-          console.warn("[GGDAdBanner] Ad network rejected key:", r.status);
           if (r.status === 403 || r.status === 401) {
             sessionStorage.setItem(badKeyFlag, "1");
           }
@@ -46,17 +51,22 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
           return;
         }
         const data = await r.json().catch(() => null);
-        if (data?.ads?.length) setAds(data.ads);
+        if (active && data?.ads?.length) setAds(data.ads);
       } catch (e) {
-        console.warn("[GGDAdBanner] fetch failed", e);
+        if (e instanceof DOMException && e.name === "AbortError") return;
       }
     })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [apiKey]);
 
   const trackEvent = useCallback(
     (adId: string, eventType: "impression" | "click") => {
       if (!apiKey) return;
-      fetch(GGD_API_URL, {
+      void fetch(GGD_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -65,7 +75,7 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
           api_key: apiKey,
           referrer: typeof window !== "undefined" ? window.location.href : "",
         }),
-      }).catch(() => {});
+      }).then(() => undefined).catch(() => undefined);
     },
     [apiKey]
   );
