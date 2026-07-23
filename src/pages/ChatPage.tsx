@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import AppLayout from "@/components/layout/AppLayout";
-import { MessageCircle, Send, ArrowLeft, Banknote, Copy, Check } from "lucide-react";
+import { MessageCircle, Send, ArrowLeft, Banknote, Copy, Check, ImagePlus, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,8 @@ export default function ChatPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [otherVendor, setOtherVendor] = useState<any>(null);
   const [copied, setCopied] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const imgInputRef = useRef<HTMLInputElement>(null);
 
   // Load vendor details of the other party (bank + price) so buyers see them without vendor resending
   useEffect(() => {
@@ -170,6 +172,30 @@ export default function ChatPage() {
     setSending(false);
   };
 
+  const handleImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !activeChat) return;
+    if (!file.type.startsWith("image/")) { toast.error("Images only"); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("Max 5MB"); return; }
+    setUploadingImg(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `chat/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("app-uploads").upload(path, file);
+      if (error) { toast.error("Upload failed"); return; }
+      const url = supabase.storage.from("app-uploads").getPublicUrl(path).data.publicUrl;
+      // Send as [img]<url> — the image file lives in Storage, only the URL passes through chat.
+      await supabase.from("chat_messages").insert({
+        sender_id: user.id,
+        receiver_id: activeChat,
+        message: `[img]${url}`,
+      });
+    } finally {
+      setUploadingImg(false);
+      if (imgInputRef.current) imgInputRef.current.value = "";
+    }
+  };
+
   if (!user) {
     return (
       <AppLayout>
@@ -252,16 +278,26 @@ export default function ChatPage() {
             <div className="flex-1 overflow-y-auto space-y-2 mb-3">
               {messages.map(m => (
                 <div key={m.id} className={`flex ${m.sender_id === user.id ? "justify-end" : "justify-start"}`}>
-                  <div className={`max-w-[75%] rounded-lg px-3 py-2 text-sm ${
-                    m.sender_id === user.id ? "bg-primary text-primary-foreground" : "bg-muted"
-                  }`}>
-                    {m.message}
-                  </div>
+                  {m.message.startsWith("[img]") ? (
+                    <a href={m.message.slice(5)} target="_blank" rel="noreferrer" className="max-w-[75%] block">
+                      <img src={m.message.slice(5)} alt="shared" className="rounded-lg border border-border max-h-64 object-cover" />
+                    </a>
+                  ) : (
+                    <div className={`max-w-[75%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap break-words ${
+                      m.sender_id === user.id ? "bg-primary text-primary-foreground" : "bg-muted"
+                    }`}>
+                      {m.message}
+                    </div>
+                  )}
                 </div>
               ))}
               <div ref={scrollRef} />
             </div>
             <div className="flex gap-2">
+              <input ref={imgInputRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
+              <Button variant="outline" size="icon" onClick={() => imgInputRef.current?.click()} disabled={uploadingImg} title="Send image">
+                {uploadingImg ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+              </Button>
               <Input
                 value={newMsg}
                 onChange={e => setNewMsg(e.target.value)}
