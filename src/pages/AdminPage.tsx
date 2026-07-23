@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
-  Search, Zap, Plus, Trash2, Upload, Check, X, Send
+  Search, Zap, Plus, Trash2, Upload, Check, X, Send, Save
 } from "lucide-react";
 import AdminChatPage from "./AdminChatPage";
 
