@@ -186,6 +186,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <footer className="hidden lg:block border-t border-border py-4 text-center text-xs text-muted-foreground">
           Powered by Goodgift Digital
         </footer>
+        <p className="lg:hidden text-center text-[10px] text-muted-foreground py-3 pb-20">
+          Powered by Goodgift Digital
+        </p>
       </div>
 
       <PushOptInBanner />

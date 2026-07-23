@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import {
   Shield, Users, Store, Image, Megaphone, Globe, Bell, Building2, Settings,
-  Search, Zap, Plus, Trash2, Upload, Check, X, Send
+  Search, Zap, Plus, Trash2, Upload, Check, X, Send, Save
 } from "lucide-react";
 import AdminChatPage from "./AdminChatPage";
 
@@ -31,6 +31,8 @@ interface FeatureToggle { id: string; feature_key: string; label: string; is_ena
 interface AdPricing { id: string; label: string; duration_days: number; credit_cost: number; is_active: boolean; }
 interface PushBlast { id: string; title: string; message: string; image_url: string | null; recipients: number; status: string; created_at: string; }
 interface PushDelivery { id: string; user_id: string; status: string; error: string | null; }
+interface ToolCost { id: string; tool_key: string; label: string; cost: number; }
+interface PlatformSetting { id: string; key: string; value: any; }
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -77,6 +79,8 @@ export default function AdminPage() {
   const [expandedBlast, setExpandedBlast] = useState<string | null>(null);
   const [blastDeliveries, setBlastDeliveries] = useState<Record<string, PushDelivery[]>>({});
   const [optedInCount, setOptedInCount] = useState<number>(0);
+  const [toolCosts, setToolCosts] = useState<ToolCost[]>([]);
+  const [platSettings, setPlatSettings] = useState<Record<string, any>>({});
 
   useEffect(() => {
     if (activeTab === "push" && isAdmin) loadBlasts();
@@ -115,6 +119,18 @@ export default function AdminPage() {
       if (vl.data) setVendorsList(vl.data as VendorRow[]);
     };
     load();
+    // Load platform settings + tool costs
+    Promise.all([
+      supabase.from("platform_settings").select("*"),
+      supabase.from("tool_credit_costs").select("*").order("label"),
+    ]).then(([ps, tc]) => {
+      if (ps.data) {
+        const map: Record<string, any> = {};
+        (ps.data as PlatformSetting[]).forEach(s => { map[s.key] = s.value; });
+        setPlatSettings(map);
+      }
+      if (tc.data) setToolCosts(tc.data as ToolCost[]);
+    });
   }, [isAdmin]);
 
   if (!user) return <Navigate to="/auth" replace />;
@@ -381,6 +397,20 @@ export default function AdminPage() {
     toast.success("Vendor cost saved");
   };
 
+  const savePlatformSetting = async (key: string, value: any) => {
+    const { error } = await supabase.from("platform_settings")
+      .upsert({ key, value, updated_at: new Date().toISOString() } as any, { onConflict: "key" });
+    if (error) return toast.error(error.message);
+    setPlatSettings(prev => ({ ...prev, [key]: value }));
+    toast.success("Setting saved");
+  };
+
+  const updateToolCost = async (id: string, cost: number) => {
+    const { error } = await supabase.from("tool_credit_costs").update({ cost } as any).eq("id", id);
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => prev.map(t => t.id === id ? { ...t, cost } : t));
+  };
+
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
 
   const Section = ({ when, children }: { when: string; children: any }) =>
@@ -446,6 +476,68 @@ export default function AdminPage() {
           
 
           {/* ── STORE ── */}
+          </Section>
+          <Section when="settings">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Daily free credits</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-xs text-muted-foreground">Credits every user starts each day with.</p>
+                <div className="flex gap-2 items-center">
+                  <Input type="number" className="w-32" value={platSettings.daily_credit_amount?.credits ?? 5}
+                    onChange={e => setPlatSettings(p => ({ ...p, daily_credit_amount: { credits: parseInt(e.target.value) || 0 } }))} />
+                  <Button size="sm" onClick={() => savePlatformSetting("daily_credit_amount", platSettings.daily_credit_amount || { credits: 5 })}>
+                    <Save className="h-3 w-3 mr-1" /> Save
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-base">Featured listing pricing</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-muted-foreground">Cost to feature a business listing. Users can pay with credits or naira.</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-xs">Credits</Label>
+                    <Input type="number" value={platSettings.feature_listing?.credits ?? 20}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), credits: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Naira (₦)</Label>
+                    <Input type="number" value={platSettings.feature_listing?.naira ?? 2000}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), naira: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Days</Label>
+                    <Input type="number" value={platSettings.feature_listing?.days ?? 7}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), days: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => savePlatformSetting("feature_listing", platSettings.feature_listing || { credits: 20, naira: 2000, days: 7 })}>
+                  <Save className="h-3 w-3 mr-1" /> Save featured pricing
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-base">Per-tool credit cost</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-xs text-muted-foreground">How many credits each AI tool costs to run.</p>
+                <div className="space-y-2">
+                  {toolCosts.map(t => (
+                    <div key={t.id} className="flex items-center gap-2 border border-border rounded-lg p-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{t.label}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{t.tool_key}</p>
+                      </div>
+                      <Input type="number" className="w-20 h-8" value={t.cost}
+                        onChange={e => setToolCosts(prev => prev.map(x => x.id === t.id ? { ...x, cost: parseInt(e.target.value) || 0 } : x))} />
+                      <Button size="sm" className="h-8" onClick={() => updateToolCost(t.id, t.cost)}>Save</Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </Section>
           <Section when="store">
             <Card>

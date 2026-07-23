@@ -45,20 +45,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     // Check daily reset
     const today = new Date().toISOString().split("T")[0];
-    const { data: wallet } = await supabase
+    const [{ data: wallet }, { data: setting }] = await Promise.all([
+      supabase
       .from("credit_wallets")
       .select("*")
       .eq("user_id", user.id)
-      .single();
+      .single(),
+      supabase.from("platform_settings").select("value").eq("key", "daily_credit_amount").maybeSingle(),
+    ]);
+    const dailyAmount = Number((setting?.value as any)?.credits ?? 5);
 
     if (wallet) {
       if (wallet.last_daily_reset !== today) {
         // Reset daily credits
         await supabase
           .from("credit_wallets")
-          .update({ balance: 5, last_daily_reset: today })
+          .update({ balance: dailyAmount, last_daily_reset: today })
           .eq("user_id", user.id);
-        setCredits(5);
+        setCredits(dailyAmount);
       } else {
         setCredits(wallet.balance);
       }

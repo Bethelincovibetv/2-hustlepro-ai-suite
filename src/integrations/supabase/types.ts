@@ -252,11 +252,14 @@ export type Database = {
           contact_whatsapp: string | null
           created_at: string
           description: string | null
+          featured_until: string | null
+          featured_via: string | null
           gallery_images: string[] | null
           id: string
           image_url: string | null
           is_active: boolean
           is_approved: boolean
+          is_featured: boolean
           location: string | null
           seo_description: string | null
           seo_title: string | null
@@ -272,11 +275,14 @@ export type Database = {
           contact_whatsapp?: string | null
           created_at?: string
           description?: string | null
+          featured_until?: string | null
+          featured_via?: string | null
           gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           is_approved?: boolean
+          is_featured?: boolean
           location?: string | null
           seo_description?: string | null
           seo_title?: string | null
@@ -292,11 +298,14 @@ export type Database = {
           contact_whatsapp?: string | null
           created_at?: string
           description?: string | null
+          featured_until?: string | null
+          featured_via?: string | null
           gallery_images?: string[] | null
           id?: string
           image_url?: string | null
           is_active?: boolean
           is_approved?: boolean
+          is_featured?: boolean
           location?: string | null
           seo_description?: string | null
           seo_title?: string | null
@@ -875,6 +884,27 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_settings: {
+        Row: {
+          id: string
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          id?: string
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          id?: string
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1148,6 +1178,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tool_credit_costs: {
+        Row: {
+          cost: number
+          id: string
+          label: string
+          tool_key: string
+          updated_at: string
+        }
+        Insert: {
+          cost?: number
+          id?: string
+          label: string
+          tool_key: string
+          updated_at?: string
+        }
+        Update: {
+          cost?: number
+          id?: string
+          label?: string
+          tool_key?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_goals: {
         Row: {

@@ -6,15 +6,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, MapPin, MessageCircle, Mail, Phone, Building2, Loader2, Handshake, Package, Wrench } from "lucide-react";
+import { ArrowLeft, MapPin, MessageCircle, Mail, Phone, Building2, Loader2, Handshake, Package, Wrench, Star, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { toast } from "sonner";
 
 interface Listing {
   id: string; business_name: string; category: string; description: string | null;
   location: string | null; contact_whatsapp: string | null; contact_email: string | null;
   contact_phone: string | null; image_url: string | null; gallery_images: string[] | null;
   seo_title: string | null; seo_description: string | null; slug: string | null;
-  user_id: string;
+  user_id: string; is_featured?: boolean; featured_until?: string | null;
 }
 
 // Category compatibility — same category rarely collaborates; these pairs do.
@@ -41,6 +43,10 @@ export default function BusinessDetailPage() {
   const [services, setServices] = useState<any[]>([]);
   const [suggestions, setSuggestions] = useState<Listing[]>([]);
   const [collabEnabled, setCollabEnabled] = useState(true);
+  const [owner, setOwner] = useState<{ display_name: string | null; avatar_url: string | null } | null>(null);
+  const [featurePricing, setFeaturePricing] = useState<{ credits: number; naira: number; days: number }>({ credits: 20, naira: 2000, days: 7 });
+  const [showFeature, setShowFeature] = useState(false);
+  const [featuring, setFeaturing] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -54,6 +60,12 @@ export default function BusinessDetailPage() {
 
   useEffect(() => {
     if (!listing) return;
+    // Owner profile
+    supabase.from("profiles").select("display_name, avatar_url").eq("user_id", listing.user_id).maybeSingle()
+      .then(({ data }) => setOwner((data as any) || null));
+    // Feature pricing
+    supabase.from("platform_settings").select("value").eq("key", "feature_listing").maybeSingle()
+      .then(({ data }) => { if (data?.value) setFeaturePricing({ credits: 20, naira: 2000, days: 7, ...(data.value as any) }); });
     // Owner's products/services from their website (if any)
     supabase.from("user_websites").select("id").eq("user_id", listing.user_id).eq("is_published", true).maybeSingle()
       .then(async ({ data: site }) => {
@@ -81,6 +93,26 @@ export default function BusinessDetailPage() {
       q.then(({ data }) => setSuggestions((data as any) || []));
     }
   }, [listing]);
+
+  const featureWithCredits = async () => {
+    if (!listing || !user) return;
+    setFeaturing(true);
+    const { data: wallet } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).maybeSingle();
+    if (!wallet || (wallet.balance || 0) < featurePricing.credits) {
+      setFeaturing(false);
+      return toast.error(`You need ${featurePricing.credits} credits. Buy from a vendor.`);
+    }
+    const until = new Date(Date.now() + featurePricing.days * 24 * 60 * 60 * 1000).toISOString();
+    const [{ error: e1 }, { error: e2 }] = await Promise.all([
+      supabase.from("credit_wallets").update({ balance: wallet.balance - featurePricing.credits } as any).eq("user_id", user.id),
+      supabase.from("business_listings").update({ is_featured: true, featured_until: until, featured_via: "credits" } as any).eq("id", listing.id),
+    ]);
+    setFeaturing(false);
+    if (e1 || e2) return toast.error("Failed to feature listing");
+    toast.success(`Featured for ${featurePricing.days} days!`);
+    setShowFeature(false);
+    setListing({ ...listing, is_featured: true, featured_until: until });
+  };
 
   if (loading) return <AppLayout><div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div></AppLayout>;
   if (notFound || !listing) return <Navigate to="/businesses" replace />;
@@ -126,12 +158,35 @@ export default function BusinessDetailPage() {
 
         <article>
           <header className="mb-5">
-            <Badge variant="secondary" className="mb-2">{listing.category}</Badge>
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <Badge variant="secondary">{listing.category}</Badge>
+              {listing.is_featured && listing.featured_until && new Date(listing.featured_until).getTime() > Date.now() && (
+                <Badge className="bg-accent text-accent-foreground border-0 flex items-center gap-1"><Star className="h-3 w-3 fill-current" /> Featured</Badge>
+              )}
+            </div>
             <h1 className="text-2xl sm:text-3xl font-display font-bold leading-tight">{listing.business_name}</h1>
             {listing.location && (
               <p className="text-sm text-muted-foreground flex items-center gap-1 mt-2">
                 <MapPin className="h-4 w-4" /> {listing.location}
               </p>
+            )}
+            {owner?.display_name && (
+              <div className="flex items-center gap-2 mt-3">
+                {owner.avatar_url ? (
+                  <img src={owner.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
+                ) : (
+                  <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">{owner.display_name[0]?.toUpperCase()}</div>
+                )}
+                <div>
+                  <p className="text-xs text-muted-foreground">Owner</p>
+                  <p className="text-sm font-medium">{owner.display_name}</p>
+                </div>
+              </div>
+            )}
+            {isOwner && (!listing.is_featured || !listing.featured_until || new Date(listing.featured_until).getTime() <= Date.now()) && (
+              <Button size="sm" variant="hero" className="mt-4" onClick={() => setShowFeature(true)}>
+                <Sparkles className="h-4 w-4 mr-1" /> Feature this listing
+              </Button>
             )}
           </header>
 
@@ -258,6 +313,30 @@ export default function BusinessDetailPage() {
           )}
         </article>
       </div>
+
+      <Dialog open={showFeature} onOpenChange={setShowFeature}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-accent" /> Feature Your Listing</DialogTitle>
+            <DialogDescription>
+              Get top placement in the marketplace for {featurePricing.days} days.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="rounded-lg border border-border p-4">
+              <p className="text-xs text-muted-foreground">Pay with credits</p>
+              <p className="text-2xl font-bold">{featurePricing.credits} credits</p>
+              <Button className="w-full mt-3" variant="hero" onClick={featureWithCredits} disabled={featuring}>
+                {featuring ? "Processing…" : "Feature with credits"}
+              </Button>
+            </div>
+            <div className="rounded-lg border border-dashed border-border p-4 text-center opacity-70">
+              <p className="text-xs text-muted-foreground">Or pay ₦{featurePricing.naira.toLocaleString()}</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Naira payment — coming soon. Contact support to arrange.</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

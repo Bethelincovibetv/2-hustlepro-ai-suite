@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 export const ADMIN_TABS = [
   { key: "users", label: "Users & Wallets", icon: Users, desc: "Credits, vendor upgrades" },
+  { key: "settings", label: "Platform Settings", icon: Settings, desc: "Daily credits, tool costs, featured prices" },
   { key: "store", label: "App Store", icon: Store, desc: "Products & access links" },
   { key: "sliders", label: "Sliders", icon: ImageIcon, desc: "Dashboard hero slides" },
   { key: "ads", label: "Ad Campaigns", icon: Megaphone, desc: "Approve & price ads" },
