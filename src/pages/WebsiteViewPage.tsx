@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Phone, Mail, MapPin, MessageCircle, Clock, ShoppingBag, Calendar } from "lucide-react";
+import { Phone, Mail, MapPin, MessageCircle, Clock, ShoppingBag, Calendar, Menu, X } from "lucide-react";
 
 export default function WebsiteViewPage() {
   const { slug } = useParams();
@@ -12,6 +12,8 @@ export default function WebsiteViewPage() {
   const [products, setProducts] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [menuEnabled, setMenuEnabled] = useState(true);
+  const [openMenu, setOpenMenu] = useState(false);
 
   useEffect(() => { (async () => {
     const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
@@ -25,12 +27,28 @@ export default function WebsiteViewPage() {
     setLoading(false);
   })(); }, [slug]);
 
+  useEffect(() => {
+    supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "website_menu").maybeSingle()
+      .then(({ data }) => setMenuEnabled(data?.is_enabled !== false));
+  }, []);
+
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!site) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Site not found.</div>;
 
   const primary = site.theme?.primary || "#DC2626";
   const accent = site.theme?.accent || "#F59E0B";
   const wa = site.contact?.whatsapp ? `https://wa.me/${String(site.contact.whatsapp).replace(/\D/g, "")}` : null;
+
+  const navItems = [
+    { id: "about", label: "About", show: !!site.about },
+    { id: "products", label: "Products", show: products.length > 0 },
+    { id: "services", label: "Services", show: services.length > 0 },
+    { id: "contact", label: "Contact", show: true },
+  ].filter(i => i.show);
+  const scrollTo = (id: string) => {
+    setOpenMenu(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -56,6 +74,29 @@ export default function WebsiteViewPage() {
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
+      {menuEnabled && (
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ borderColor: `${primary}20` }}>
+          <div className="max-w-3xl mx-auto flex items-center justify-between px-4 h-12">
+            <span className="font-bold text-sm truncate" style={{ color: primary }}>{site.business_name}</span>
+            <div className="hidden sm:flex gap-1">
+              {navItems.map(n => (
+                <button key={n.id} onClick={() => scrollTo(n.id)} className="text-xs px-3 py-1.5 rounded-md hover:bg-muted transition">{n.label}</button>
+              ))}
+            </div>
+            <button className="sm:hidden p-2" onClick={() => setOpenMenu(v => !v)} aria-label="Menu">
+              {openMenu ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+          {openMenu && (
+            <div className="sm:hidden border-t bg-background px-4 py-2 space-y-1">
+              {navItems.map(n => (
+                <button key={n.id} onClick={() => scrollTo(n.id)} className="w-full text-left text-sm py-2 border-b border-border/50 last:border-0">{n.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Hero */}
       <header className="relative">
         {site.hero_image_url && (
@@ -75,14 +116,14 @@ export default function WebsiteViewPage() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 space-y-8 mt-4">
         {site.about && (
-          <section>
+          <section id="about">
             <h2 className="text-xl font-bold mb-2">About</h2>
             <p className="text-muted-foreground whitespace-pre-line">{site.about}</p>
           </section>
         )}
 
         {products.length > 0 && (
-          <section>
+          <section id="products">
             <h2 className="text-xl font-bold mb-3 flex items-center gap-2"><ShoppingBag className="h-5 w-5" style={{ color: accent }} />Products</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               {products.map((p) => (
@@ -103,7 +144,7 @@ export default function WebsiteViewPage() {
         )}
 
         {services.length > 0 && (
-          <section>
+          <section id="services">
             <h2 className="text-xl font-bold mb-3 flex items-center gap-2"><Calendar className="h-5 w-5" style={{ color: accent }} />Services</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               {services.map((s) => (
@@ -137,7 +178,7 @@ export default function WebsiteViewPage() {
           </section>
         )}
 
-        <section>
+        <section id="contact">
           <h2 className="text-xl font-bold mb-2">Contact</h2>
           <div className="space-y-2 text-sm">
             {site.contact?.phone && <p className="flex items-center gap-2"><Phone className="h-4 w-4" />{site.contact.phone}</p>}
