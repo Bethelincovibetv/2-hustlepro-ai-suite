@@ -11,14 +11,18 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Building2, Search, Plus, MapPin, Upload, X } from "lucide-react";
+import { Sparkles, Star } from "lucide-react";
 import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import directoryHero from "@/assets/directory-hero.jpg";
 
 interface Listing {
   id: string; business_name: string; category: string; description: string | null;
   location: string | null; image_url: string | null; gallery_images: string[] | null;
   is_approved: boolean; user_id: string; slug: string | null;
+  is_featured?: boolean | null; featured_until?: string | null;
+  owner?: { display_name: string | null; avatar_url: string | null } | null;
 }
 
 const CATEGORIES = ["General", "Technology", "Food & Beverage", "Fashion", "Health", "Education", "Finance", "Real Estate", "Media", "Services"];
@@ -38,8 +42,24 @@ export default function BusinessListingsPage() {
   const [previews, setPreviews] = useState<string[]>([]);
 
   useEffect(() => {
-    supabase.from("business_listings").select("*").eq("is_approved", true).eq("is_active", true).order("created_at", { ascending: false })
-      .then(({ data }) => { if (data) setListings(data as any); setLoading(false); });
+    (async () => {
+      const { data } = await supabase
+        .from("business_listings")
+        .select("*")
+        .eq("is_approved", true).eq("is_active", true)
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
+      const rows = (data as any[]) || [];
+      // Attach owner names in one round-trip
+      const ownerIds = Array.from(new Set(rows.map(r => r.user_id))).filter(Boolean);
+      let owners: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
+      if (ownerIds.length) {
+        const { data: profs } = await supabase.from("profiles").select("user_id, display_name, avatar_url").in("user_id", ownerIds);
+        (profs || []).forEach((p: any) => { owners[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url }; });
+      }
+      setListings(rows.map(r => ({ ...r, owner: owners[r.user_id] || null })));
+      setLoading(false);
+    })();
   }, []);
 
   const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,6 +115,10 @@ export default function BusinessListingsPage() {
   const filtered = listings.filter((l) =>
     l.business_name.toLowerCase().includes(search.toLowerCase()) && (!catFilter || l.category === catFilter)
   );
+  const now = Date.now();
+  const isLive = (l: Listing) => l.is_featured && (!l.featured_until || new Date(l.featured_until).getTime() > now);
+  const featured = filtered.filter(isLive);
+  const rest = filtered.filter(l => !isLive(l));
 
   return (
     <AppLayout>
@@ -105,16 +129,20 @@ export default function BusinessListingsPage() {
       </Helmet>
 
       <div className="container max-w-5xl py-6">
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center shrink-0">
-              <Building2 className="h-5 w-5 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-display font-bold truncate">Business Directory</h1>
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">Discover & list local businesses</p>
+        {/* Hero flyer */}
+        <div className="relative rounded-2xl overflow-hidden mb-5 border border-border">
+          <img src={directoryHero} alt="HustlePro Business Directory" className="w-full h-40 sm:h-56 object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent flex items-center px-5 sm:px-8">
+            <div className="text-white max-w-md">
+              <Badge className="bg-accent/90 text-accent-foreground border-0 mb-2 text-[10px]">Nigerian Marketplace</Badge>
+              <h1 className="font-display font-bold text-2xl sm:text-3xl leading-tight">Buy. Sell. Book. Locally.</h1>
+              <p className="text-xs sm:text-sm text-white/80 mt-1">Discover trusted businesses or list yours in minutes.</p>
             </div>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h2 className="text-lg font-display font-bold flex items-center gap-2"><Building2 className="h-5 w-5 text-primary" /> Directory</h2>
           {user && (
             <Sheet open={showForm} onOpenChange={setShowForm}>
               <SheetTrigger asChild>
@@ -180,6 +208,14 @@ export default function BusinessListingsPage() {
           </select>
         </div>
 
+        {/* Category chips */}
+        <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 -mx-1 px-1 no-scrollbar">
+          <button onClick={() => setCatFilter("")} className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium border transition ${catFilter === "" ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted"}`}>All</button>
+          {CATEGORIES.map(c => (
+            <button key={c} onClick={() => setCatFilter(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium border transition ${catFilter === c ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:bg-muted"}`}>{c}</button>
+          ))}
+        </div>
+
         {loading ? (
           <p className="text-center text-muted-foreground py-12">Loading…</p>
         ) : filtered.length === 0 ? (
@@ -188,35 +224,66 @@ export default function BusinessListingsPage() {
             <p>No businesses match your search.</p>
           </CardContent></Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((l, i) => (
-              <motion.div key={l.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                <Link to={`/businesses/${l.slug || l.id}`} className="block">
-                  <Card className="overflow-hidden card-hover h-full">
-                    {l.image_url && (
-                      <div className="w-full bg-muted flex items-center justify-center" style={{ aspectRatio: "16/10" }}>
-                        <img src={l.image_url} alt={l.business_name} className="w-full h-full object-contain" loading="lazy" />
-                      </div>
-                    )}
-                    <CardContent className="py-4">
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <h2 className="font-display font-bold text-base leading-tight line-clamp-2">{l.business_name}</h2>
-                        <Badge variant="secondary" className="text-[10px] shrink-0">{l.category}</Badge>
-                      </div>
-                      {l.description && <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{l.description}</p>}
-                      {l.location && (
-                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {l.location}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
+          <>
+            {featured.length > 0 && (
+              <div className="mb-6">
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="h-4 w-4 text-accent" />
+                  <h3 className="text-sm font-display font-bold uppercase tracking-wide text-muted-foreground">Featured</h3>
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                  {featured.map((l, i) => <ListingCard key={l.id} l={l} i={i} featured />)}
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              {rest.map((l, i) => <ListingCard key={l.id} l={l} i={i} />)}
+            </div>
+          </>
         )}
       </div>
     </AppLayout>
+  );
+}
+
+function ListingCard({ l, i, featured }: { l: Listing; i: number; featured?: boolean }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }}>
+      <Link to={`/businesses/${l.slug || l.id}`} className="block h-full">
+        <Card className={`overflow-hidden card-hover h-full relative ${featured ? "ring-2 ring-accent/50" : ""}`}>
+          {featured && (
+            <div className="absolute top-2 left-2 z-10 bg-accent text-accent-foreground text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
+              <Star className="h-2.5 w-2.5 fill-current" /> FEATURED
+            </div>
+          )}
+          <div className="w-full aspect-square bg-muted flex items-center justify-center">
+            {l.image_url ? (
+              <img src={l.image_url} alt={l.business_name} className="w-full h-full object-cover" loading="lazy" />
+            ) : (
+              <Building2 className="h-10 w-10 text-muted-foreground/40" />
+            )}
+          </div>
+          <CardContent className="p-2.5">
+            <h2 className="font-semibold text-xs sm:text-sm leading-tight line-clamp-2 mb-1">{l.business_name}</h2>
+            <Badge variant="secondary" className="text-[9px] mb-1">{l.category}</Badge>
+            {l.location && (
+              <p className="text-[10px] text-muted-foreground flex items-center gap-1 truncate">
+                <MapPin className="h-2.5 w-2.5 shrink-0" /> <span className="truncate">{l.location}</span>
+              </p>
+            )}
+            {l.owner?.display_name && (
+              <div className="mt-1.5 pt-1.5 border-t border-border/50 flex items-center gap-1.5">
+                {l.owner.avatar_url ? (
+                  <img src={l.owner.avatar_url} alt="" className="h-4 w-4 rounded-full object-cover" />
+                ) : (
+                  <div className="h-4 w-4 rounded-full bg-primary/20" />
+                )}
+                <span className="text-[10px] text-muted-foreground truncate">by {l.owner.display_name}</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </Link>
+    </motion.div>
   );
 }
