@@ -477,6 +477,68 @@ export default function AdminPage() {
 
           {/* ── STORE ── */}
           </Section>
+          <Section when="settings">
+            <Card>
+              <CardHeader><CardTitle className="text-base">Daily free credits</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-xs text-muted-foreground">Credits every user starts each day with.</p>
+                <div className="flex gap-2 items-center">
+                  <Input type="number" className="w-32" value={platSettings.daily_credit_amount?.credits ?? 5}
+                    onChange={e => setPlatSettings(p => ({ ...p, daily_credit_amount: { credits: parseInt(e.target.value) || 0 } }))} />
+                  <Button size="sm" onClick={() => savePlatformSetting("daily_credit_amount", platSettings.daily_credit_amount || { credits: 5 })}>
+                    <Save className="h-3 w-3 mr-1" /> Save
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-base">Featured listing pricing</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-muted-foreground">Cost to feature a business listing. Users can pay with credits or naira.</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-xs">Credits</Label>
+                    <Input type="number" value={platSettings.feature_listing?.credits ?? 20}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), credits: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Naira (₦)</Label>
+                    <Input type="number" value={platSettings.feature_listing?.naira ?? 2000}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), naira: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Days</Label>
+                    <Input type="number" value={platSettings.feature_listing?.days ?? 7}
+                      onChange={e => setPlatSettings(p => ({ ...p, feature_listing: { ...(p.feature_listing || {}), days: parseInt(e.target.value) || 0 } }))} />
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => savePlatformSetting("feature_listing", platSettings.feature_listing || { credits: 20, naira: 2000, days: 7 })}>
+                  <Save className="h-3 w-3 mr-1" /> Save featured pricing
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-base">Per-tool credit cost</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <p className="text-xs text-muted-foreground">How many credits each AI tool costs to run.</p>
+                <div className="space-y-2">
+                  {toolCosts.map(t => (
+                    <div key={t.id} className="flex items-center gap-2 border border-border rounded-lg p-2">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{t.label}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{t.tool_key}</p>
+                      </div>
+                      <Input type="number" className="w-20 h-8" value={t.cost}
+                        onChange={e => setToolCosts(prev => prev.map(x => x.id === t.id ? { ...x, cost: parseInt(e.target.value) || 0 } : x))} />
+                      <Button size="sm" className="h-8" onClick={() => updateToolCost(t.id, t.cost)}>Save</Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </Section>
           <Section when="store">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
