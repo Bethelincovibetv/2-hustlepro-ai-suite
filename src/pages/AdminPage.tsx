@@ -31,6 +31,8 @@ interface FeatureToggle { id: string; feature_key: string; label: string; is_ena
 interface AdPricing { id: string; label: string; duration_days: number; credit_cost: number; is_active: boolean; }
 interface PushBlast { id: string; title: string; message: string; image_url: string | null; recipients: number; status: string; created_at: string; }
 interface PushDelivery { id: string; user_id: string; status: string; error: string | null; }
+interface ToolCost { id: string; tool_key: string; label: string; cost: number; }
+interface PlatformSetting { id: string; key: string; value: any; }
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
@@ -77,6 +79,8 @@ export default function AdminPage() {
   const [expandedBlast, setExpandedBlast] = useState<string | null>(null);
   const [blastDeliveries, setBlastDeliveries] = useState<Record<string, PushDelivery[]>>({});
   const [optedInCount, setOptedInCount] = useState<number>(0);
+  const [toolCosts, setToolCosts] = useState<ToolCost[]>([]);
+  const [platSettings, setPlatSettings] = useState<Record<string, any>>({});
 
   useEffect(() => {
     if (activeTab === "push" && isAdmin) loadBlasts();
@@ -115,6 +119,18 @@ export default function AdminPage() {
       if (vl.data) setVendorsList(vl.data as VendorRow[]);
     };
     load();
+    // Load platform settings + tool costs
+    Promise.all([
+      supabase.from("platform_settings").select("*"),
+      supabase.from("tool_credit_costs").select("*").order("label"),
+    ]).then(([ps, tc]) => {
+      if (ps.data) {
+        const map: Record<string, any> = {};
+        (ps.data as PlatformSetting[]).forEach(s => { map[s.key] = s.value; });
+        setPlatSettings(map);
+      }
+      if (tc.data) setToolCosts(tc.data as ToolCost[]);
+    });
   }, [isAdmin]);
 
   if (!user) return <Navigate to="/auth" replace />;
@@ -379,6 +395,20 @@ export default function AdminPage() {
       await supabase.from("vendor_upgrade_settings").update({ credit_cost: parseInt(vendorCost) || 50 } as any).eq("id", existing.id);
     }
     toast.success("Vendor cost saved");
+  };
+
+  const savePlatformSetting = async (key: string, value: any) => {
+    const { error } = await supabase.from("platform_settings")
+      .upsert({ key, value, updated_at: new Date().toISOString() } as any, { onConflict: "key" });
+    if (error) return toast.error(error.message);
+    setPlatSettings(prev => ({ ...prev, [key]: value }));
+    toast.success("Setting saved");
+  };
+
+  const updateToolCost = async (id: string, cost: number) => {
+    const { error } = await supabase.from("tool_credit_costs").update({ cost } as any).eq("id", id);
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => prev.map(t => t.id === id ? { ...t, cost } : t));
   };
 
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
