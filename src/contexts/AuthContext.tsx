@@ -69,9 +69,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const deductCredit = async (): Promise<boolean> => {
-    if (!user || credits <= 0) return false;
-    const newBalance = credits - 1;
+  const deductCredit = async (toolKey?: string): Promise<boolean> => {
+    if (!user) return false;
+    let cost = 1;
+    if (toolKey) {
+      const { data: row } = await supabase
+        .from("tool_credit_costs")
+        .select("cost")
+        .eq("tool_key", toolKey)
+        .maybeSingle();
+      if (row && typeof row.cost === "number") cost = row.cost;
+    }
+    if (cost <= 0) return true; // free tool
+    if (credits < cost) return false;
+    const newBalance = credits - cost;
     const { error } = await supabase
       .from("credit_wallets")
       .update({ balance: newBalance })
