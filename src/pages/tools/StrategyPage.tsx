@@ -21,7 +21,7 @@ export default function StrategyPage() {
 
   const handleGenerate = async () => {
     if (!business || !goals) { toast.error("Fill in required fields"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("strategy");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {

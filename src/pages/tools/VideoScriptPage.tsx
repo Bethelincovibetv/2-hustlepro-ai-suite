@@ -33,7 +33,7 @@ export default function VideoScriptPage() {
 
   const handleGenerate = async () => {
     if (!topic) { toast.error("Enter a video topic"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("video-script");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     setScenes([]);

@@ -21,7 +21,7 @@ export default function ProposalPage() {
 
   const handleGenerate = async () => {
     if (!clientName || !projectDesc) { toast.error("Fill in required fields"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("proposal");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {

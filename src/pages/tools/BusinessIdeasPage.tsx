@@ -22,7 +22,7 @@ export default function BusinessIdeasPage() {
 
   const handleGenerate = async () => {
     if (!form.interest) { toast.error("Please enter your interest"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("business-ideas");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
