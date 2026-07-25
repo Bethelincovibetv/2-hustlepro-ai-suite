@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Phone, Mail, MapPin, MessageCircle, Clock, ShoppingBag, Calendar, Menu, X } from "lucide-react";
+import WebsiteTemplateRenderer, { SiteTemplate } from "@/components/website/WebsiteTemplates";
 
 export default function WebsiteViewPage() {
   const { slug } = useParams();
@@ -13,6 +14,7 @@ export default function WebsiteViewPage() {
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [menuEnabled, setMenuEnabled] = useState(true);
+  const [templatesEnabled, setTemplatesEnabled] = useState(false);
   const [openMenu, setOpenMenu] = useState(false);
 
   useEffect(() => { (async () => {
@@ -28,8 +30,13 @@ export default function WebsiteViewPage() {
   })(); }, [slug]);
 
   useEffect(() => {
-    supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "website_menu").maybeSingle()
-      .then(({ data }) => setMenuEnabled(data?.is_enabled !== false));
+    supabase.from("feature_toggles").select("feature_key, is_enabled").in("feature_key", ["website_menu", "website_templates"])
+      .then(({ data }) => {
+        const map: Record<string, boolean> = {};
+        (data || []).forEach((r: any) => { map[r.feature_key] = !!r.is_enabled; });
+        setMenuEnabled(map.website_menu !== false);
+        setTemplatesEnabled(!!map.website_templates);
+      });
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -62,17 +69,32 @@ export default function WebsiteViewPage() {
     url: typeof window !== "undefined" ? window.location.href : "",
   };
 
+  const activeTemplate: SiteTemplate = templatesEnabled ? ((site.template as SiteTemplate) || "default") : "default";
+
+  const head = (
+    <Helmet>
+      <title>{site.seo_title || site.business_name}</title>
+      <meta name="description" content={site.seo_description || site.tagline || ""} />
+      <meta property="og:title" content={site.seo_title || site.business_name} />
+      <meta property="og:description" content={site.seo_description || site.tagline || ""} />
+      {site.hero_image_url && <meta property="og:image" content={site.hero_image_url} />}
+      <link rel="canonical" href={typeof window !== "undefined" ? window.location.href : ""} />
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+    </Helmet>
+  );
+
+  if (activeTemplate !== "default") {
+    return (
+      <>
+        {head}
+        <WebsiteTemplateRenderer template={activeTemplate} site={site} products={products} services={services} slug={slug!} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-24" style={{ ['--site-primary' as any]: primary, ['--site-accent' as any]: accent }}>
-      <Helmet>
-        <title>{site.seo_title || site.business_name}</title>
-        <meta name="description" content={site.seo_description || site.tagline || ""} />
-        <meta property="og:title" content={site.seo_title || site.business_name} />
-        <meta property="og:description" content={site.seo_description || site.tagline || ""} />
-        {site.hero_image_url && <meta property="og:image" content={site.hero_image_url} />}
-        <link rel="canonical" href={typeof window !== "undefined" ? window.location.href : ""} />
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
-      </Helmet>
+      {head}
 
       {menuEnabled && (
         <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ borderColor: `${primary}20` }}>
