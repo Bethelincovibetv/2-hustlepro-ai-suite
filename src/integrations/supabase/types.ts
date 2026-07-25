@@ -1300,6 +1300,7 @@ export type Database = {
           seo_title: string | null
           slug: string
           tagline: string | null
+          template: string
           theme: Json
           updated_at: string
           user_id: string
@@ -1317,6 +1318,7 @@ export type Database = {
           seo_title?: string | null
           slug: string
           tagline?: string | null
+          template?: string
           theme?: Json
           updated_at?: string
           user_id: string
@@ -1334,6 +1336,7 @@ export type Database = {
           seo_title?: string | null
           slug?: string
           tagline?: string | null
+          template?: string
           theme?: Json
           updated_at?: string
           user_id?: string
