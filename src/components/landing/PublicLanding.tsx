@@ -71,7 +71,7 @@ export default function PublicLanding() {
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold leading-tight text-primary-foreground mb-6">
               Tell Us Your Goal.
               <br />
-              <span text-gradient-hero className="text-gradient-hero">We'll Build the Plan.</span>
+              <span className="text-gradient-hero">We'll Build the Plan.</span>
             </h1>
             <p className="text-lg text-primary-foreground/70 mb-8 max-w-lg">
               Your AI coach turns any goal — get clients, sell a product, promote your brand — into a
