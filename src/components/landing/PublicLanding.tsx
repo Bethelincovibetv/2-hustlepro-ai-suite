@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight, Zap, Megaphone, FileText, Mail, MessageSquare,
   Target, Calculator, Lightbulb, ShoppingBag, Globe, BarChart3,
-  Shield, Clock, Star, Users, CheckCircle2, Sparkles, MousePointerClick
+  Shield, Clock, Star, Users, CheckCircle2, Sparkles, MousePointerClick,
+  Compass, ListChecks, Wrench
 } from "lucide-react";
 import heroImg from "@/assets/hero-marketing.jpg";
 import adNetworkImg from "@/assets/ad-network.jpg";
@@ -65,21 +66,21 @@ export default function PublicLanding() {
           <motion.div initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }} className="flex flex-col justify-center">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-sm text-primary-foreground/80 w-fit">
               <Zap className="h-4 w-4 text-accent" />
-              5 Free Credits Daily — No Card Required
+              Your AI Goal Coach — 5 Free Credits Daily
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold leading-tight text-primary-foreground mb-6">
-              AI Marketing
+              Tell Us Your Goal.
               <br />
-              <span className="text-gradient-hero">Made Simple</span>
+              <span text-gradient-hero className="text-gradient-hero">We'll Build the Plan.</span>
             </h1>
             <p className="text-lg text-primary-foreground/70 mb-8 max-w-lg">
-              Create ad copy, write proposals, generate business ideas, build sales pages,
-              and advertise your brand — all powered by AI. Built for freelancers, agencies & side hustlers.
+              Your AI coach turns any goal — get clients, sell a product, promote your brand — into a
+              step-by-step plan and hands you the right tool at each step. No more staring at blank generators.
             </p>
             <div className="flex flex-wrap gap-4">
               <Link to="/auth">
                 <Button variant="hero" size="lg" className="text-base shadow-lg shadow-primary/25">
-                  Start Free Today <ArrowRight className="ml-2 h-5 w-5" />
+                  Start My First Goal <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>
               <a href="#tools">
@@ -154,15 +155,15 @@ export default function PublicLanding() {
       <section className="py-20 bg-muted/50">
         <div className="container">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
-            <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Get Started in 3 Steps</h2>
-            <p className="text-muted-foreground">No credit card required. Start creating in under a minute.</p>
+            <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Goal → Plan → Execute</h2>
+            <p className="text-muted-foreground">Your AI coach walks you from idea to income in 3 steps.</p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             {[
-              { step: "01", icon: Users, title: "Create Account", desc: "Sign up free with your email. No credit card needed." },
-              { step: "02", icon: Zap, title: "Get 5 Daily Credits", desc: "Every day you receive 5 free credits to generate content." },
-              { step: "03", icon: Sparkles, title: "Generate & Grow", desc: "Use any tool — ad copy, proposals, emails, and more." },
+              { step: "01", icon: Compass, title: "Pick Your Goal", desc: "Tell the coach what you want — clients, sales, launch, or promotion." },
+              { step: "02", icon: ListChecks, title: "Get Your Plan", desc: "AI drops a daily action plan of 3-5 high-leverage tasks tied to your goal." },
+              { step: "03", icon: Wrench, title: "Execute With the Right Tool", desc: "Each task opens the exact tool you need — no guessing, just doing." },
             ].map((s, i) => (
               <motion.div key={s.step} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }} className="text-center relative">
                 <div className="text-6xl font-display font-bold text-primary/10 mb-2">{s.step}</div>
