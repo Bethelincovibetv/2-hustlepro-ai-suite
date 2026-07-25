@@ -23,7 +23,7 @@ export default function MoneyGuidePage() {
 
   const handleGenerate = async () => {
     if (!skill) { toast.error("Tell us what you want to monetize"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("money-guide");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     setResult("");

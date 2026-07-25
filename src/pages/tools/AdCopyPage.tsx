@@ -22,7 +22,7 @@ export default function AdCopyPage() {
 
   const handleGenerate = async () => {
     if (!form.product || !form.audience) { toast.error("Please fill in required fields"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("ad-copy");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {

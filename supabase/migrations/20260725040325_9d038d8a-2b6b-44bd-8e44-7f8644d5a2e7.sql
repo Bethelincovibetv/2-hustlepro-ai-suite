@@ -1,0 +1,2 @@
+ALTER TABLE public.user_websites ADD COLUMN IF NOT EXISTS template TEXT NOT NULL DEFAULT 'default';
+INSERT INTO public.feature_toggles (feature_key, label, is_enabled) VALUES ('website_templates', 'Website Templates', false) ON CONFLICT (feature_key) DO NOTHING;

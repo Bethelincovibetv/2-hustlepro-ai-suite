@@ -21,7 +21,7 @@ export default function SocialCaptionsPage() {
 
   const handleGenerate = async () => {
     if (!topic || !platform) { toast.error("Fill in required fields"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("captions");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {

@@ -154,7 +154,7 @@ export default function SalesPageBuilderPage() {
     if (isDigitalProduct && !paystackKey) { toast.error("Set your Paystack public key in Profile → Payment Settings first"); return; }
     if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
     if (isDigitalProduct && !price) { toast.error("Enter a price for your digital product"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("sales-page");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
 

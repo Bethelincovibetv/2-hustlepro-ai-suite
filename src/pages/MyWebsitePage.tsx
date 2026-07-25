@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Sparkles, Save, ExternalLink, Trash2, Plus, Copy, ShoppingBag, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 import { notifyOutOfCredits } from "@/lib/credits";
+import { TEMPLATE_OPTIONS, SiteTemplate } from "@/components/website/WebsiteTemplates";
 
 type Site = any; type Product = any; type Service = any;
 
@@ -26,6 +27,12 @@ export default function MyWebsitePage() {
   const [hint, setHint] = useState("");
   const [orderCount, setOrderCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
+  const [templatesEnabled, setTemplatesEnabled] = useState(false);
+
+  useEffect(() => {
+    supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "website_templates").maybeSingle()
+      .then(({ data }) => setTemplatesEnabled(!!data?.is_enabled));
+  }, []);
 
   async function load() {
     if (!user) return;
@@ -208,6 +215,27 @@ export default function MyWebsitePage() {
                 <div><Label>Primary color</Label><Input type="color" value={site.theme?.primary || "#DC2626"} onChange={(e) => setSite({ ...site, theme: { ...site.theme, primary: e.target.value } })} /></div>
                 <div><Label>Accent color</Label><Input type="color" value={site.theme?.accent || "#F59E0B"} onChange={(e) => setSite({ ...site, theme: { ...site.theme, accent: e.target.value } })} /></div>
               </div>
+              {templatesEnabled && (
+                <div className="space-y-2">
+                  <Label>Website Template</Label>
+                  <p className="text-xs text-muted-foreground">Choose a standalone industry style. Each template ships with its own animations and layout.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {TEMPLATE_OPTIONS.map((opt) => {
+                      const active = (site.template || "default") === opt.value;
+                      return (
+                        <button key={opt.value} type="button" onClick={() => setSite({ ...site, template: opt.value })} className={`text-left p-3 rounded-lg border transition ${active ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:border-primary/50"}`}>
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-sm">{opt.label}</span>
+                            {active && <span className="text-[10px] uppercase tracking-wider text-primary">Active</span>}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{opt.industry}</p>
+                          <p className="text-xs mt-1">{opt.description}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-2">
                 <Label>Contact</Label>
                 <Input placeholder="WhatsApp (e.g. 2348012345678)" value={site.contact?.whatsapp || ""} onChange={(e) => setSite({ ...site, contact: { ...site.contact, whatsapp: e.target.value } })} />

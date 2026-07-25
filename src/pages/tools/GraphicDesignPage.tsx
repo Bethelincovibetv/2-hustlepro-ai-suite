@@ -30,7 +30,7 @@ export default function GraphicDesignPage() {
 
   const handleGenerate = async () => {
     if (!form.brand || !form.topic) { toast.error("Add brand and topic"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("graphic-design");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {

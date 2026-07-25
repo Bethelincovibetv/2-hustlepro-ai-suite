@@ -21,7 +21,7 @@ export default function EmailMarketingPage() {
 
   const handleGenerate = async () => {
     if (!product || !goal) { toast.error("Fill in required fields"); return; }
-    const ok = await deductCredit();
+    const ok = await deductCredit("email");
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
