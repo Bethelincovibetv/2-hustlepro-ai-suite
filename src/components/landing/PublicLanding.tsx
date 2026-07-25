@@ -123,34 +123,6 @@ export default function PublicLanding() {
         </div>
       </section>
 
-      {/* ===== TOOLS ===== */}
-      <section id="tools" className="py-20">
-        <div className="container">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary mb-4">
-              <Sparkles className="h-4 w-4" /> 8 Powerful Tools
-            </span>
-            <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Everything You Need to Grow</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">Professional marketing content in seconds. Each tool costs just 1 credit per generation.</p>
-          </motion.div>
-
-          <motion.div variants={container} initial="hidden" whileInView="show" viewport={{ once: true }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {tools.map((tool) => (
-              <motion.div key={tool.name} variants={item} className="group relative rounded-xl border border-border bg-card p-6 card-hover cursor-pointer">
-                <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${tool.color}`}>
-                  <tool.icon className="h-6 w-6" />
-                </div>
-                <h3 className="font-display font-semibold mb-2 group-hover:text-primary transition-colors">{tool.name}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{tool.desc}</p>
-                {tool.free && (
-                  <span className="mt-3 inline-block rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">FREE</span>
-                )}
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
       {/* ===== HOW IT WORKS ===== */}
       <section className="py-20 bg-muted/50">
         <div className="container">
@@ -175,6 +147,34 @@ export default function PublicLanding() {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ===== TOOLS ===== */}
+      <section id="tools" className="py-20">
+        <div className="container">
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
+            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary mb-4">
+              <Sparkles className="h-4 w-4" /> Coach-Unlocked Toolkit
+            </span>
+            <h2 className="text-3xl md:text-4xl font-display font-bold mb-3">Tools Your AI Coach Unlocks for You</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">You don't pick from a menu — your plan hands you the right tool at the right step. Here's what's in the kit.</p>
+          </motion.div>
+
+          <motion.div variants={container} initial="hidden" whileInView="show" viewport={{ once: true }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {tools.map((tool) => (
+              <motion.div key={tool.name} variants={item} className="group relative rounded-xl border border-border bg-card p-6 card-hover cursor-pointer">
+                <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl ${tool.color}`}>
+                  <tool.icon className="h-6 w-6" />
+                </div>
+                <h3 className="font-display font-semibold mb-2 group-hover:text-primary transition-colors">{tool.name}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{tool.desc}</p>
+                {tool.free && (
+                  <span className="mt-3 inline-block rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">FREE</span>
+                )}
+              </motion.div>
+            ))}
+          </motion.div>
         </div>
       </section>
 
