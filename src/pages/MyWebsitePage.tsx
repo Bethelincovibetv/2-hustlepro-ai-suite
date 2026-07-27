@@ -300,6 +300,20 @@ export default function MyWebsitePage() {
                 <Input placeholder="Address" value={site.contact?.address || ""} onChange={(e) => setSite({ ...site, contact: { ...site.contact, address: e.target.value } })} />
               </div>
               <Button onClick={saveSite} className="w-full"><Save className="h-4 w-4 mr-2" />Save</Button>
+
+              {site.is_published && site.slug && (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
+                  <Label className="text-xs">Your site's sitemap (for Google Search Console)</Label>
+                  <div className="flex gap-2">
+                    <Input readOnly className="text-xs" value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-sitemap?slug=${site.slug}&origin=${encodeURIComponent(window.location.origin)}`} />
+                    <Button size="sm" variant="outline" onClick={() => {
+                      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-sitemap?slug=${site.slug}&origin=${encodeURIComponent(window.location.origin)}`;
+                      navigator.clipboard.writeText(url);
+                      toast.success("Copied");
+                    }}><Copy className="h-3 w-3" /></Button>
+                  </div>
+                </div>
+              )}
             </Card>
           </TabsContent>
 
