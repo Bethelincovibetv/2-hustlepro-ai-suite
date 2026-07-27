@@ -68,6 +68,8 @@ export default function AdminPage() {
   const [uploadingPushImage, setUploadingPushImage] = useState(false);
   const [notifImageUrl, setNotifImageUrl] = useState<string>("");
   const [uploadingNotifImage, setUploadingNotifImage] = useState(false);
+  const [notifLinkUrl, setNotifLinkUrl] = useState<string>("");
+  const [newTool, setNewTool] = useState({ tool_key: "", label: "", cost: "1" });
 
   const [listings, setListings] = useState<BusinessListing[]>([]);
 
@@ -309,18 +311,26 @@ export default function AdminPage() {
 
   const sendNotification = async () => {
     if (!newNotif.title || !newNotif.message) return toast.error("Title and message required");
-    const payload = { ...newNotif, image_url: notifImageUrl || null } as any;
+    const payload = { ...newNotif, image_url: notifImageUrl || null, link_url: notifLinkUrl.trim() || null } as any;
     const { error } = await supabase.from("notifications").insert(payload);
     if (!error) {
       toast.success("Notification sent");
       // Also fire OneSignal push so users get it on their device
       try {
         await supabase.functions.invoke("send-push", {
-          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin, imageUrl: notifImageUrl || undefined },
+          body: {
+            title: newNotif.title,
+            message: newNotif.message,
+            url: notifLinkUrl.trim()
+              ? (/^https?:\/\//i.test(notifLinkUrl.trim()) ? notifLinkUrl.trim() : `${window.location.origin}${notifLinkUrl.trim()}`)
+              : window.location.origin,
+            imageUrl: notifImageUrl || undefined,
+          },
         });
       } catch (e) { console.warn("push send failed", e); }
       setNewNotif({ title: "", message: "", type: "info" });
       setNotifImageUrl("");
+      setNotifLinkUrl("");
       const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
       if (data) setNotifications(data);
     }
@@ -406,9 +416,32 @@ export default function AdminPage() {
   };
 
   const updateToolCost = async (id: string, cost: number) => {
+    if (isNaN(cost) || cost < 0) return toast.error("Cost must be zero or a positive number");
     const { error } = await supabase.from("tool_credit_costs").update({ cost } as any).eq("id", id);
     if (error) return toast.error(error.message);
     setToolCosts(prev => prev.map(t => t.id === id ? { ...t, cost } : t));
+    toast.success("Cost updated — takes effect on next tool run");
+  };
+
+  const addToolCost = async () => {
+    const key = newTool.tool_key.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    const cost = parseInt(newTool.cost);
+    if (!key || !newTool.label.trim()) return toast.error("Tool key and label are required");
+    if (isNaN(cost) || cost < 0) return toast.error("Cost must be zero or a positive number");
+    if (toolCosts.some(t => t.tool_key === key)) return toast.error("A tool with that key already exists");
+    const { data, error } = await supabase.from("tool_credit_costs")
+      .insert({ tool_key: key, label: newTool.label.trim(), cost } as any)
+      .select().single();
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => [...prev, data as ToolCost]);
+    setNewTool({ tool_key: "", label: "", cost: "1" });
+    toast.success("Tool cost added");
+  };
+
+  const deleteToolCost = async (id: string) => {
+    const { error } = await supabase.from("tool_credit_costs").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => prev.filter(t => t.id !== id));
   };
 
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
