@@ -71,6 +71,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>/w/at-goodgift-digital</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>/l/bethelgoodgift3</loc>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
