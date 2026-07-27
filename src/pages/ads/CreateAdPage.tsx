@@ -93,7 +93,8 @@ export default function CreateAdPage() {
 
       await supabase.from("credit_wallets").update({ balance: credits - selectedPrice.credit_cost }).eq("user_id", user.id);
 
-      // Publish to GGD AD NETWORK via API
+      // Publish to GGD Ad Network via our own edge-function proxy so we can
+      // add the auth headers the GGD gateway needs and surface real errors.
       const { data: networkSettings } = await supabase
         .from("ad_network_settings")
         .select("api_key, is_active")
@@ -103,22 +104,25 @@ export default function CreateAdPage() {
       if (networkSettings?.is_active !== false) {
         const apiKey = networkSettings?.api_key || "ggd_e410d4513721427085a676531ee13505";
         try {
-          await fetch("https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/serve-ads", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
+          const { data: pub, error: pubErr } = await supabase.functions.invoke("publish-to-ggd", {
+            body: {
               api_key: apiKey,
               title: title.trim(),
               description: title.trim(),
               target_url: targetLink.trim(),
               image_url: urlData.publicUrl,
               duration_days: selectedPrice.duration_days,
-            }),
+            },
           });
-        } catch {
-          // Non-blocking — campaign is saved locally regardless
+          if (pubErr || !(pub as any)?.ok) {
+            console.warn("GGD publish failed", pubErr, pub);
+            toast.warning("Ad saved locally, but publishing to the GGD network failed. An admin can retry from Ad Campaigns.");
+          } else {
+            toast.success("Published to the GGD Ad Network");
+          }
+        } catch (err) {
+          console.warn("GGD publish threw", err);
+          toast.warning("Ad saved locally, but publishing to the GGD network failed.");
         }
       }
 
