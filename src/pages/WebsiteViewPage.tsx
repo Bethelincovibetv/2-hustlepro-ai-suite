@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Phone, Mail, MapPin, MessageCircle, Clock, ShoppingBag, Calendar, Menu, X } from "lucide-react";
 import WebsiteTemplateRenderer, { SiteTemplate } from "@/components/website/WebsiteTemplates";
+import AiTemplateRenderer from "@/components/website/AiTemplateRenderer";
+import AdSenseSlot from "@/components/website/AdSenseSlot";
 
 export default function WebsiteViewPage() {
   const { slug } = useParams();
@@ -15,6 +17,9 @@ export default function WebsiteViewPage() {
   const [loading, setLoading] = useState(true);
   const [menuEnabled, setMenuEnabled] = useState(true);
   const [templatesEnabled, setTemplatesEnabled] = useState(false);
+  const [aiTemplatesEnabled, setAiTemplatesEnabled] = useState(false);
+  const [adsenseEnabled, setAdsenseEnabled] = useState(false);
+  const [adsense, setAdsense] = useState<{ publisher_id?: string; slot_id?: string } | null>(null);
   const [openMenu, setOpenMenu] = useState(false);
 
   useEffect(() => { (async () => {
@@ -30,13 +35,17 @@ export default function WebsiteViewPage() {
   })(); }, [slug]);
 
   useEffect(() => {
-    supabase.from("feature_toggles").select("feature_key, is_enabled").in("feature_key", ["website_menu", "website_templates"])
+    supabase.from("feature_toggles").select("feature_key, is_enabled").in("feature_key", ["website_menu", "website_templates", "ai_website_templates", "adsense_on_sites"])
       .then(({ data }) => {
         const map: Record<string, boolean> = {};
         (data || []).forEach((r: any) => { map[r.feature_key] = !!r.is_enabled; });
         setMenuEnabled(map.website_menu !== false);
         setTemplatesEnabled(!!map.website_templates);
+        setAiTemplatesEnabled(map.ai_website_templates !== false);
+        setAdsenseEnabled(!!map.adsense_on_sites);
       });
+    supabase.from("platform_settings").select("value").eq("key", "adsense").maybeSingle()
+      .then(({ data }) => { if (data?.value) setAdsense(data.value as any); });
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -70,6 +79,9 @@ export default function WebsiteViewPage() {
   };
 
   const activeTemplate: SiteTemplate = templatesEnabled ? ((site.template as SiteTemplate) || "default") : "default";
+  const useAiTemplate = aiTemplatesEnabled && site.ai_template_config && (!templatesEnabled || activeTemplate === "default");
+
+  const sitemapHref = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-sitemap?slug=${encodeURIComponent(slug!)}&origin=${encodeURIComponent(typeof window !== "undefined" ? window.location.origin : "")}`;
 
   const head = (
     <Helmet>
@@ -79,15 +91,33 @@ export default function WebsiteViewPage() {
       <meta property="og:description" content={site.seo_description || site.tagline || ""} />
       {site.hero_image_url && <meta property="og:image" content={site.hero_image_url} />}
       <link rel="canonical" href={typeof window !== "undefined" ? window.location.href : ""} />
+      <link rel="sitemap" type="application/xml" href={sitemapHref} />
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      {adsenseEnabled && adsense?.publisher_id && (
+        <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsense.publisher_id}`} crossOrigin="anonymous"></script>
+      )}
     </Helmet>
   );
+
+  const adSlot = adsenseEnabled && adsense?.publisher_id && adsense?.slot_id
+    ? <AdSenseSlot publisherId={adsense.publisher_id} slotId={adsense.slot_id} />
+    : null;
+
+  if (useAiTemplate) {
+    return (
+      <>
+        {head}
+        <AiTemplateRenderer site={site} products={products} services={services} slug={slug!} config={site.ai_template_config} adSlot={adSlot} />
+      </>
+    );
+  }
 
   if (activeTemplate !== "default") {
     return (
       <>
         {head}
         <WebsiteTemplateRenderer template={activeTemplate} site={site} products={products} services={services} slug={slug!} />
+        {adSlot && <div className="max-w-3xl mx-auto px-4 py-4">{adSlot}</div>}
       </>
     );
   }
@@ -211,6 +241,8 @@ export default function WebsiteViewPage() {
 
         <p className="text-center text-xs text-muted-foreground py-6">Powered by Goodgift Digital</p>
       </main>
+
+      {adSlot && <div className="max-w-3xl mx-auto px-4 pb-24">{adSlot}</div>}
 
       {/* Sticky CTA */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur border-t p-3 flex gap-2 z-40">
