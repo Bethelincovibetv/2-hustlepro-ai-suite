@@ -21,6 +21,7 @@ interface LinktreePage {
   links: { title: string; url: string }[];
   social_links: Record<string, string>;
   theme_color: string;
+  user_id?: string;
 }
 
 const templateStyles: Record<string, { bg: string; card: string; text: string; link: string; social: string }> = {
@@ -60,7 +61,20 @@ export default function LinktreeViewPage() {
         .eq("slug", slug)
         .eq("is_published", true)
         .maybeSingle();
-      if (data) setPage(data as any);
+      if (data) {
+        // Always use the owner's profile photo as the linktree avatar.
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("avatar_url, display_name")
+          .eq("user_id", (data as any).user_id)
+          .maybeSingle();
+        const merged = {
+          ...(data as any),
+          avatar_url: prof?.avatar_url || (data as any).avatar_url || "",
+          display_name: (data as any).display_name || prof?.display_name || "",
+        };
+        setPage(merged);
+      }
       setLoading(false);
     };
     load();

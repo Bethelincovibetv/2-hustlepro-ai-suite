@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Bell } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -16,10 +17,12 @@ interface Notification {
   type: string;
   created_at: string;
   image_url?: string | null;
+  link_url?: string | null;
 }
 
 export default function NotificationBell() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
@@ -39,10 +42,19 @@ export default function NotificationBell() {
 
   const unreadCount = notifications.filter(n => !readIds.has(n.id)).length;
 
-  const markAsRead = async (id: string) => {
-    if (!user || readIds.has(id)) return;
-    await supabase.from("user_notification_reads").insert({ user_id: user.id, notification_id: id } as any);
-    setReadIds(prev => new Set([...prev, id]));
+  const openNotification = async (n: Notification) => {
+    if (user && !readIds.has(n.id)) {
+      await supabase.from("user_notification_reads").insert({ user_id: user.id, notification_id: n.id } as any);
+      setReadIds(prev => new Set([...prev, n.id]));
+    }
+    setOpen(false);
+    const target = n.link_url || defaultLinkForType(n.type);
+    if (!target) return;
+    if (/^https?:\/\//i.test(target)) {
+      window.open(target, "_blank", "noopener");
+    } else {
+      navigate(target);
+    }
   };
 
   const markAllRead = async () => {
@@ -87,7 +99,7 @@ export default function NotificationBell() {
                 <button
                   key={n.id}
                   className={`w-full text-left px-4 py-3 border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!isRead ? "bg-primary/5" : ""}`}
-                  onClick={() => markAsRead(n.id)}
+                  onClick={() => openNotification(n)}
                 >
                   <div className="flex items-start gap-2">
                     {!isRead && <span className="mt-1.5 h-2 w-2 rounded-full bg-primary shrink-0" />}
@@ -97,9 +109,14 @@ export default function NotificationBell() {
                       {n.image_url && (
                         <img src={n.image_url} alt="" className="mt-2 rounded-lg w-full max-h-40 object-cover" />
                       )}
-                      <p className="text-[10px] text-muted-foreground mt-1">
-                        {new Date(n.created_at).toLocaleDateString()}
-                      </p>
+                      <div className="flex items-center justify-between mt-1">
+                        <p className="text-[10px] text-muted-foreground">
+                          {new Date(n.created_at).toLocaleDateString()}
+                        </p>
+                        {(n.link_url || defaultLinkForType(n.type)) && (
+                          <span className="text-[10px] text-primary font-medium">View →</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </button>
@@ -110,4 +127,19 @@ export default function NotificationBell() {
       </PopoverContent>
     </Popover>
   );
+}
+
+// Default routes when an admin didn't set a link_url on the notification.
+function defaultLinkForType(type: string): string | null {
+  switch (type) {
+    case "success": return "/dashboard";
+    case "warning": return "/vendors";
+    case "chat": return "/chat";
+    case "ad": return "/ads";
+    case "order": return "/my-website/orders";
+    case "booking": return "/my-website/bookings";
+    case "collab": return "/collabs";
+    case "community": return "/community";
+    default: return null;
+  }
 }
