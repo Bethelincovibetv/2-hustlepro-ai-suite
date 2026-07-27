@@ -862,6 +862,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          link_url: string | null
           message: string
           title: string
           type: string
@@ -870,6 +871,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          link_url?: string | null
           message: string
           title: string
           type?: string
@@ -878,6 +880,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          link_url?: string | null
           message?: string
           title?: string
           type?: string
@@ -1289,6 +1292,7 @@ export type Database = {
       user_websites: {
         Row: {
           about: string | null
+          ai_template_config: Json | null
           business_name: string
           contact: Json
           created_at: string
@@ -1307,6 +1311,7 @@ export type Database = {
         }
         Insert: {
           about?: string | null
+          ai_template_config?: Json | null
           business_name: string
           contact?: Json
           created_at?: string
@@ -1325,6 +1330,7 @@ export type Database = {
         }
         Update: {
           about?: string | null
+          ai_template_config?: Json | null
           business_name?: string
           contact?: Json
           created_at?: string
