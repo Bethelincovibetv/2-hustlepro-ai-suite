@@ -100,11 +100,6 @@ export default function DashboardPage() {
                   Start My First Goal <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </a>
-              <Link to="/tools">
-                <Button variant="outline" size="lg" className="border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/10">
-                  Explore Tools
-                </Button>
-              </Link>
             </div>
           </div>
           <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />

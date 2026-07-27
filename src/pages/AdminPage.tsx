@@ -68,6 +68,8 @@ export default function AdminPage() {
   const [uploadingPushImage, setUploadingPushImage] = useState(false);
   const [notifImageUrl, setNotifImageUrl] = useState<string>("");
   const [uploadingNotifImage, setUploadingNotifImage] = useState(false);
+  const [notifLinkUrl, setNotifLinkUrl] = useState<string>("");
+  const [newTool, setNewTool] = useState({ tool_key: "", label: "", cost: "1" });
 
   const [listings, setListings] = useState<BusinessListing[]>([]);
 
@@ -309,18 +311,26 @@ export default function AdminPage() {
 
   const sendNotification = async () => {
     if (!newNotif.title || !newNotif.message) return toast.error("Title and message required");
-    const payload = { ...newNotif, image_url: notifImageUrl || null } as any;
+    const payload = { ...newNotif, image_url: notifImageUrl || null, link_url: notifLinkUrl.trim() || null } as any;
     const { error } = await supabase.from("notifications").insert(payload);
     if (!error) {
       toast.success("Notification sent");
       // Also fire OneSignal push so users get it on their device
       try {
         await supabase.functions.invoke("send-push", {
-          body: { title: newNotif.title, message: newNotif.message, url: window.location.origin, imageUrl: notifImageUrl || undefined },
+          body: {
+            title: newNotif.title,
+            message: newNotif.message,
+            url: notifLinkUrl.trim()
+              ? (/^https?:\/\//i.test(notifLinkUrl.trim()) ? notifLinkUrl.trim() : `${window.location.origin}${notifLinkUrl.trim()}`)
+              : window.location.origin,
+            imageUrl: notifImageUrl || undefined,
+          },
         });
       } catch (e) { console.warn("push send failed", e); }
       setNewNotif({ title: "", message: "", type: "info" });
       setNotifImageUrl("");
+      setNotifLinkUrl("");
       const { data } = await supabase.from("notifications").select("*").order("created_at", { ascending: false });
       if (data) setNotifications(data);
     }
@@ -406,9 +416,32 @@ export default function AdminPage() {
   };
 
   const updateToolCost = async (id: string, cost: number) => {
+    if (isNaN(cost) || cost < 0) return toast.error("Cost must be zero or a positive number");
     const { error } = await supabase.from("tool_credit_costs").update({ cost } as any).eq("id", id);
     if (error) return toast.error(error.message);
     setToolCosts(prev => prev.map(t => t.id === id ? { ...t, cost } : t));
+    toast.success("Cost updated — takes effect on next tool run");
+  };
+
+  const addToolCost = async () => {
+    const key = newTool.tool_key.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    const cost = parseInt(newTool.cost);
+    if (!key || !newTool.label.trim()) return toast.error("Tool key and label are required");
+    if (isNaN(cost) || cost < 0) return toast.error("Cost must be zero or a positive number");
+    if (toolCosts.some(t => t.tool_key === key)) return toast.error("A tool with that key already exists");
+    const { data, error } = await supabase.from("tool_credit_costs")
+      .insert({ tool_key: key, label: newTool.label.trim(), cost } as any)
+      .select().single();
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => [...prev, data as ToolCost]);
+    setNewTool({ tool_key: "", label: "", cost: "1" });
+    toast.success("Tool cost added");
+  };
+
+  const deleteToolCost = async (id: string) => {
+    const { error } = await supabase.from("tool_credit_costs").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    setToolCosts(prev => prev.filter(t => t.id !== id));
   };
 
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
@@ -530,12 +563,51 @@ export default function AdminPage() {
                         <p className="text-sm font-medium truncate">{t.label}</p>
                         <p className="text-[10px] text-muted-foreground truncate">{t.tool_key}</p>
                       </div>
-                      <Input type="number" className="w-20 h-8" value={t.cost}
-                        onChange={e => setToolCosts(prev => prev.map(x => x.id === t.id ? { ...x, cost: parseInt(e.target.value) || 0 } : x))} />
+                      <Input type="number" min="0" className="w-20 h-8" value={t.cost}
+                        onChange={e => setToolCosts(prev => prev.map(x => x.id === t.id ? { ...x, cost: Math.max(0, parseInt(e.target.value) || 0) } : x))} />
                       <Button size="sm" className="h-8" onClick={() => updateToolCost(t.id, t.cost)}>Save</Button>
+                      <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => deleteToolCost(t.id)}><Trash2 className="h-3 w-3" /></Button>
                     </div>
                   ))}
                 </div>
+                <div className="border border-dashed border-border rounded-lg p-3 space-y-2">
+                  <p className="text-xs font-medium">Add a tool</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input placeholder="Label (e.g. Ad Copy)" value={newTool.label}
+                      onChange={e => setNewTool(p => ({ ...p, label: e.target.value }))} />
+                    <Input placeholder="Key (e.g. ad-copy)" value={newTool.tool_key}
+                      onChange={e => setNewTool(p => ({ ...p, tool_key: e.target.value }))} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Input type="number" min="0" placeholder="Cost (0 = free)" className="w-32" value={newTool.cost}
+                      onChange={e => setNewTool(p => ({ ...p, cost: e.target.value }))} />
+                    <Button size="sm" onClick={addToolCost}><Plus className="h-3 w-3 mr-1" /> Add tool</Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">Set cost to 0 to make a tool free. Changes take effect on the next tool run.</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-base">AdSense on user websites</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-muted-foreground">Platform-wide Google AdSense. Ads render on published user sites when the AdSense feature toggle is on.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label className="text-xs">Publisher ID (ca-pub-…)</Label>
+                    <Input placeholder="ca-pub-XXXXXXXXXXXXXXXX" value={platSettings.adsense?.publisher_id ?? ""}
+                      onChange={e => setPlatSettings(p => ({ ...p, adsense: { ...(p.adsense || {}), publisher_id: e.target.value.trim() } }))} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Ad slot ID</Label>
+                    <Input placeholder="1234567890" value={platSettings.adsense?.slot_id ?? ""}
+                      onChange={e => setPlatSettings(p => ({ ...p, adsense: { ...(p.adsense || {}), slot_id: e.target.value.trim() } }))} />
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => savePlatformSetting("adsense", platSettings.adsense || {})}>
+                  <Save className="h-3 w-3 mr-1" /> Save AdSense
+                </Button>
+                <p className="text-[10px] text-muted-foreground">Then enable "AdSense on user websites" under Feature Flags.</p>
               </CardContent>
             </Card>
           </Section>
@@ -695,8 +767,18 @@ export default function AdminPage() {
               <CardContent className="space-y-3">
                 <Input placeholder="Title" value={newNotif.title} onChange={e => setNewNotif(p => ({ ...p, title: e.target.value }))} />
                 <Textarea placeholder="Message" value={newNotif.message} onChange={e => setNewNotif(p => ({ ...p, message: e.target.value }))} rows={2} />
+                <Input placeholder="Click-through link (e.g. /chat or https://…)" value={notifLinkUrl}
+                  onChange={e => setNotifLinkUrl(e.target.value)} />
                 <select className="rounded-md border border-input bg-background px-3 py-2 text-sm w-full" value={newNotif.type} onChange={e => setNewNotif(p => ({ ...p, type: e.target.value }))}>
-                  <option value="info">Info</option><option value="warning">Warning</option><option value="success">Success</option>
+                  <option value="info">Info</option>
+                  <option value="warning">Warning</option>
+                  <option value="success">Success</option>
+                  <option value="chat">Chat / Support</option>
+                  <option value="ad">Ads</option>
+                  <option value="order">Website order</option>
+                  <option value="booking">Website booking</option>
+                  <option value="collab">B2B collab</option>
+                  <option value="community">Community</option>
                 </select>
                 <div className="space-y-2">
                   <label className="text-xs font-medium text-muted-foreground">Image (optional)</label>

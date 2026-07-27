@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const FORMAT_RULES = "Plain text only. No markdown, no asterisks, no hashtags, no bullet symbols. Use short sentences.";
+const FORMAT_RULES = "Plain text only. No markdown, no asterisks, no hashtags, no bullet symbols. Use short direct sentences a beginner can act on immediately.";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -21,14 +21,21 @@ serve(async (req) => {
     let toolChoice: any = undefined;
 
     if (mode === "tasks") {
-      systemPrompt = `You are a no-nonsense business coach who only assigns income-producing actions. ${FORMAT_RULES}`;
-      userPrompt = `Generate exactly 5 specific, actionable tasks for TODAY for a hustler with this profile:
+      systemPrompt = `You are a no-nonsense revenue coach. Every task you assign must move a naira / dollar into the user's account within 24-72 hours. Never suggest research, learning, planning, or brand strategy. Each task must specify: WHO to talk to, WHAT exact message/asset to use, and WHERE to do it. ${FORMAT_RULES}`;
+      userPrompt = `Build TODAY's execution plan for this hustler:
 Goal: ${goal?.goal_type || "Make money"}
 Business / skill: ${goal?.business_type || "general"}
-Daily budget (credits/USD): ${goal?.budget ?? 0}
-Preferred platform: ${goal?.preferred_platform || "WhatsApp"}
+Daily budget: ${goal?.budget ?? 0}
+Main platform: ${goal?.preferred_platform || "WhatsApp"}
 
-Each task must be doable in under 60 minutes. Vary types: outreach, content, ads, listing, follow-up.`;
+Return exactly 5 tasks. Sequence them so completing task N makes task N+1 easier:
+1. A warm outreach task naming a target audience (e.g. "Message 10 salon owners in your city with this pitch...").
+2. A content task that creates one asset the outreach needs.
+3. A distribution task (post/list/share) that surfaces the offer publicly.
+4. A paid amplification OR follow-up task tied to the day's budget.
+5. A close/collect task (send invoice, request testimonial, ask for referral).
+
+Each task's description must contain a concrete script, list of targets, or exact copy the user can paste. Under 60 minutes each. cta_link must be one of: /tools/email, /tools/proposal, /tools/ad-copy, /tools/captions, /tools/sales-page, /ads/create, /businesses, /community, /store, /my-website.`;
       tools = [{
         type: "function",
         function: {
@@ -46,7 +53,7 @@ Each task must be doable in under 60 minutes. Vary types: outreach, content, ads
                     title: { type: "string" },
                     description: { type: "string" },
                     cta_label: { type: "string" },
-                    cta_link: { type: "string", description: "Internal app path. One of: /tools/email, /tools/proposal, /tools/ad-copy, /tools/captions, /tools/sales-page, /ads/create, /businesses, /community, /store" },
+                    cta_link: { type: "string", description: "Internal app path. One of: /tools/email, /tools/proposal, /tools/ad-copy, /tools/captions, /tools/sales-page, /ads/create, /businesses, /community, /store, /my-website" },
                   },
                   required: ["title", "description", "cta_label", "cta_link"],
                   additionalProperties: false,

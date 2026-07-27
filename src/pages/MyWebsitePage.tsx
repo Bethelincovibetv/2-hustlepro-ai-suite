@@ -28,10 +28,17 @@ export default function MyWebsitePage() {
   const [orderCount, setOrderCount] = useState(0);
   const [bookingCount, setBookingCount] = useState(0);
   const [templatesEnabled, setTemplatesEnabled] = useState(false);
+  const [aiTemplatesEnabled, setAiTemplatesEnabled] = useState(false);
+  const [buildingAi, setBuildingAi] = useState(false);
 
   useEffect(() => {
-    supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "website_templates").maybeSingle()
-      .then(({ data }) => setTemplatesEnabled(!!data?.is_enabled));
+    supabase.from("feature_toggles").select("feature_key, is_enabled").in("feature_key", ["website_templates", "ai_website_templates"])
+      .then(({ data }) => {
+        const map: Record<string, boolean> = {};
+        (data || []).forEach((r: any) => { map[r.feature_key] = !!r.is_enabled; });
+        setTemplatesEnabled(!!map.website_templates);
+        setAiTemplatesEnabled(map.ai_website_templates !== false);
+      });
   }, []);
 
   async function load() {
@@ -63,6 +70,29 @@ export default function MyWebsitePage() {
     }
     toast.success("Website designed! Refreshing...");
     load();
+  }
+
+  async function aiBuildTemplate() {
+    if (!site) return;
+    setBuildingAi(true);
+    const { data, error } = await supabase.functions.invoke("ai-website-template", {
+      body: {
+        business_name: site.business_name,
+        category: site.category,
+        tagline: site.tagline,
+        about: site.about,
+      },
+    });
+    if (error || (data as any)?.error) {
+      setBuildingAi(false);
+      return toast.error((data as any)?.error || error?.message || "AI template build failed");
+    }
+    const config = (data as any).template;
+    const { error: upErr } = await supabase.from("user_websites").update({ ai_template_config: config, template: "default" }).eq("id", site.id);
+    setBuildingAi(false);
+    if (upErr) return toast.error(upErr.message);
+    setSite({ ...site, ai_template_config: config, template: "default" });
+    toast.success(`Custom "${config.style_name}" template built and live`);
   }
 
   async function saveSite() {
@@ -236,6 +266,32 @@ export default function MyWebsitePage() {
                   </div>
                 </div>
               )}
+
+              {aiTemplatesEnabled && (
+                <div className="space-y-2 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                      <Label className="text-sm">Or: let AI build a bespoke template</Label>
+                      <p className="text-xs text-muted-foreground">Generates colors, fonts, and layout tuned to your business. Overrides the picker above.</p>
+                      {site.ai_template_config && (
+                        <p className="text-[11px] mt-1 text-primary">Active: {site.ai_template_config.style_name}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={aiBuildTemplate} disabled={buildingAi}>
+                        <Sparkles className="h-3 w-3 mr-1" /> {buildingAi ? "Building..." : site.ai_template_config ? "Rebuild" : "Build with AI"}
+                      </Button>
+                      {site.ai_template_config && (
+                        <Button size="sm" variant="ghost" onClick={async () => {
+                          await supabase.from("user_websites").update({ ai_template_config: null }).eq("id", site.id);
+                          setSite({ ...site, ai_template_config: null });
+                          toast.success("AI template cleared");
+                        }}>Clear</Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-2">
                 <Label>Contact</Label>
                 <Input placeholder="WhatsApp (e.g. 2348012345678)" value={site.contact?.whatsapp || ""} onChange={(e) => setSite({ ...site, contact: { ...site.contact, whatsapp: e.target.value } })} />
@@ -244,6 +300,20 @@ export default function MyWebsitePage() {
                 <Input placeholder="Address" value={site.contact?.address || ""} onChange={(e) => setSite({ ...site, contact: { ...site.contact, address: e.target.value } })} />
               </div>
               <Button onClick={saveSite} className="w-full"><Save className="h-4 w-4 mr-2" />Save</Button>
+
+              {site.is_published && site.slug && (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1">
+                  <Label className="text-xs">Your site's sitemap (for Google Search Console)</Label>
+                  <div className="flex gap-2">
+                    <Input readOnly className="text-xs" value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-sitemap?slug=${site.slug}&origin=${encodeURIComponent(window.location.origin)}`} />
+                    <Button size="sm" variant="outline" onClick={() => {
+                      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/website-sitemap?slug=${site.slug}&origin=${encodeURIComponent(window.location.origin)}`;
+                      navigator.clipboard.writeText(url);
+                      toast.success("Copied");
+                    }}><Copy className="h-3 w-3" /></Button>
+                  </div>
+                </div>
+              )}
             </Card>
           </TabsContent>
 
