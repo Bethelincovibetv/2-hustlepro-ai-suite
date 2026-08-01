@@ -3,7 +3,7 @@ import GGDAdBanner from "@/components/ads/GGDAdBanner";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
-  Calculator, Lightbulb, ShoppingBag, ArrowRight, Link as LinkIcon, Video, DollarSign, Palette
+  Calculator, Lightbulb, ShoppingBag, ArrowRight, Link as LinkIcon, Video, DollarSign, Palette, Receipt
 } from "lucide-react";
 
 const tools = [
@@ -18,6 +18,7 @@ const tools = [
   { icon: ShoppingBag, name: "Sales Page Builder", desc: "High-converting sales pages", to: "/tools/sales-page", color: "text-pink-500", credits: 1 },
   { icon: Video, name: "Video Script Generator", desc: "Scene-by-scene scripts for AI video tools", to: "/tools/video-script", color: "text-red-500", credits: 1 },
   { icon: DollarSign, name: "Online Money Guide", desc: "Discover how to monetize any skill or idea", to: "/tools/money-guide", color: "text-green-600", credits: 1 },
+  { icon: Receipt, name: "Invoice Generator", desc: "Bill clients, track payments, chase overdue invoices", to: "/tools/invoice", color: "text-emerald-500", credits: 1 },
   { icon: LinkIcon, name: "Link Tree Creator", desc: "Build your link-in-bio page with templates", to: "/tools/linktree", color: "text-primary", credits: 0 },
 ];
 

@@ -35,7 +35,7 @@ Return exactly 5 tasks. Sequence them so completing task N makes task N+1 easier
 4. A paid amplification OR follow-up task tied to the day's budget.
 5. A close/collect task (send invoice, request testimonial, ask for referral).
 
-Each task's description must contain a concrete script, list of targets, or exact copy the user can paste. Under 60 minutes each. cta_link must be one of: /tools/email, /tools/proposal, /tools/ad-copy, /tools/captions, /tools/sales-page, /ads/create, /businesses, /community, /store, /my-website.`;
+Each task's description must contain a concrete script, list of targets, or exact copy the user can paste. Under 60 minutes each. If the task is about getting paid, sending a bill, requesting payment, collecting a deposit or chasing a debt, cta_link MUST be /tools/invoice with cta_label "Create Invoice". cta_link must be one of: /tools/invoice, /tools/email, /tools/proposal, /tools/ad-copy, /tools/captions, /tools/sales-page, /ads/create, /businesses, /community, /store, /my-website.`;
       tools = [{
         type: "function",
         function: {

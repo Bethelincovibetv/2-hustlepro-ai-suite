@@ -20,6 +20,7 @@ import PricingCalculatorPage from "./pages/tools/PricingCalculatorPage";
 import SalesPageBuilderPage from "./pages/tools/SalesPageBuilderPage";
 import VideoScriptPage from "./pages/tools/VideoScriptPage";
 import MoneyGuidePage from "./pages/tools/MoneyGuidePage";
+import InvoicePage from "./pages/tools/InvoicePage";
 import GraphicDesignPage from "./pages/tools/GraphicDesignPage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
@@ -71,6 +72,7 @@ const App = () => (
             <Route path="/tools/sales-page" element={<SalesPageBuilderPage />} />
             <Route path="/tools/video-script" element={<VideoScriptPage />} />
             <Route path="/tools/money-guide" element={<MoneyGuidePage />} />
+            <Route path="/tools/invoice" element={<InvoicePage />} />
             <Route path="/tools/graphic-design" element={<GraphicDesignPage />} />
             <Route path="/tools/linktree" element={<LinktreeBuilderPage />} />
             <Route path="/vendors" element={<VendorsPage />} />
