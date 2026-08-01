@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   Megaphone, FileText, Mail, MessageSquare, Target,
-  Calculator, Lightbulb, ShoppingBag, Video, DollarSign
+  Calculator, Lightbulb, ShoppingBag, Video, DollarSign, Receipt
 } from "lucide-react";
 
 const tools = [
@@ -15,6 +15,7 @@ const tools = [
   { icon: Lightbulb, name: "Business Ideas", desc: "AI-powered business idea generator", to: "/tools/business-ideas", color: "text-yellow-500" },
   { icon: ShoppingBag, name: "Sales Page Builder", desc: "High-converting sales pages with shareable links", to: "/tools/sales-page", color: "text-pink-500" },
   { icon: Video, name: "Video Script Generator", desc: "Scene-by-scene scripts for AI video tools", to: "/tools/video-script", color: "text-red-500" },
+  { icon: Receipt, name: "Invoice Generator", desc: "Send invoices and track who owes you money", to: "/tools/invoice", color: "text-emerald-500" },
   { icon: DollarSign, name: "Online Money Guide", desc: "Monetize any skill with a detailed plan", to: "/tools/money-guide", color: "text-green-600" },
 ];
 

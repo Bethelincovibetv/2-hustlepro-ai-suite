@@ -383,6 +383,39 @@ export type Database = {
         }
         Relationships: []
       }
+      clients: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       community_comments: {
         Row: {
           content: string
@@ -808,6 +841,92 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      invoices: {
+        Row: {
+          bank_details: string | null
+          business_logo_url: string | null
+          business_name: string | null
+          client_email: string | null
+          client_id: string | null
+          client_name: string
+          client_phone: string | null
+          created_at: string
+          currency: string
+          deposit_percent: number
+          due_date: string | null
+          id: string
+          invoice_number: string
+          items: Json
+          last_reminder_at: string | null
+          notes: string | null
+          paid_at: string | null
+          payment_link: string | null
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bank_details?: string | null
+          business_logo_url?: string | null
+          business_name?: string | null
+          client_email?: string | null
+          client_id?: string | null
+          client_name: string
+          client_phone?: string | null
+          created_at?: string
+          currency?: string
+          deposit_percent?: number
+          due_date?: string | null
+          id?: string
+          invoice_number: string
+          items?: Json
+          last_reminder_at?: string | null
+          notes?: string | null
+          paid_at?: string | null
+          payment_link?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bank_details?: string | null
+          business_logo_url?: string | null
+          business_name?: string | null
+          client_email?: string | null
+          client_id?: string | null
+          client_name?: string
+          client_phone?: string | null
+          created_at?: string
+          currency?: string
+          deposit_percent?: number
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          items?: Json
+          last_reminder_at?: string | null
+          notes?: string | null
+          paid_at?: string | null
+          payment_link?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       linktree_pages: {
         Row: {

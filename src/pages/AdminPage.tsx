@@ -34,6 +34,11 @@ interface PushDelivery { id: string; user_id: string; status: string; error: str
 interface ToolCost { id: string; tool_key: string; label: string; cost: number; }
 interface PlatformSetting { id: string; key: string; value: any; }
 
+function Section({ when, active, children }: { when: string; active: string; children: any }) {
+  if (active !== when) return null;
+  return <div className="space-y-4 animate-in fade-in-50">{children}</div>;
+}
+
 export default function AdminPage() {
   const { user, isAdmin } = useAuth();
 
@@ -446,12 +451,9 @@ export default function AdminPage() {
 
   const filteredUsers = users.filter(u => (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()));
 
-  const Section = ({ when, children }: { when: string; children: any }) =>
-    activeTab === when ? <div className="space-y-4 animate-in fade-in-50">{children}</div> : null;
-
   return (
     <AdminLayout active={activeTab} onSelect={setActiveTab}>
-      <Section when="users">
+      <Section active={activeTab} when="users">
             <div className="flex gap-2 items-center">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -510,7 +512,7 @@ export default function AdminPage() {
 
           {/* ── STORE ── */}
           </Section>
-          <Section when="settings">
+          <Section active={activeTab} when="settings">
             <Card>
               <CardHeader><CardTitle className="text-base">Daily free credits</CardTitle></CardHeader>
               <CardContent className="space-y-2">
@@ -611,7 +613,7 @@ export default function AdminPage() {
               </CardContent>
             </Card>
           </Section>
-          <Section when="store">
+          <Section active={activeTab} when="store">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -670,7 +672,7 @@ export default function AdminPage() {
 
           {/* ── SLIDERS ── */}
           </Section>
-          <Section when="sliders">
+          <Section active={activeTab} when="sliders">
             <Card>
               <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -704,7 +706,7 @@ export default function AdminPage() {
 
           {/* ── ADS ── */}
           </Section>
-          <Section when="ads">
+          <Section active={activeTab} when="ads">
             <Card>
               <CardHeader><CardTitle className="text-base">Ad Pricing Tiers</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -743,7 +745,7 @@ export default function AdminPage() {
 
           {/* ── GGD NETWORK ── */}
           </Section>
-          <Section when="network">
+          <Section active={activeTab} when="network">
             {networkSettings && (
               <Card>
                 <CardHeader><CardTitle className="text-base">GGD Ad Network Settings</CardTitle></CardHeader>
@@ -761,7 +763,7 @@ export default function AdminPage() {
 
           {/* ── NOTIFICATIONS ── */}
           </Section>
-          <Section when="notifs">
+          <Section active={activeTab} when="notifs">
             <Card>
               <CardHeader><CardTitle className="text-base">Send Notification</CardTitle></CardHeader>
               <CardContent className="space-y-3">
@@ -800,7 +802,7 @@ export default function AdminPage() {
 
           {/* ── BUSINESS LISTINGS ── */}
           </Section>
-          <Section when="business">
+          <Section active={activeTab} when="business">
             {listings.map(l => (
               <Card key={l.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -819,7 +821,7 @@ export default function AdminPage() {
 
           {/* ── FEATURE TOGGLES ── */}
           </Section>
-          <Section when="toggles">
+          <Section active={activeTab} when="toggles">
             {toggles.map(t => (
               <Card key={t.id}>
                 <CardContent className="py-3 flex items-center justify-between">
@@ -834,10 +836,10 @@ export default function AdminPage() {
             {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
           
       </Section>
-      <Section when="chat">
+      <Section active={activeTab} when="chat">
         <AdminChatPage />
       </Section>
-      <Section when="push">
+      <Section active={activeTab} when="push">
         <Card>
           <CardHeader><CardTitle className="text-base flex items-center gap-2"><Send className="h-4 w-4 text-primary" /> Send Push Notification</CardTitle></CardHeader>
           <CardContent className="space-y-3">
