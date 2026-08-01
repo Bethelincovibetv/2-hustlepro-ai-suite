@@ -10,11 +10,13 @@ import { Loader2, FileText, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { Link } from "react-router-dom";
 
 export default function ProposalPage() {
   const [clientName, setClientName] = useState("");
   const [projectDesc, setProjectDesc] = useState("");
   const [budget, setBudget] = useState("");
+  const [depositPercent, setDepositPercent] = useState("50");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const { deductCredit } = useAuth();
@@ -29,6 +31,7 @@ export default function ProposalPage() {
 Client: ${clientName}
 Project: ${projectDesc}
 ${budget ? `Budget: ${budget}` : "Budget: Not specified"}
+Payment protection: include a clear payment terms line requiring a ${depositPercent || 50}% deposit upfront before work begins, with the balance due on delivery. State it plainly inside the pricing and terms sections.
 
 Include: executive summary, scope of work, deliverables, timeline, pricing, terms & conditions, and a professional closing.`;
       const content = await generateWithAI("proposal", prompt);
@@ -54,6 +57,13 @@ Include: executive summary, scope of work, deliverables, timeline, pricing, term
             <div><Label>Client Name *</Label><Input value={clientName} onChange={e => setClientName(e.target.value)} placeholder="Client or company name" /></div>
             <div><Label>Project Description *</Label><Textarea value={projectDesc} onChange={e => setProjectDesc(e.target.value)} placeholder="Describe the project..." rows={4} /></div>
             <div><Label>Budget (optional)</Label><Input value={budget} onChange={e => setBudget(e.target.value)} placeholder="e.g. $5,000" /></div>
+            <div>
+              <Label>Upfront deposit (%)</Label>
+              <Input value={depositPercent} inputMode="numeric" onChange={e => setDepositPercent(e.target.value)} placeholder="50" />
+              <p className="text-xs text-muted-foreground mt-1">
+                Recommended: {depositPercent || 50}% deposit before work begins, balance on delivery — protects you from non-payment.
+              </p>
+            </div>
             <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full">
               {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating with AI...</> : "Generate Proposal (1 Credit)"}
             </Button>
@@ -67,6 +77,10 @@ Include: executive summary, scope of work, deliverables, timeline, pricing, term
                 <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
               </div>
               <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg">{output}</pre>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+                <p className="text-sm text-muted-foreground">Client agreed? Bill the {depositPercent || 50}% deposit now.</p>
+                <Link to="/tools/invoice"><Button size="sm" variant="secondary">Create Invoice</Button></Link>
+              </div>
             </CardContent>
           </Card>
         )}
