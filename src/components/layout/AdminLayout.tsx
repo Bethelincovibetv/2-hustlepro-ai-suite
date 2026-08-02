@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Shield, Users, Store, Image as ImageIcon, Megaphone, Globe, Bell,
-  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight, MessageCircle, Send,
+  Building2, Settings, ArrowLeft, Menu, LogOut, ChevronRight, MessageCircle,
+  LayoutDashboard, Zap, Target,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -12,14 +13,16 @@ import { playNotifySound } from "@/lib/sounds";
 import { toast } from "sonner";
 
 export const ADMIN_TABS = [
+  { key: "overview", label: "Overview", icon: LayoutDashboard, desc: "Analytics & quick actions" },
   { key: "users", label: "Users & Wallets", icon: Users, desc: "Credits, vendor upgrades" },
-  { key: "settings", label: "Platform Settings", icon: Settings, desc: "Daily credits, tool costs, featured prices" },
+  { key: "credits", label: "Credit Management", icon: Zap, desc: "Tool pricing & transaction log" },
+  { key: "goals", label: "Goals", icon: Target, desc: "User goals & progress" },
+  { key: "settings", label: "Platform Settings", icon: Settings, desc: "AdSense & platform config" },
   { key: "store", label: "App Store", icon: Store, desc: "Products & access links" },
   { key: "sliders", label: "Sliders", icon: ImageIcon, desc: "Dashboard hero slides" },
   { key: "ads", label: "Ad Campaigns", icon: Megaphone, desc: "Approve & price ads" },
   { key: "network", label: "GGD Network", icon: Globe, desc: "Ad network settings" },
-  { key: "notifs", label: "Notifications", icon: Bell, desc: "Broadcast messages" },
-  { key: "push", label: "Push Notifications", icon: Send, desc: "OneSignal push blasts" },
+  { key: "notifs", label: "Notifications", icon: Bell, desc: "In-app & push messaging" },
   { key: "business", label: "Directory", icon: Building2, desc: "Approve listings" },
   { key: "chat", label: "Support Chat", icon: MessageCircle, desc: "User conversations" },
   { key: "toggles", label: "Feature Flags", icon: Settings, desc: "Turn features on/off" },
