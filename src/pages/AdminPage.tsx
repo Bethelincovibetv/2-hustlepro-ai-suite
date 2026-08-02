@@ -548,7 +548,10 @@ export default function AdminPage() {
         user={detailUser}
         open={detailOpen}
         onOpenChange={setDetailOpen}
-        onBanChange={(uid, banned) => setUsers(prev => prev.map(u => u.user_id === uid ? { ...u, is_banned: banned } : u))}
+        onBanChange={(uid, banned) => {
+          setUsers(prev => prev.map(u => u.user_id === uid ? { ...u, is_banned: banned } : u));
+          setDetailUser(prev => prev && prev.user_id === uid ? { ...prev, is_banned: banned } : prev);
+        }}
         onBalanceChange={(uid, balance) => setWallets(prev => prev.map(w => w.user_id === uid ? { ...w, balance } : w))}
       />
     </AdminLayout>
