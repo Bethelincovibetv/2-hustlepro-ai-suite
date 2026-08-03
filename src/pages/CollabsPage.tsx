@@ -12,6 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Handshake, Plus, MapPin, MessageCircle, Sparkles, Trash2, Loader2 } from "lucide-react";
 import { useFeatureToggles } from "@/hooks/useFeatureToggles";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AgreementDialog from "@/components/collabs/AgreementDialog";
+import AgreementsPanel from "@/components/collabs/AgreementsPanel";
 
 interface Collab {
   id: string;
@@ -153,29 +156,44 @@ export default function CollabsPage() {
           <Card><CardContent className="py-6 text-center"><p className="text-sm text-muted-foreground">Sign in to post a collab.</p><Link to="/auth"><Button size="sm" variant="hero" className="mt-3">Sign in</Button></Link></CardContent></Card>
         )}
 
-        {matches.length > 0 && (
-          <section>
-            <div className="flex items-center gap-2 mb-2"><Sparkles className="h-4 w-4 text-accent" /><h2 className="font-display font-semibold text-sm">Matched for your business</h2></div>
-            <div className="space-y-2">{matches.map((c) => <CollabCard key={c.id} c={c} name={profiles[c.creator_id]} isMine={c.creator_id === user?.id} onDelete={removeCollab} />)}</div>
-          </section>
-        )}
+        <Tabs defaultValue="discover">
+          <TabsList className="w-full">
+            <TabsTrigger value="discover" className="flex-1">Discover</TabsTrigger>
+            <TabsTrigger value="agreements" className="flex-1">Agreements</TabsTrigger>
+          </TabsList>
 
-        <section>
-          <h2 className="font-display font-semibold text-sm mb-2">All collaborations</h2>
-          <div className="space-y-2">
-            {others.length === 0 && matches.length === 0 ? (
-              <Card><CardContent className="py-10 text-center text-muted-foreground"><Handshake className="h-10 w-10 mx-auto mb-3 opacity-30" /><p className="text-sm">No collab posts yet. Be the first!</p></CardContent></Card>
-            ) : (
-              others.map((c) => <CollabCard key={c.id} c={c} name={profiles[c.creator_id]} isMine={c.creator_id === user?.id} onDelete={removeCollab} />)
+          <TabsContent value="discover" className="space-y-5 mt-4">
+            {matches.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-2"><Sparkles className="h-4 w-4 text-accent" /><h2 className="font-display font-semibold text-sm">Matched for your business</h2></div>
+                <div className="space-y-2">{matches.map((c) => <CollabCard key={c.id} c={c} name={profiles[c.creator_id]} isMine={c.creator_id === user?.id} onDelete={removeCollab} userId={user?.id} />)}</div>
+              </section>
             )}
-          </div>
-        </section>
+
+            <section>
+              <h2 className="font-display font-semibold text-sm mb-2">All collaborations</h2>
+              <div className="space-y-2">
+                {others.length === 0 && matches.length === 0 ? (
+                  <Card><CardContent className="py-10 text-center text-muted-foreground"><Handshake className="h-10 w-10 mx-auto mb-3 opacity-30" /><p className="text-sm">No collab posts yet. Be the first!</p></CardContent></Card>
+                ) : (
+                  others.map((c) => <CollabCard key={c.id} c={c} name={profiles[c.creator_id]} isMine={c.creator_id === user?.id} onDelete={removeCollab} userId={user?.id} />)
+                )}
+              </div>
+            </section>
+          </TabsContent>
+
+          <TabsContent value="agreements" className="mt-4">
+            {user ? <AgreementsPanel userId={user.id} /> : (
+              <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">Sign in to see your agreements.</CardContent></Card>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );
 }
 
-function CollabCard({ c, name, isMine, onDelete }: { c: Collab; name?: string; isMine: boolean; onDelete: (id: string) => void }) {
+function CollabCard({ c, name, isMine, onDelete, userId }: { c: Collab; name?: string; isMine: boolean; onDelete: (id: string) => void; userId?: string }) {
   return (
     <Card className="card-hover">
       <CardContent className="py-4">
@@ -194,10 +212,19 @@ function CollabCard({ c, name, isMine, onDelete }: { c: Collab; name?: string; i
         <p className="text-sm mt-2 whitespace-pre-wrap">{c.description}</p>
         {c.looking_for && <p className="text-xs mt-2"><span className="text-muted-foreground">Looking for:</span> {c.looking_for}</p>}
         {!isMine && (
-          <div className="mt-3 pt-3 border-t border-border">
+          <div className="mt-3 pt-3 border-t border-border flex flex-wrap gap-2">
             <Link to={`/chat?to=${c.creator_id}`}>
-              <Button size="sm" variant="hero"><MessageCircle className="h-4 w-4 mr-1" /> Start B2B chat</Button>
+              <Button size="sm" variant="hero" className="h-8 text-xs"><MessageCircle className="h-4 w-4 mr-1" /> Start B2B chat</Button>
             </Link>
+            {userId && (
+              <AgreementDialog
+                collabId={c.id}
+                proposerId={userId}
+                partnerId={c.creator_id}
+                defaultTitle={c.title}
+                defaultBudget={c.budget}
+              />
+            )}
           </div>
         )}
       </CardContent>
