@@ -416,6 +416,65 @@ export type Database = {
         }
         Relationships: []
       }
+      collab_agreements: {
+        Row: {
+          budget: string | null
+          collab_id: string | null
+          created_at: string
+          deliverables: string | null
+          id: string
+          partner_id: string
+          partner_signed_at: string | null
+          proposer_id: string
+          proposer_signed_at: string | null
+          status: string
+          terms: string
+          timeline: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          budget?: string | null
+          collab_id?: string | null
+          created_at?: string
+          deliverables?: string | null
+          id?: string
+          partner_id: string
+          partner_signed_at?: string | null
+          proposer_id: string
+          proposer_signed_at?: string | null
+          status?: string
+          terms: string
+          timeline?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          budget?: string | null
+          collab_id?: string | null
+          created_at?: string
+          deliverables?: string | null
+          id?: string
+          partner_id?: string
+          partner_signed_at?: string | null
+          proposer_id?: string
+          proposer_signed_at?: string | null
+          status?: string
+          terms?: string
+          timeline?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collab_agreements_collab_id_fkey"
+            columns: ["collab_id"]
+            isOneToOne: false
+            referencedRelation: "business_collaborations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_comments: {
         Row: {
           content: string
@@ -1760,6 +1819,10 @@ export type Database = {
       }
       increment_ad_clicks: { Args: { ad_id: string }; Returns: undefined }
       increment_ad_impressions: { Args: { ad_id: string }; Returns: undefined }
+      send_community_tip: {
+        Args: { _amount: number; _post_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "vendor" | "user"

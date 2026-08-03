@@ -51,17 +51,17 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>/businesses/ai-video-creation--c650b4c0</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>/businesses/pruddyfuddys--4c0fa775</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>/businesses/hadf-f17dddbf</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>/businesses/ai-video-creation--c650b4c0</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
