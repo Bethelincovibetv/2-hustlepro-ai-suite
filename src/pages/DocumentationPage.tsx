@@ -1,7 +1,87 @@
 import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BookOpen, User, ShoppingBag, Zap, Megaphone, CreditCard, Users, Link as LinkIcon, Building2, Video, DollarSign } from "lucide-react";
+import { BookOpen, User, ShoppingBag, Zap, Megaphone, CreditCard, Users, Link as LinkIcon, Building2, Video, DollarSign, BarChart3, Handshake, Globe, Receipt, Target, Coins, Rocket } from "lucide-react";
+
+const MANUAL = [
+  {
+    icon: Rocket,
+    title: "1. Set your money goal",
+    body: [
+      "On the Dashboard, pick the goal you want (first sale, more clients, scale existing income).",
+      "Your AI coach turns that goal into a daily plan — you never start from a blank page.",
+      "You can change your goal at any time; the plan regenerates around the new target.",
+    ],
+  },
+  {
+    icon: Target,
+    title: "2. Work your daily tasks",
+    body: [
+      "Each day you get a short list of revenue-focused actions in the Action Center.",
+      "Tap Done when you finish a task, or Snooze to push it to later.",
+      "Every completed task feeds your completion rate inside Analytics.",
+    ],
+  },
+  {
+    icon: Zap,
+    title: "3. Use the AI tools your plan unlocks",
+    body: [
+      "Tools include ad copy, proposals, emails, captions, video scripts, graphics, pricing and money guides.",
+      "Each generation costs credits (the cost per tool is shown before you run it).",
+      "Save any output to My Ideas so you can reuse it without spending credits again.",
+    ],
+  },
+  {
+    icon: Receipt,
+    title: "4. Get paid",
+    body: [
+      "Use the Invoice tool to bill clients, request a deposit and send WhatsApp reminders.",
+      "Sales pages (/s/your-slug) and your website (/w/your-slug) both take orders on mobile.",
+      "Log what you actually earned in the Result Tracker so the AI can coach you properly.",
+    ],
+  },
+  {
+    icon: BarChart3,
+    title: "5. Read your Analytics",
+    body: [
+      "Analytics shows total revenue tracked, tasks completed, tools used and credits spent.",
+      "Sales pages tab: how many pages you built and which ones are live.",
+      "Website tab: orders, fulfilled orders, bookings and your site status.",
+      "Community tab: credits earned from tips, posts shared and likes received.",
+    ],
+  },
+  {
+    icon: Coins,
+    title: "6. Community & tipping",
+    body: [
+      "Post wins, questions and tips in the Community feed — images are supported.",
+      "When someone tips your post, the credits land in your wallet instantly.",
+      "You also get a message telling you exactly who tipped you and how much.",
+      "Tipping others costs credits from your own wallet, so tip what you can afford.",
+    ],
+  },
+  {
+    icon: Handshake,
+    title: "7. B2B collaborations & agreements",
+    body: [
+      "Post a collab describing what you offer and who you're looking for.",
+      "We match you with complementary businesses based on your listing category and location.",
+      "Start a B2B chat, then tap Propose agreement to put the deal in writing.",
+      "An agreement holds the terms, deliverables, budget split and timeline. Sending it counts as your signature.",
+      "The agreement becomes Active only after both parties sign. Either side can decline while it's pending.",
+      "Find every deal you're part of under B2B Collabs → Agreements.",
+    ],
+  },
+  {
+    icon: Globe,
+    title: "8. Your website & directory listing",
+    body: [
+      "My Website builds you an AI-designed, mobile-first site with products, services and bookings.",
+      "Orders and bookings arrive in your dashboard and can be sent onward via WhatsApp.",
+      "List your business in the Directory for free to be discovered — listings are SEO-optimised.",
+    ],
+  },
+];
 
 export default function DocumentationPage() {
   return (
@@ -17,9 +97,40 @@ export default function DocumentationPage() {
 
         <Tabs defaultValue="users">
           <TabsList className="w-full mb-4">
+            <TabsTrigger value="manual"><BookOpen className="h-4 w-4 mr-1" /> Manual</TabsTrigger>
             <TabsTrigger value="users"><User className="h-4 w-4 mr-1" /> Users</TabsTrigger>
             <TabsTrigger value="vendors"><Users className="h-4 w-4 mr-1" /> Vendors</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="manual" className="space-y-4">
+            <Card className="bg-primary/5 border-primary/20">
+              <CardContent className="py-5">
+                <p className="text-sm">
+                  <strong>The complete HustlePro AI manual.</strong> Follow it top to bottom the first week —
+                  goal, tasks, tools, payment, analytics. Everything else is a bonus.
+                </p>
+              </CardContent>
+            </Card>
+            {MANUAL.map((s) => (
+              <Card key={s.title}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <s.icon className="h-5 w-5 text-primary" /> {s.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1.5">
+                    {s.body.map((line) => (
+                      <li key={line} className="text-sm text-muted-foreground flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/60 shrink-0" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
 
           <TabsContent value="users" className="space-y-4">
             <Card>
