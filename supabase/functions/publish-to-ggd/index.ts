@@ -8,7 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const GGD_ENDPOINT = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/serve-ads";
+const GGD_ENDPOINT = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/ad-network-api";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -20,18 +20,23 @@ Deno.serve(async (req) => {
       return json({ ok: false, error: "Missing api_key" }, 400);
     }
 
+    const payloadBody = {
+      title: body?.title,
+      description: body?.description ?? body?.title,
+      target_url: body?.target_url,
+      image_url: body?.image_url,
+      duration_days: body?.duration_days ?? 30,
+    };
+
     const resp = await fetch(GGD_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        // GGD's Supabase gateway needs an apikey/authorization header even when
-        // the target function has verify_jwt=false. We pass the network api_key
-        // in both to satisfy the gateway and GGD's own auth check.
-        "apikey": apiKey,
-        "Authorization": `Bearer ${apiKey}`,
+        // GGD authenticates via the x-api-key header.
+        "x-api-key": apiKey,
         "Accept": "application/json",
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payloadBody),
     });
 
     const text = await resp.text();
