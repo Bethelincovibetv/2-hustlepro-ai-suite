@@ -210,30 +210,20 @@ export default function CommunityPage() {
     if (credits < amount) return notifyOutOfCredits("send a tip");
     if (post.user_id === user.id) return toast.error("Can't tip yourself");
 
-    // Deduct from tipper
-    const { error: deductErr } = await supabase.from("credit_wallets")
-      .update({ balance: credits - amount }).eq("user_id", user.id);
-    if (deductErr) return toast.error("Failed");
-
-    // Add to receiver
-    const { data: receiverWallet } = await supabase.from("credit_wallets")
-      .select("balance").eq("user_id", post.user_id).single();
-    if (receiverWallet) {
-      await supabase.from("credit_wallets").update({ balance: receiverWallet.balance + amount }).eq("user_id", post.user_id);
+    // Atomic tip: moves credits to the receiver's wallet and notifies them
+    const { error } = await (supabase as any).rpc("send_community_tip", {
+      _post_id: post.id,
+      _amount: amount,
+    });
+    if (error) {
+      if (/Insufficient/i.test(error.message)) return notifyOutOfCredits("send a tip");
+      return toast.error(error.message || "Could not send tip");
     }
-
-    // Record tip
-    await supabase.from("community_tips").insert({
-      post_id: post.id, tipper_id: user.id, receiver_id: post.user_id, amount,
-    } as any);
-
-    // Update post tips
-    await supabase.from("community_posts").update({ tips_received: post.tips_received + amount } as any).eq("id", post.id);
 
     await refreshCredits();
     setTipDialogPost(null);
     setTipAmounts(prev => ({ ...prev, [post.id]: "" }));
-    toast.success(`Tipped ${amount} credit${amount > 1 ? "s" : ""}!`);
+    toast.success(`Tipped ${amount} credit${amount > 1 ? "s" : ""} — they've been notified!`);
     fetchPosts();
   };
 
