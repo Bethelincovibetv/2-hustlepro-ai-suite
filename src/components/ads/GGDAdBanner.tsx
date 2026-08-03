@@ -2,8 +2,14 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
-const GGD_API_URL = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/serve-ads";
+const GGD_API_URL = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/ad-network-api";
 const GGD_DEFAULT_KEY = "ggd_e410d4513721427085a676531ee13505";
+
+function normalizeUrl(raw: string) {
+  const cleaned = (raw || "").trim().replace(/\s+/g, "");
+  if (!cleaned) return "";
+  return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+}
 
 interface Ad {
   id: string;
@@ -39,9 +45,9 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
 
     (async () => {
       try {
-        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}`, {
+        const r = await fetch(`${GGD_API_URL}?api_key=${encodeURIComponent(apiKey)}&limit=10`, {
           signal: controller.signal,
-          headers: { Accept: "application/json" },
+          headers: { Accept: "application/json", "x-api-key": apiKey },
         });
         if (!r.ok) {
           if (r.status === 403 || r.status === 401) {
@@ -51,7 +57,10 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
           return;
         }
         const data = await r.json().catch(() => null);
-        if (active && data?.ads?.length) setAds(data.ads);
+        if (active && data?.ads?.length) {
+          setAds(data.ads);
+          setCurrent(Math.floor(Math.random() * data.ads.length));
+        }
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
       }
@@ -68,12 +77,10 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
       if (!apiKey) return;
       void fetch(GGD_API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
         body: JSON.stringify({
           ad_id: adId,
           event_type: eventType,
-          api_key: apiKey,
-          referrer: typeof window !== "undefined" ? window.location.href : "",
         }),
       }).then(() => undefined).catch(() => undefined);
     },
@@ -108,7 +115,8 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
           className="relative rounded-xl overflow-hidden border border-border bg-card shadow-sm cursor-pointer"
           onClick={() => {
             trackEvent(ad.id, "click");
-            window.open(ad.target_url, "_blank", "noopener");
+            const url = normalizeUrl(ad.target_url);
+            if (url) window.open(url, "_blank", "noopener");
           }}
         >
           {ad.image_url && (
