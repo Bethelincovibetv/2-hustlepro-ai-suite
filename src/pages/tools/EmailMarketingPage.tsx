@@ -1,5 +1,5 @@
 import { notifyOutOfCredits } from "@/lib/credits";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Loader2, Mail, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { consumePrefill } from "@/lib/prefill";
 
 export default function EmailMarketingPage() {
   const [product, setProduct] = useState("");
@@ -18,6 +19,14 @@ export default function EmailMarketingPage() {
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const { deductCredit } = useAuth();
+
+  useEffect(() => {
+    const p = consumePrefill("email");
+    if (!p) return;
+    if (p.product) setProduct(p.product);
+    if (p.audience) setAudience(p.audience);
+    if (p.goal) setGoal(p.goal);
+  }, []);
 
   const handleGenerate = async () => {
     if (!product || !goal) { toast.error("Fill in required fields"); return; }
