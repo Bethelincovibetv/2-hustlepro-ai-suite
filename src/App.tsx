@@ -40,6 +40,7 @@ import OnboardingPage from "./pages/OnboardingPage";
 import BusinessDetailPage from "./pages/BusinessDetailPage";
 import CollabsPage from "./pages/CollabsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
+import ExecutorPage from "./pages/ExecutorPage";
 import MyWebsitePage from "./pages/MyWebsitePage";
 import WebsiteOrdersPage from "./pages/WebsiteOrdersPage";
 import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
@@ -89,6 +90,7 @@ const App = () => (
             <Route path="/businesses/:slug" element={<BusinessDetailPage />} />
             <Route path="/collabs" element={<CollabsPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/executor" element={<ExecutorPage />} />
             <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/community" element={<CommunityPage />} />
             <Route path="/my-website" element={<MyWebsitePage />} />
