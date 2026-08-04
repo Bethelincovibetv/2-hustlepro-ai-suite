@@ -2,7 +2,7 @@ import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
-  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle, LayoutTemplate, Handshake, Receipt, BarChart3,
+  ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle, LayoutTemplate, Handshake, Receipt, BarChart3, Bot,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
@@ -17,6 +17,7 @@ type NavItem = { to: string; icon: any; label: string; group?: string; feature?:
 
 const NAV: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard", group: "Main" },
+  { to: "/executor", icon: Bot, label: "AI Executor", group: "Main", feature: "executor" },
   { to: "/analytics", icon: BarChart3, label: "Analytics", group: "Main" },
   { to: "/tools", icon: Wrench, label: "AI Tools", group: "Main" },
   { to: "/community", icon: Globe, label: "Community", group: "Main", feature: "community" },

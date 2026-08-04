@@ -1,5 +1,5 @@
 import { notifyOutOfCredits } from "@/lib/credits";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Copy, Loader2, Megaphone } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { consumePrefill } from "@/lib/prefill";
 
 export default function AdCopyPage() {
   const [loading, setLoading] = useState(false);
@@ -19,6 +20,17 @@ export default function AdCopyPage() {
     product: "", audience: "", benefits: "", tone: "Professional", platform: "Facebook", variations: "3",
   });
   const { deductCredit } = useAuth();
+
+  useEffect(() => {
+    const p = consumePrefill("ad-copy");
+    if (!p) return;
+    setForm((f) => ({
+      ...f,
+      product: p.product || f.product,
+      audience: p.audience || f.audience,
+      benefits: p.benefits || f.benefits,
+    }));
+  }, []);
 
   const handleGenerate = async () => {
     if (!form.product || !form.audience) { toast.error("Please fill in required fields"); return; }

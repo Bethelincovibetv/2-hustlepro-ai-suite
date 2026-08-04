@@ -1,5 +1,5 @@
 import { notifyOutOfCredits } from "@/lib/credits";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Loader2, MessageSquare, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { consumePrefill } from "@/lib/prefill";
 
 export default function SocialCaptionsPage() {
   const [topic, setTopic] = useState("");
@@ -18,6 +19,13 @@ export default function SocialCaptionsPage() {
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const { deductCredit } = useAuth();
+
+  useEffect(() => {
+    const p = consumePrefill("captions");
+    if (!p) return;
+    if (p.topic) setTopic(p.topic);
+    if (p.platform) setPlatform(p.platform);
+  }, []);
 
   const handleGenerate = async () => {
     if (!topic || !platform) { toast.error("Fill in required fields"); return; }

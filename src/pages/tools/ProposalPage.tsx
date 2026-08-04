@@ -1,5 +1,5 @@
 import { notifyOutOfCredits } from "@/lib/credits";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Loader2, FileText, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { consumePrefill } from "@/lib/prefill";
 import { Link } from "react-router-dom";
 
 export default function ProposalPage() {
@@ -20,6 +21,14 @@ export default function ProposalPage() {
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
   const { deductCredit } = useAuth();
+
+  useEffect(() => {
+    const p = consumePrefill("proposal");
+    if (!p) return;
+    if (p.clientName) setClientName(p.clientName);
+    if (p.projectDesc) setProjectDesc(p.projectDesc);
+    if (p.budget) setBudget(p.budget);
+  }, []);
 
   const handleGenerate = async () => {
     if (!clientName || !projectDesc) { toast.error("Fill in required fields"); return; }

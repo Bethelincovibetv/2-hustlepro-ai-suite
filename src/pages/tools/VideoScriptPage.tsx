@@ -1,5 +1,5 @@
 import { notifyOutOfCredits } from "@/lib/credits";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Loader2, Video, Copy, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
+import { consumePrefill } from "@/lib/prefill";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 
@@ -30,6 +31,14 @@ export default function VideoScriptPage() {
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { deductCredit, user } = useAuth();
+
+  useEffect(() => {
+    const p = consumePrefill("video-script");
+    if (!p) return;
+    if (p.topic) setTopic(p.topic);
+    if (p.style) setStyle(p.style);
+    if (p.duration) setDuration(p.duration);
+  }, []);
 
   const handleGenerate = async () => {
     if (!topic) { toast.error("Enter a video topic"); return; }

@@ -190,6 +190,63 @@ export type Database = {
           },
         ]
       }
+      brand_profiles: {
+        Row: {
+          business_name: string | null
+          created_at: string
+          font_style: string | null
+          id: string
+          logo_url: string | null
+          notes: string | null
+          offer_summary: string | null
+          personality: string | null
+          preferred_layouts: string | null
+          previous_designs: Json
+          primary_color: string | null
+          secondary_color: string | null
+          target_audience: string | null
+          updated_at: string
+          user_id: string
+          writing_style: string | null
+        }
+        Insert: {
+          business_name?: string | null
+          created_at?: string
+          font_style?: string | null
+          id?: string
+          logo_url?: string | null
+          notes?: string | null
+          offer_summary?: string | null
+          personality?: string | null
+          preferred_layouts?: string | null
+          previous_designs?: Json
+          primary_color?: string | null
+          secondary_color?: string | null
+          target_audience?: string | null
+          updated_at?: string
+          user_id: string
+          writing_style?: string | null
+        }
+        Update: {
+          business_name?: string | null
+          created_at?: string
+          font_style?: string | null
+          id?: string
+          logo_url?: string | null
+          notes?: string | null
+          offer_summary?: string | null
+          personality?: string | null
+          preferred_layouts?: string | null
+          previous_designs?: Json
+          primary_color?: string | null
+          secondary_color?: string | null
+          target_audience?: string | null
+          updated_at?: string
+          user_id?: string
+          writing_style?: string | null
+        }
+        Relationships: []
+      }
       business_collaborations: {
         Row: {
           budget: string | null
@@ -849,6 +906,187 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      executor_actions: {
+        Row: {
+          assets: Json
+          category: string
+          created_at: string
+          flyer_url: string | null
+          id: string
+          plan_id: string
+          priority: number
+          scheduled_for: string | null
+          status: string
+          suggested_time: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          why: string | null
+        }
+        Insert: {
+          assets?: Json
+          category?: string
+          created_at?: string
+          flyer_url?: string | null
+          id?: string
+          plan_id: string
+          priority?: number
+          scheduled_for?: string | null
+          status?: string
+          suggested_time?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          why?: string | null
+        }
+        Update: {
+          assets?: Json
+          category?: string
+          created_at?: string
+          flyer_url?: string | null
+          id?: string
+          plan_id?: string
+          priority?: number
+          scheduled_for?: string | null
+          status?: string
+          suggested_time?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "executor_actions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "executor_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      executor_plans: {
+        Row: {
+          created_at: string
+          focus: string | null
+          goal_snapshot: Json | null
+          id: string
+          mission: string
+          plan_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          focus?: string | null
+          goal_snapshot?: Json | null
+          id?: string
+          mission: string
+          plan_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          focus?: string | null
+          goal_snapshot?: Json | null
+          id?: string
+          mission?: string
+          plan_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      executor_pricing: {
+        Row: {
+          allow_renewal: boolean
+          created_at: string
+          credit_cost: number
+          daily_action_limit: number
+          duration_days: number
+          id: string
+          is_active: boolean
+          label: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          allow_renewal?: boolean
+          created_at?: string
+          credit_cost: number
+          daily_action_limit?: number
+          duration_days: number
+          id?: string
+          is_active?: boolean
+          label: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          allow_renewal?: boolean
+          created_at?: string
+          credit_cost?: number
+          daily_action_limit?: number
+          duration_days?: number
+          id?: string
+          is_active?: boolean
+          label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      executor_subscriptions: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          credits_paid: number
+          daily_action_limit: number
+          expires_at: string
+          id: string
+          plan_label: string
+          pricing_id: string | null
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          credits_paid?: number
+          daily_action_limit?: number
+          expires_at: string
+          id?: string
+          plan_label: string
+          pricing_id?: string | null
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          credits_paid?: number
+          daily_action_limit?: number
+          expires_at?: string
+          id?: string
+          plan_label?: string
+          pricing_id?: string | null
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "executor_subscriptions_pricing_id_fkey"
+            columns: ["pricing_id"]
+            isOneToOne: false
+            referencedRelation: "executor_pricing"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       feature_toggles: {
         Row: {
