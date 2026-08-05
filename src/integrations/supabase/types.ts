@@ -14,6 +14,176 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_courses: {
+        Row: {
+          category: string
+          cover_url: string | null
+          created_at: string
+          estimated_minutes: number
+          id: string
+          is_active: boolean
+          level: string
+          slug: string
+          sort_order: number
+          summary: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          estimated_minutes?: number
+          id?: string
+          is_active?: boolean
+          level?: string
+          slug: string
+          sort_order?: number
+          summary?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          estimated_minutes?: number
+          id?: string
+          is_active?: boolean
+          level?: string
+          slug?: string
+          sort_order?: number
+          summary?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_lessons: {
+        Row: {
+          assignment: string | null
+          body: string
+          course_id: string
+          created_at: string
+          id: string
+          quiz: Json
+          sort_order: number
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        Insert: {
+          assignment?: string | null
+          body?: string
+          course_id: string
+          created_at?: string
+          id?: string
+          quiz?: Json
+          sort_order?: number
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          assignment?: string | null
+          body?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          quiz?: Json
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "academy_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_progress: {
+        Row: {
+          completed: boolean
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          id: string
+          lesson_id: string | null
+          quiz_score: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          quiz_score?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string | null
+          quiz_score?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_progress_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "academy_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_log: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          label: string
+          meta: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          label?: string
+          meta?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          label?: string
+          meta?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       ad_campaigns: {
         Row: {
           banner_url: string
@@ -113,6 +283,93 @@ export type Database = {
           id?: string
           is_active?: boolean
           label?: string
+        }
+        Relationships: []
+      }
+      ai_memory: {
+        Row: {
+          created_at: string
+          id: string
+          importance: number
+          kind: string
+          label: string
+          source: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          importance?: number
+          kind?: string
+          label: string
+          source?: string
+          updated_at?: string
+          user_id: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          importance?: number
+          kind?: string
+          label?: string
+          source?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      ai_providers: {
+        Row: {
+          auth_header: string
+          base_url: string | null
+          created_at: string
+          endpoint_path: string | null
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+          notes: string | null
+          provider_key: string
+          request_template: Json
+          response_path: string | null
+          secret_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          auth_header?: string
+          base_url?: string | null
+          created_at?: string
+          endpoint_path?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          name: string
+          notes?: string | null
+          provider_key: string
+          request_template?: Json
+          response_path?: string | null
+          secret_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auth_header?: string
+          base_url?: string | null
+          created_at?: string
+          endpoint_path?: string | null
+          id?: string
+          is_active?: boolean
+          kind?: string
+          name?: string
+          notes?: string | null
+          provider_key?: string
+          request_template?: Json
+          response_path?: string | null
+          secret_name?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -907,6 +1164,74 @@ export type Database = {
         }
         Relationships: []
       }
+      executive_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          parts: Json
+          role: string
+          sdk_message_id: string | null
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          parts?: Json
+          role: string
+          sdk_message_id?: string | null
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          parts?: Json
+          role?: string
+          sdk_message_id?: string | null
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "executive_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "executive_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      executive_threads: {
+        Row: {
+          created_at: string
+          id: string
+          last_message_at: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       executor_actions: {
         Row: {
           assets: Json
@@ -1273,6 +1598,98 @@ export type Database = {
         }
         Relationships: []
       }
+      mission_tasks: {
+        Row: {
+          assets: Json
+          created_at: string
+          detail: string | null
+          id: string
+          mission_id: string
+          sort_order: number
+          status: string
+          title: string
+          tool_key: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assets?: Json
+          created_at?: string
+          detail?: string | null
+          id?: string
+          mission_id: string
+          sort_order?: number
+          status?: string
+          title: string
+          tool_key?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assets?: Json
+          created_at?: string
+          detail?: string | null
+          id?: string
+          mission_id?: string
+          sort_order?: number
+          status?: string
+          title?: string
+          tool_key?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mission_tasks_mission_id_fkey"
+            columns: ["mission_id"]
+            isOneToOne: false
+            referencedRelation: "user_missions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mission_templates: {
+        Row: {
+          category: string
+          created_at: string
+          difficulty: string
+          id: string
+          is_active: boolean
+          objective: string
+          reward_credits: number
+          sort_order: number
+          tasks: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          difficulty?: string
+          id?: string
+          is_active?: boolean
+          objective?: string
+          reward_credits?: number
+          sort_order?: number
+          tasks?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          difficulty?: string
+          id?: string
+          is_active?: boolean
+          objective?: string
+          reward_credits?: number
+          sort_order?: number
+          tasks?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1329,52 +1746,73 @@ export type Database = {
           avatar_url: string | null
           banned_reason: string | null
           bio: string | null
+          business_size: string | null
+          country: string | null
           created_at: string
           display_name: string | null
           id: string
+          industry: string | null
           is_banned: boolean
           onboarding_completed: boolean
           onboarding_data: Json | null
           opt_in_top_earners: boolean
           paystack_public_key: string | null
+          phone: string | null
           push_opted_in: boolean
           push_opted_in_at: string | null
+          social_links: Json
+          timezone: string | null
           updated_at: string
           user_id: string
+          website_url: string | null
         }
         Insert: {
           avatar_url?: string | null
           banned_reason?: string | null
           bio?: string | null
+          business_size?: string | null
+          country?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
+          industry?: string | null
           is_banned?: boolean
           onboarding_completed?: boolean
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
+          phone?: string | null
           push_opted_in?: boolean
           push_opted_in_at?: string | null
+          social_links?: Json
+          timezone?: string | null
           updated_at?: string
           user_id: string
+          website_url?: string | null
         }
         Update: {
           avatar_url?: string | null
           banned_reason?: string | null
           bio?: string | null
+          business_size?: string | null
+          country?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
+          industry?: string | null
           is_banned?: boolean
           onboarding_completed?: boolean
           onboarding_data?: Json | null
           opt_in_top_earners?: boolean
           paystack_public_key?: string | null
+          phone?: string | null
           push_opted_in?: boolean
           push_opted_in_at?: string | null
+          social_links?: Json
+          timezone?: string | null
           updated_at?: string
           user_id?: string
+          website_url?: string | null
         }
         Relationships: []
       }
@@ -1622,6 +2060,63 @@ export type Database = {
         }
         Relationships: []
       }
+      tool_registry: {
+        Row: {
+          api_connection: string | null
+          categories: string[]
+          created_at: string
+          credit_cost: number
+          description: string
+          id: string
+          input_schema: Json
+          is_active: boolean
+          name: string
+          output_types: string[]
+          permissions: string
+          purpose: string
+          route: string | null
+          sort_order: number
+          tool_key: string
+          updated_at: string
+        }
+        Insert: {
+          api_connection?: string | null
+          categories?: string[]
+          created_at?: string
+          credit_cost?: number
+          description?: string
+          id?: string
+          input_schema?: Json
+          is_active?: boolean
+          name: string
+          output_types?: string[]
+          permissions?: string
+          purpose?: string
+          route?: string | null
+          sort_order?: number
+          tool_key: string
+          updated_at?: string
+        }
+        Update: {
+          api_connection?: string | null
+          categories?: string[]
+          created_at?: string
+          credit_cost?: number
+          description?: string
+          id?: string
+          input_schema?: Json
+          is_active?: boolean
+          name?: string
+          output_types?: string[]
+          permissions?: string
+          purpose?: string
+          route?: string | null
+          sort_order?: number
+          tool_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_goals: {
         Row: {
           budget: number | null
@@ -1657,6 +2152,62 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_missions: {
+        Row: {
+          category: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          objective: string
+          progress: number
+          reward_credits: number
+          source: string
+          status: string
+          template_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          objective?: string
+          progress?: number
+          reward_credits?: number
+          source?: string
+          status?: string
+          template_id?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          objective?: string
+          progress?: number
+          reward_credits?: number
+          source?: string
+          status?: string
+          template_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_missions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "mission_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_notification_reads: {
         Row: {
