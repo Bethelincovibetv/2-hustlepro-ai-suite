@@ -9,7 +9,12 @@ export async function logActivity(
 ) {
   if (!userId) return;
   try {
-    await supabase.from("activity_log").insert({ user_id: userId, event_type: eventType, label, meta });
+    await supabase.from("activity_log").insert({
+      user_id: userId,
+      event_type: eventType,
+      label,
+      meta: meta as never,
+    });
   } catch {
     /* activity logging must never break a user flow */
   }
