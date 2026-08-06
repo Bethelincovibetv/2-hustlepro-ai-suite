@@ -42,6 +42,8 @@ import CollabsPage from "./pages/CollabsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ExecutorPage from "./pages/ExecutorPage";
 import ExecutivePage from "./pages/executive/ExecutivePage";
+import MissionsPage from "./pages/missions/MissionsPage";
+import AcademyPage from "./pages/academy/AcademyPage";
 import MyWebsitePage from "./pages/MyWebsitePage";
 import WebsiteOrdersPage from "./pages/WebsiteOrdersPage";
 import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
@@ -94,6 +96,8 @@ const App = () => (
             <Route path="/executor" element={<ExecutorPage />} />
             <Route path="/ai" element={<ExecutivePage />} />
             <Route path="/ai/:threadId" element={<ExecutivePage />} />
+            <Route path="/missions" element={<MissionsPage />} />
+            <Route path="/academy" element={<AcademyPage />} />
             <Route path="/docs" element={<DocumentationPage />} />
             <Route path="/community" element={<CommunityPage />} />
             <Route path="/my-website" element={<MyWebsitePage />} />

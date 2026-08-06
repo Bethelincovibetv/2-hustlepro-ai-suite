@@ -16,6 +16,7 @@ import AdminChatPage from "./AdminChatPage";
 import AdminOverview from "@/components/admin/AdminOverview";
 import CreditManagement from "@/components/admin/CreditManagement";
 import GoalsManagement from "@/components/admin/GoalsManagement";
+import AIOpsManagement from "@/components/admin/AIOpsManagement";
 import ExecutorManagement from "@/components/admin/ExecutorManagement";
 import NotificationCenter from "@/components/admin/NotificationCenter";
 import UserDetailSheet, { AdminUser } from "@/components/admin/UserDetailSheet";
@@ -350,6 +351,10 @@ export default function AdminPage() {
 
       <Section active={activeTab} when="executor">
         <ExecutorManagement names={names} />
+      </Section>
+
+      <Section active={activeTab} when="aiops">
+        <AIOpsManagement />
       </Section>
 
       <Section active={activeTab} when="settings">
