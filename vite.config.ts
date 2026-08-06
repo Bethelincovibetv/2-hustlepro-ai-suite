@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ["favicon.jpg", "icons/icon-512x512.jpg"],
       workbox: {
         cleanupOutdatedCaches: true,
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         clientsClaim: true,
         skipWaiting: true,
         navigateFallbackDenylist: [/^\/~oauth/],
