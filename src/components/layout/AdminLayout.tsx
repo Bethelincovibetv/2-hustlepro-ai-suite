@@ -18,6 +18,7 @@ export const ADMIN_TABS = [
   { key: "credits", label: "Credit Management", icon: Zap, desc: "Tool pricing & transaction log" },
   { key: "goals", label: "Goals", icon: Target, desc: "User goals & progress" },
   { key: "executor", label: "AI Executor", icon: Bot, desc: "Pricing, duration & subscribers" },
+  { key: "aiops", label: "AI Ops", icon: Bot, desc: "Tool registry & AI providers" },
   { key: "settings", label: "Platform Settings", icon: Settings, desc: "AdSense & platform config" },
   { key: "store", label: "App Store", icon: Store, desc: "Products & access links" },
   { key: "sliders", label: "Sliders", icon: ImageIcon, desc: "Dashboard hero slides" },
