@@ -1,0 +1,8 @@
+{
+  "name": "HustlePro AI",
+  "description": "AI Goal Coach & Marketing Suite for freelancers and side hustlers to turn ideas and skills into real income.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

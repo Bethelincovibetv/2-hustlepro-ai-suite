@@ -52,7 +52,7 @@ export default function BusinessListingsPage() {
       const rows = (data as any[]) || [];
       // Attach owner names in one round-trip
       const ownerIds = Array.from(new Set(rows.map(r => r.user_id))).filter(Boolean);
-      let owners: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
+      const owners: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
       if (ownerIds.length) {
         const { data: profs } = await supabase.from("profiles").select("user_id, display_name, avatar_url").in("user_id", ownerIds);
         (profs || []).forEach((p: any) => { owners[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url }; });

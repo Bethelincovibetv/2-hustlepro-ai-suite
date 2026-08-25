@@ -10,7 +10,7 @@ import NotificationBell from "./NotificationBell";
 import { PushOptInBanner } from "@/components/PushOptInBanner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/logo.jpg";
+const logo = "/favicon.jpg";
 import { useFeatureToggles } from "@/hooks/useFeatureToggles";
 import { supabase } from "@/integrations/supabase/client";
 

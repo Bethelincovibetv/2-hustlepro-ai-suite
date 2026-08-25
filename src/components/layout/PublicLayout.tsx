@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/logo.jpg";
+const logo = "/favicon.jpg";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (

@@ -124,8 +124,8 @@ export default function InvoicePage() {
       if (!ok) { notifyOutOfCredits(); return; }
 
       let client_id = selected?.id || null;
-      let email = selected?.email || newClient.email.trim() || null;
-      let phone = selected?.phone || newClient.phone.trim() || null;
+      const email = selected?.email || newClient.email.trim() || null;
+      const phone = selected?.phone || newClient.phone.trim() || null;
 
       if (!selected) {
         const { data: created, error: cErr } = await supabase
