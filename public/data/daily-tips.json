@@ -1,0 +1,102 @@
+[
+  {
+    "id": "tip-01",
+    "title": "Sell the Transformation, Not the Hours",
+    "tip": "Clients don't buy your working hours; they buy the end result and the time/stress you save them. Frame every proposal around the revenue unlocked or headache eliminated.",
+    "actionItem": "Review your latest pitch or proposal and replace 3 instances of 'what I will do' with 'what you will achieve'.",
+    "category": "Sales & Closing",
+    "toolUrl": "/tools/proposal",
+    "toolName": "Proposal Generator",
+    "impact": "High Conversion"
+  },
+  {
+    "id": "tip-02",
+    "title": "The Rule of 3 Follow-Ups",
+    "tip": "Over 70% of freelance and agency deals close between the 2nd and 4th follow-up, yet 80% of creators stop after 1. Always send a short value-add follow-up within 48 hours.",
+    "actionItem": "Draft 3 warm follow-up emails right now to prospects who haven't replied to your initial pitch.",
+    "category": "Lead Generation",
+    "toolUrl": "/tools/email",
+    "toolName": "Email Marketing Tool",
+    "impact": "Revenue Boost"
+  },
+  {
+    "id": "tip-03",
+    "title": "Tiered Value Anchoring",
+    "tip": "Never offer a single price. Offer three options: 'Essential', 'Pro (Recommended)', and 'VIP'. This anchors the high price and makes the middle option feel like an obvious bargain.",
+    "actionItem": "Use the Pricing Calculator to create a 3-tier pricing matrix for your core service package.",
+    "category": "Pricing Strategy",
+    "toolUrl": "/tools/pricing",
+    "toolName": "Pricing Calculator",
+    "impact": "+35% Deal Size"
+  },
+  {
+    "id": "tip-04",
+    "title": "Speed-to-Lead Superpower",
+    "tip": "Responding to an inbound client inquiry or lead within 15 minutes increases conversion odds by 7x compared to waiting 2 hours. Keep template responses ready to deploy.",
+    "actionItem": "Create 2 quick-reply snippet templates for common client questions and inquiries.",
+    "category": "Client Acquisition",
+    "toolUrl": "/tools/captions",
+    "toolName": "Captions & Copy",
+    "impact": "Instant Edge"
+  },
+  {
+    "id": "tip-05",
+    "title": "Launch a Micro-Offer First",
+    "tip": "Don't spend weeks building a giant course or product before validating demand. Build a 1-page offer for a $27–$97 quick solution and test real purchasing intent in 24 hours.",
+    "actionItem": "Draft a single-problem sales page in 10 minutes and share it with your existing audience or network.",
+    "category": "Product Launch",
+    "toolUrl": "/tools/sales-page",
+    "toolName": "Sales Page Builder",
+    "impact": "Fast Validation"
+  },
+  {
+    "id": "tip-06",
+    "title": "Lead With a Free Audit or Teaser",
+    "tip": "Cold outreach with 'Hire me' gets ignored. Cold outreach with 'I audited 3 things on your site/ads that could increase sales by 15%—mind if I send a 2-min breakdown?' gets replies.",
+    "actionItem": "Pick 1 dream client and send a 3-bullet personalized critique or quick improvement hook.",
+    "category": "Outreach & Pitching",
+    "toolUrl": "/tools/ad-copy",
+    "toolName": "Ad Copy Generator",
+    "impact": "High Reply Rate"
+  },
+  {
+    "id": "tip-07",
+    "title": "Turn Every Client Win Into an Asset",
+    "tip": "Every completed task or happy client feedback should immediately be turned into a testimonial snippet, case study, and social proof graphic for your sales pipeline.",
+    "actionItem": "Turn your most recent successful project result into a 2-line case study graphic or post.",
+    "category": "Brand Authority",
+    "toolUrl": "/tools/graphic-design",
+    "toolName": "Graphic Design Studio",
+    "impact": "Trust Building"
+  },
+  {
+    "id": "tip-08",
+    "title": "Stop Brainstorming, Start Validating",
+    "tip": "The best business ideas solve expensive, urgent problems for people with purchasing power. Look for communities actively complaining about manual tasks or lack of time.",
+    "actionItem": "Run the Business Ideas validator against your top 2 side-hustle concepts to score their market viability.",
+    "category": "Idea Validation",
+    "toolUrl": "/tools/business-ideas",
+    "toolName": "Business Ideas Tool",
+    "impact": "Time Saver"
+  },
+  {
+    "id": "tip-09",
+    "title": "Collect Upfront Deposits Every Time",
+    "tip": "Never start client work without at least a 50% deposit or milestone escrow. It commits the client psychologically, eliminates ghosting, and stabilizes your cash flow.",
+    "actionItem": "Generate a professional invoice with clear deposit terms and due date for your upcoming gig.",
+    "category": "Cash Flow",
+    "toolUrl": "/tools/invoice",
+    "toolName": "Invoice Creator",
+    "impact": "Risk Elimination"
+  },
+  {
+    "id": "tip-10",
+    "title": "Hook in the First 3 Seconds",
+    "tip": "Whether on short video scripts or social captions, eliminate slow intros ('Hi guys, welcome back'). Open with the immediate payoff: 'Here is how you can double your output today...'",
+    "actionItem": "Draft a 45-second high-energy video script highlighting one specific tip in your niche.",
+    "category": "Content & Video",
+    "toolUrl": "/tools/video-script",
+    "toolName": "Video Script Generator",
+    "impact": "Viral Reach"
+  }
+]

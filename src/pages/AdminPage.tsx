@@ -11,7 +11,14 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Search, Zap, Plus, Trash2, Upload, Check, X, Save, Save as SaveIcon } from "lucide-react";
+import { Search, Zap, Plus, Trash2, Upload, Check, X, Save, Save as SaveIcon, Edit2, Eye, EyeOff, ArrowUp, ArrowDown, ExternalLink } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import AdminChatPage from "./AdminChatPage";
 import AdminOverview from "@/components/admin/AdminOverview";
 import CreditManagement from "@/components/admin/CreditManagement";
@@ -55,6 +62,10 @@ export default function AdminPage() {
   const [sliders, setSliders] = useState<Slider[]>([]);
   const [newSlider, setNewSlider] = useState({ title: "", description: "", link_url: "" });
   const [sliderFile, setSliderFile] = useState<File | null>(null);
+  const [editingSlider, setEditingSlider] = useState<Slider | null>(null);
+  const [editSliderFile, setEditSliderFile] = useState<File | null>(null);
+  const [editSliderDialogOpen, setEditSliderDialogOpen] = useState(false);
+  const [savingSlider, setSavingSlider] = useState(false);
 
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
   const [networkSettings, setNetworkSettings] = useState<NetworkSettings | null>(null);
@@ -227,8 +238,78 @@ export default function AdminPage() {
   };
 
   const deleteSlider = async (id: string) => {
+    if (!confirm("Delete this slider permanently?")) return;
     await supabase.from("dashboard_sliders").delete().eq("id", id);
     setSliders(prev => prev.filter(s => s.id !== id));
+    toast.success("Slider deleted");
+  };
+
+  const toggleSliderActive = async (id: string, currentActive: boolean) => {
+    const { error } = await supabase.from("dashboard_sliders").update({ is_active: !currentActive } as any).eq("id", id);
+    if (error) return toast.error("Failed to update status");
+    setSliders(prev => prev.map(s => s.id === id ? { ...s, is_active: !currentActive } : s));
+    toast.success(!currentActive ? "Slider is now active on dashboard" : "Slider hidden from dashboard");
+  };
+
+  const openEditSlider = (s: Slider) => {
+    setEditingSlider(s);
+    setEditSliderFile(null);
+    setEditSliderDialogOpen(true);
+  };
+
+  const saveEditedSlider = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSlider) return;
+    setSavingSlider(true);
+    try {
+      let imageUrl = editingSlider.image_url;
+      if (editSliderFile) {
+        const path = `sliders/${Date.now()}_${editSliderFile.name}`;
+        const { error: upErr } = await supabase.storage.from("app-uploads").upload(path, editSliderFile, { upsert: true });
+        if (upErr) throw upErr;
+        const { data } = supabase.storage.from("app-uploads").getPublicUrl(path);
+        imageUrl = data.publicUrl;
+      }
+
+      const { error } = await supabase.from("dashboard_sliders").update({
+        title: editingSlider.title || null,
+        description: editingSlider.description || null,
+        link_url: editingSlider.link_url || null,
+        image_url: imageUrl,
+        is_active: editingSlider.is_active,
+        sort_order: editingSlider.sort_order,
+      } as any).eq("id", editingSlider.id);
+
+      if (error) throw error;
+
+      setSliders(prev => prev.map(s => s.id === editingSlider.id ? { ...editingSlider, image_url: imageUrl } : s));
+      toast.success("Slider updated successfully!");
+      setEditSliderDialogOpen(false);
+      setEditingSlider(null);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update slider");
+    } finally {
+      setSavingSlider(false);
+    }
+  };
+
+  const moveSlider = async (index: number, direction: "up" | "down") => {
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= sliders.length) return;
+
+    const newSliders = [...sliders];
+    const temp = newSliders[index];
+    newSliders[index] = newSliders[targetIndex];
+    newSliders[targetIndex] = temp;
+
+    // Update sort orders
+    const updated = newSliders.map((s, i) => ({ ...s, sort_order: i }));
+    setSliders(updated);
+
+    for (const s of updated) {
+      await supabase.from("dashboard_sliders").update({ sort_order: s.sort_order } as any).eq("id", s.id);
+    }
+    toast.success("Slider order updated");
   };
 
   const updateCampaignStatus = async (id: string, status: string) => {
@@ -446,31 +527,148 @@ export default function AdminPage() {
 
       <Section active={activeTab} when="sliders">
         <Card>
-          <CardHeader><CardTitle className="text-base">Add Slider</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Add New Dashboard Slider</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <Input placeholder="Title (optional)" value={newSlider.title} onChange={e => setNewSlider(p => ({ ...p, title: e.target.value }))} />
             <Input placeholder="Description (optional)" value={newSlider.description} onChange={e => setNewSlider(p => ({ ...p, description: e.target.value }))} />
-            <Input placeholder="Link URL (optional)" value={newSlider.link_url} onChange={e => setNewSlider(p => ({ ...p, link_url: e.target.value }))} />
+            <Input placeholder="Link URL (e.g. /tools/proposal or https://...)" value={newSlider.link_url} onChange={e => setNewSlider(p => ({ ...p, link_url: e.target.value }))} />
             <label className="mt-1 flex items-center gap-2 border border-dashed border-border rounded-lg p-3 cursor-pointer hover:border-primary/50">
               <Upload className="h-5 w-5 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">{sliderFile ? sliderFile.name : "Choose image…"}</span>
+              <span className="text-sm text-muted-foreground">{sliderFile ? sliderFile.name : "Choose slider image file…"}</span>
               <input type="file" accept="image/*" className="hidden" onChange={e => setSliderFile(e.target.files?.[0] || null)} />
             </label>
             <Button onClick={addSlider}><Plus className="h-4 w-4 mr-1" /> Add Slider</Button>
           </CardContent>
         </Card>
-        {sliders.map(s => (
-          <Card key={s.id} className="overflow-hidden">
-            <div className="flex items-center gap-3 p-3">
-              <img src={s.image_url} alt={s.title || "Slide"} className="h-16 w-24 rounded object-cover" />
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate">{s.title || "Untitled"}</p>
-                <Badge variant={s.is_active ? "default" : "outline"} className="text-xs">{s.is_active ? "Active" : "Hidden"}</Badge>
+
+        <div className="space-y-3">
+          <h3 className="font-bold text-sm text-muted-foreground">Manage Existing Sliders ({sliders.length})</h3>
+          {sliders.map((s, idx) => (
+            <Card key={s.id} className="overflow-hidden border-border bg-card">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img src={s.image_url} alt={s.title || "Slide"} className="h-16 w-28 rounded-lg object-cover border border-border shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-sm truncate">{s.title || "Untitled Slide"}</p>
+                      <Badge variant={s.is_active ? "default" : "outline"} className="text-[10px]">
+                        {s.is_active ? "Active" : "Hidden"}
+                      </Badge>
+                      <span className="text-[11px] text-muted-foreground">Pos: #{idx + 1}</span>
+                    </div>
+                    {s.description && <p className="text-xs text-muted-foreground truncate">{s.description}</p>}
+                    {s.link_url && <p className="text-[11px] text-primary truncate">Link: {s.link_url}</p>}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  {/* Move Up/Down */}
+                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0" disabled={idx === 0} onClick={() => moveSlider(idx, "up")} title="Move Up">
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-8 w-8 p-0" disabled={idx === sliders.length - 1} onClick={() => moveSlider(idx, "down")} title="Move Down">
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </Button>
+
+                  {/* Toggle Active/Inactive */}
+                  <Button
+                    size="sm"
+                    variant={s.is_active ? "outline" : "secondary"}
+                    className="h-8 text-xs gap-1"
+                    onClick={() => toggleSliderActive(s.id, s.is_active)}
+                  >
+                    {s.is_active ? <><EyeOff className="h-3 w-3" /> Hide</> : <><Eye className="h-3 w-3 text-green-500" /> Activate</>}
+                  </Button>
+
+                  {/* Edit Slider */}
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => openEditSlider(s)}>
+                    <Edit2 className="h-3 w-3" /> Edit
+                  </Button>
+
+                  {/* Delete */}
+                  <Button size="sm" variant="destructive" className="h-8 w-8 p-0" onClick={() => deleteSlider(s.id)}>
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
-              <Button size="sm" variant="destructive" onClick={() => deleteSlider(s.id)}><Trash2 className="h-3 w-3" /></Button>
-            </div>
-          </Card>
-        ))}
+            </Card>
+          ))}
+          {sliders.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No sliders configured</p>}
+        </div>
+
+        {/* Edit Slider Dialog */}
+        <Dialog open={editSliderDialogOpen} onOpenChange={setEditSliderDialogOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Edit2 className="h-5 w-5 text-primary" /> Edit Slider Banner
+              </DialogTitle>
+              <DialogDescription>
+                Modify slider text, destination link, active status, or upload a replacement image.
+              </DialogDescription>
+            </DialogHeader>
+
+            {editingSlider && (
+              <form onSubmit={saveEditedSlider} className="space-y-3 pt-2">
+                <div className="space-y-1">
+                  <Label className="text-xs">Slide Title</Label>
+                  <Input
+                    value={editingSlider.title || ""}
+                    onChange={e => setEditingSlider({ ...editingSlider, title: e.target.value })}
+                    placeholder="Slide Headline"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs">Slide Description</Label>
+                  <Input
+                    value={editingSlider.description || ""}
+                    onChange={e => setEditingSlider({ ...editingSlider, description: e.target.value })}
+                    placeholder="Short subtitle or pitch"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs">Link Destination URL</Label>
+                  <Input
+                    value={editingSlider.link_url || ""}
+                    onChange={e => setEditingSlider({ ...editingSlider, link_url: e.target.value })}
+                    placeholder="/tools/proposal or https://..."
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs">Replace Slider Image</Label>
+                  {editingSlider.image_url && (
+                    <div className="relative aspect-[21/9] rounded-lg overflow-hidden border border-border mb-2">
+                      <img src={editingSlider.image_url} alt="Current" className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <label className="flex items-center gap-2 border border-dashed border-border rounded-lg p-2.5 cursor-pointer hover:border-primary/50 text-xs text-muted-foreground">
+                    <Upload className="h-4 w-4" />
+                    <span>{editSliderFile ? editSliderFile.name : "Select new image file to replace..."}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={e => setEditSliderFile(e.target.files?.[0] || null)} />
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-muted/40">
+                  <div className="text-xs">
+                    <div className="font-semibold">Active on Dashboard</div>
+                    <div className="text-[10px] text-muted-foreground">Show in homepage rotating banner</div>
+                  </div>
+                  <Switch
+                    checked={editingSlider.is_active}
+                    onCheckedChange={v => setEditingSlider({ ...editingSlider, is_active: v })}
+                  />
+                </div>
+
+                <Button type="submit" disabled={savingSlider} className="w-full font-bold">
+                  {savingSlider ? "Saving Slider..." : "Save Changes"}
+                </Button>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       </Section>
 
       <Section active={activeTab} when="ads">

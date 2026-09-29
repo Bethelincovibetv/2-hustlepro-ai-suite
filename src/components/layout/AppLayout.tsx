@@ -41,8 +41,9 @@ const NAV: NavItem[] = [
 const BOTTOM_NAV: NavItem[] = [
   { to: "/", icon: Home, label: "Home" },
   { to: "/tools", icon: Wrench, label: "Tools" },
-  { to: "/community", icon: Globe, label: "Community", feature: "community" },
-  { to: "/businesses", icon: Building2, label: "Directory", feature: "business_listings" },
+  { to: "/store", icon: Store, label: "Market" },
+  { to: "/ai", icon: Sparkles, label: "AI Executive" },
+  { to: "/academy", icon: GraduationCap, label: "Academy" },
   { to: "/profile", icon: User, label: "Profile" },
 ];
 
@@ -178,24 +179,51 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Link>
             <div className="flex-1" />
             <NotificationBell />
-            <div className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-semibold">
-              <Zap className="h-3.5 w-3.5 text-accent" />
+            <Link
+              to="/credits"
+              className="flex items-center gap-1.5 rounded-full bg-accent/15 hover:bg-accent/25 border border-accent/30 px-3 py-1.5 text-xs font-bold text-accent transition-all cursor-pointer shadow-sm active:scale-95"
+              title="Open Credit Wallet & Management"
+            >
+              <Zap className="h-3.5 w-3.5 text-accent fill-accent" />
               <span>{user ? credits : 0}</span>
-            </div>
+              <span className="hidden sm:inline font-medium text-[10px] text-accent/80">Credits</span>
+            </Link>
             {!user && (
               <Link to="/auth"><Button size="sm" variant="hero" className="h-8">Sign In</Button></Link>
             )}
           </div>
         </header>
 
-        <main className="flex-1 pb-24 lg:pb-6">{children}</main>
+        <main className="flex-1 pb-28 lg:pb-10">{children}</main>
 
-        <footer className="hidden lg:block border-t border-border py-4 text-center text-xs text-muted-foreground">
-          Powered by Goodgift Digital
+        <footer className="border-t border-border bg-card/40 backdrop-blur-sm text-muted-foreground pb-24 lg:pb-6 pt-6">
+          <div className="container max-w-6xl px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-3">
+              <img src={logo} alt="HustlePro AI" className="h-6 w-6 rounded shadow-sm" />
+              <div>
+                <span className="font-semibold text-foreground">HustlePro AI Suite</span>
+                <span className="mx-2 text-border">•</span>
+                <span>Production Grade AI Goal Engine</span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+              <Link to="/tools" className="hover:text-foreground transition">AI Tools</Link>
+              <Link to="/store" className="hover:text-foreground transition">Marketplace</Link>
+              <Link to="/academy" className="hover:text-foreground transition">Academy</Link>
+              <Link to="/docs" className="hover:text-foreground transition">Guide & Docs</Link>
+              <Link to="/privacy" className="hover:text-foreground transition">Privacy</Link>
+              <Link to="/terms" className="hover:text-foreground transition">Terms</Link>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 font-medium text-[10px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" /> Live & Ready
+              </span>
+              <span className="text-[11px] text-muted-foreground">Powered by Goodgift Digital</span>
+            </div>
+          </div>
         </footer>
-        <p className="lg:hidden text-center text-[10px] text-muted-foreground py-3 pb-20">
-          Powered by Goodgift Digital
-        </p>
       </div>
 
       <PushOptInBanner />
@@ -208,26 +236,42 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      {/* Bottom tab nav (mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md lg:hidden">
-        <div className="flex items-center justify-around h-16 px-2">
-          {bottomItems.map((item) => {
-            const active = pathname === item.to;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[10px] font-medium transition-colors ${
-                  active ? "text-primary" : "text-muted-foreground"
-                }`}
-              >
-                <div className={`h-7 w-12 flex items-center justify-center rounded-full transition-all ${active ? "bg-primary/12" : ""}`}>
-                  <item.icon className="h-5 w-5" />
-                </div>
-                {item.label}
-              </Link>
-            );
-          })}
+      {/* Floating 3D Mobile Bottom Navigation */}
+      <nav className="fixed bottom-3 left-3 right-3 z-50 lg:hidden">
+        <div className="mx-auto max-w-md rounded-2xl border border-white/20 dark:border-white/10 bg-background/90 dark:bg-card/90 backdrop-blur-xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.3),0_0_15px_rgba(220,38,38,0.15)] ring-1 ring-black/5 p-1.5">
+          <div className="flex items-center justify-between">
+            {bottomItems.map((item) => {
+              const active = pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to));
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`group relative flex flex-1 flex-col items-center justify-center py-1 px-1 rounded-xl transition-all duration-200 active:scale-95 ${
+                    active
+                      ? "text-primary font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {/* 3D glow & pill container */}
+                  <div
+                    className={`relative flex h-8 w-10 items-center justify-center rounded-xl transition-all duration-300 ${
+                      active
+                        ? "bg-gradient-to-b from-primary/25 to-primary/10 text-primary shadow-[inset_0_1px_1px_rgba(255,255,255,0.4),0_2px_8px_rgba(220,38,38,0.35)] ring-1 ring-primary/40"
+                        : "group-hover:bg-muted/60"
+                    }`}
+                  >
+                    <item.icon className={`h-4 w-4 transition-transform duration-200 ${active ? "scale-110" : "group-hover:scale-105"}`} />
+                    {active && (
+                      <span className="absolute -bottom-1 h-1 w-3 rounded-full bg-primary shadow-sm" />
+                    )}
+                  </div>
+                  <span className={`text-[9.5px] mt-0.5 tracking-tight ${active ? "text-primary font-bold" : "text-muted-foreground"}`}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>

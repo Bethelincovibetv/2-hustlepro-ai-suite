@@ -66,6 +66,7 @@ import type {
 import {
   Children,
   createContext,
+  forwardRef,
   useCallback,
   useContext,
   useEffect,
@@ -942,175 +943,191 @@ export const PromptInput = ({
 
 export type PromptInputBodyProps = HTMLAttributes<HTMLDivElement>;
 
-export const PromptInputBody = ({
-  className,
-  ...props
-}: PromptInputBodyProps) => (
-  <div className={cn("contents", className)} {...props} />
+export const PromptInputBody = forwardRef<HTMLDivElement, PromptInputBodyProps>(
+  ({ className, ...props }, ref) => (
+    <div ref={ref} className={cn("contents", className)} {...props} />
+  )
 );
+PromptInputBody.displayName = "PromptInputBody";
 
 export type PromptInputTextareaProps = ComponentProps<
   typeof InputGroupTextarea
 >;
 
-export const PromptInputTextarea = ({
-  onChange,
-  onKeyDown,
-  className,
-  placeholder = "What would you like to know?",
-  ...props
-}: PromptInputTextareaProps) => {
-  const controller = useOptionalPromptInputController();
-  const attachments = usePromptInputAttachments();
-  const [isComposing, setIsComposing] = useState(false);
-
-  const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
-    (e) => {
-      // Call the external onKeyDown handler first
-      onKeyDown?.(e);
-
-      // If the external handler prevented default, don't run internal logic
-      if (e.defaultPrevented) {
-        return;
-      }
-
-      if (e.key === "Enter") {
-        if (isComposing || e.nativeEvent.isComposing) {
-          return;
-        }
-        if (e.shiftKey) {
-          return;
-        }
-        e.preventDefault();
-
-        // Check if the submit button is disabled before submitting
-        const { form } = e.currentTarget;
-        const submitButton = form?.querySelector(
-          'button[type="submit"]'
-        ) as HTMLButtonElement | null;
-        if (submitButton?.disabled) {
-          return;
-        }
-
-        form?.requestSubmit();
-      }
-
-      // Remove last attachment when Backspace is pressed and textarea is empty
-      if (
-        e.key === "Backspace" &&
-        e.currentTarget.value === "" &&
-        attachments.files.length > 0
-      ) {
-        e.preventDefault();
-        const lastAttachment = attachments.files.at(-1);
-        if (lastAttachment) {
-          attachments.remove(lastAttachment.id);
-        }
-      }
+export const PromptInputTextarea = forwardRef<
+  HTMLTextAreaElement,
+  PromptInputTextareaProps
+>(
+  (
+    {
+      onChange,
+      onKeyDown,
+      className,
+      placeholder = "What would you like to know?",
+      ...props
     },
-    [onKeyDown, isComposing, attachments]
-  );
+    ref
+  ) => {
+    const controller = useOptionalPromptInputController();
+    const attachments = usePromptInputAttachments();
+    const [isComposing, setIsComposing] = useState(false);
 
-  const handlePaste: ClipboardEventHandler<HTMLTextAreaElement> = useCallback(
-    (event) => {
-      const items = event.clipboardData?.items;
+    const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
+      (e) => {
+        // Call the external onKeyDown handler first
+        onKeyDown?.(e);
 
-      if (!items) {
-        return;
-      }
+        // If the external handler prevented default, don't run internal logic
+        if (e.defaultPrevented) {
+          return;
+        }
 
-      const files: File[] = [];
+        if (e.key === "Enter") {
+          if (isComposing || e.nativeEvent.isComposing) {
+            return;
+          }
+          if (e.shiftKey) {
+            return;
+          }
+          e.preventDefault();
 
-      for (const item of items) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) {
-            files.push(file);
+          // Check if the submit button is disabled before submitting
+          const { form } = e.currentTarget;
+          const submitButton = form?.querySelector(
+            'button[type="submit"]'
+          ) as HTMLButtonElement | null;
+          if (submitButton?.disabled) {
+            return;
+          }
+
+          form?.requestSubmit();
+        }
+
+        // Remove last attachment when Backspace is pressed and textarea is empty
+        if (
+          e.key === "Backspace" &&
+          e.currentTarget.value === "" &&
+          attachments.files.length > 0
+        ) {
+          e.preventDefault();
+          const lastAttachment = attachments.files.at(-1);
+          if (lastAttachment) {
+            attachments.remove(lastAttachment.id);
           }
         }
-      }
+      },
+      [onKeyDown, isComposing, attachments]
+    );
 
-      if (files.length > 0) {
-        event.preventDefault();
-        attachments.add(files);
-      }
-    },
-    [attachments]
-  );
+    const handlePaste: ClipboardEventHandler<HTMLTextAreaElement> = useCallback(
+      (event) => {
+        const items = event.clipboardData?.items;
 
-  const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
-  const handleCompositionStart = useCallback(() => setIsComposing(true), []);
+        if (!items) {
+          return;
+        }
 
-  const controlledProps = controller
-    ? {
-        onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
-          controller.textInput.setInput(e.currentTarget.value);
-          onChange?.(e);
-        },
-        value: controller.textInput.value,
-      }
-    : {
-        onChange,
-      };
+        const files: File[] = [];
 
-  return (
-    <InputGroupTextarea
-      className={cn("field-sizing-content max-h-48 min-h-16", className)}
-      name="message"
-      onCompositionEnd={handleCompositionEnd}
-      onCompositionStart={handleCompositionStart}
-      onKeyDown={handleKeyDown}
-      onPaste={handlePaste}
-      placeholder={placeholder}
-      {...props}
-      {...controlledProps}
-    />
-  );
-};
+        for (const item of items) {
+          if (item.kind === "file") {
+            const file = item.getAsFile();
+            if (file) {
+              files.push(file);
+            }
+          }
+        }
+
+        if (files.length > 0) {
+          event.preventDefault();
+          attachments.add(files);
+        }
+      },
+      [attachments]
+    );
+
+    const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
+    const handleCompositionStart = useCallback(() => setIsComposing(true), []);
+
+    const controlledProps = controller
+      ? {
+          onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
+            controller.textInput.setInput(e.currentTarget.value);
+            onChange?.(e);
+          },
+          value: controller.textInput.value,
+        }
+      : {
+          onChange,
+        };
+
+    return (
+      <InputGroupTextarea
+        ref={ref}
+        className={cn("field-sizing-content max-h-48 min-h-16", className)}
+        name="message"
+        onCompositionEnd={handleCompositionEnd}
+        onCompositionStart={handleCompositionStart}
+        onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
+        placeholder={placeholder}
+        {...props}
+        {...controlledProps}
+      />
+    );
+  }
+);
+PromptInputTextarea.displayName = "PromptInputTextarea";
 
 export type PromptInputHeaderProps = Omit<
   ComponentProps<typeof InputGroupAddon>,
   "align"
 >;
 
-export const PromptInputHeader = ({
-  className,
-  ...props
-}: PromptInputHeaderProps) => (
+export const PromptInputHeader = forwardRef<
+  HTMLDivElement,
+  PromptInputHeaderProps
+>(({ className, ...props }, ref) => (
   <InputGroupAddon
+    ref={ref}
     align="block-end"
     className={cn("order-first flex-wrap gap-1", className)}
     {...props}
   />
-);
+));
+PromptInputHeader.displayName = "PromptInputHeader";
 
 export type PromptInputFooterProps = Omit<
   ComponentProps<typeof InputGroupAddon>,
   "align"
 >;
 
-export const PromptInputFooter = ({
-  className,
-  ...props
-}: PromptInputFooterProps) => (
+export const PromptInputFooter = forwardRef<
+  HTMLDivElement,
+  PromptInputFooterProps
+>(({ className, ...props }, ref) => (
   <InputGroupAddon
+    ref={ref}
     align="block-end"
     className={cn("justify-between gap-1", className)}
     {...props}
   />
-);
+));
+PromptInputFooter.displayName = "PromptInputFooter";
 
 export type PromptInputToolsProps = HTMLAttributes<HTMLDivElement>;
 
-export const PromptInputTools = ({
-  className,
-  ...props
-}: PromptInputToolsProps) => (
+export const PromptInputTools = forwardRef<
+  HTMLDivElement,
+  PromptInputToolsProps
+>(({ className, ...props }, ref) => (
   <div
+    ref={ref}
     className={cn("flex min-w-0 items-center gap-1", className)}
     {...props}
   />
-);
+));
+PromptInputTools.displayName = "PromptInputTools";
 
 export type PromptInputButtonTooltip =
   | string
@@ -1124,18 +1141,16 @@ export type PromptInputButtonProps = ComponentProps<typeof InputGroupButton> & {
   tooltip?: PromptInputButtonTooltip;
 };
 
-export const PromptInputButton = ({
-  variant = "ghost",
-  className,
-  size,
-  tooltip,
-  ...props
-}: PromptInputButtonProps) => {
+export const PromptInputButton = forwardRef<
+  HTMLButtonElement,
+  PromptInputButtonProps
+>(({ variant = "ghost", className, size, tooltip, ...props }, ref) => {
   const newSize =
     size ?? (Children.count(props.children) > 1 ? "sm" : "icon-sm");
 
   const button = (
     <InputGroupButton
+      ref={ref}
       className={cn(className)}
       size={newSize}
       type="button"
@@ -1164,7 +1179,8 @@ export const PromptInputButton = ({
       </TooltipContent>
     </Tooltip>
   );
-};
+});
+PromptInputButton.displayName = "PromptInputButton";
 
 export type PromptInputActionMenuProps = ComponentProps<typeof DropdownMenu>;
 export const PromptInputActionMenu = (props: PromptInputActionMenuProps) => (
@@ -1173,17 +1189,17 @@ export const PromptInputActionMenu = (props: PromptInputActionMenuProps) => (
 
 export type PromptInputActionMenuTriggerProps = PromptInputButtonProps;
 
-export const PromptInputActionMenuTrigger = ({
-  className,
-  children,
-  ...props
-}: PromptInputActionMenuTriggerProps) => (
+export const PromptInputActionMenuTrigger = forwardRef<
+  HTMLButtonElement,
+  PromptInputActionMenuTriggerProps
+>(({ className, children, ...props }, ref) => (
   <DropdownMenuTrigger asChild>
-    <PromptInputButton className={className} {...props}>
+    <PromptInputButton ref={ref} className={className} {...props}>
       {children ?? <PlusIcon className="size-4" />}
     </PromptInputButton>
   </DropdownMenuTrigger>
-);
+));
+PromptInputActionMenuTrigger.displayName = "PromptInputActionMenuTrigger";
 
 export type PromptInputActionMenuContentProps = ComponentProps<
   typeof DropdownMenuContent
@@ -1213,54 +1229,64 @@ export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
   onStop?: () => void;
 };
 
-export const PromptInputSubmit = ({
-  className,
-  variant = "default",
-  size = "icon-sm",
-  status,
-  onStop,
-  onClick,
-  children,
-  ...props
-}: PromptInputSubmitProps) => {
-  const isGenerating = status === "submitted" || status === "streaming";
-
-  let Icon = <CornerDownLeftIcon className="size-4" />;
-
-  if (status === "submitted") {
-    Icon = <Spinner />;
-  } else if (status === "streaming") {
-    Icon = <SquareIcon className="size-4" />;
-  } else if (status === "error") {
-    Icon = <XIcon className="size-4" />;
-  }
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (isGenerating && onStop) {
-        e.preventDefault();
-        onStop();
-        return;
-      }
-      onClick?.(e);
+export const PromptInputSubmit = forwardRef<
+  HTMLButtonElement,
+  PromptInputSubmitProps
+>(
+  (
+    {
+      className,
+      variant = "default",
+      size = "icon-sm",
+      status,
+      onStop,
+      onClick,
+      children,
+      ...props
     },
-    [isGenerating, onStop, onClick]
-  );
+    ref
+  ) => {
+    const isGenerating = status === "submitted" || status === "streaming";
 
-  return (
-    <InputGroupButton
-      aria-label={isGenerating ? "Stop" : "Submit"}
-      className={cn(className)}
-      onClick={handleClick}
-      size={size}
-      type={isGenerating && onStop ? "button" : "submit"}
-      variant={variant}
-      {...props}
-    >
-      {children ?? Icon}
-    </InputGroupButton>
-  );
-};
+    let Icon = <CornerDownLeftIcon className="size-4" />;
+
+    if (status === "submitted") {
+      Icon = <Spinner />;
+    } else if (status === "streaming") {
+      Icon = <SquareIcon className="size-4" />;
+    } else if (status === "error") {
+      Icon = <XIcon className="size-4" />;
+    }
+
+    const handleClick = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (isGenerating && onStop) {
+          e.preventDefault();
+          onStop();
+          return;
+        }
+        onClick?.(e);
+      },
+      [isGenerating, onStop, onClick]
+    );
+
+    return (
+      <InputGroupButton
+        ref={ref}
+        aria-label={isGenerating ? "Stop" : "Submit"}
+        className={cn(className)}
+        onClick={handleClick}
+        size={size}
+        type={isGenerating && onStop ? "button" : "submit"}
+        variant={variant}
+        {...props}
+      >
+        {children ?? Icon}
+      </InputGroupButton>
+    );
+  }
+);
+PromptInputSubmit.displayName = "PromptInputSubmit";
 
 export type PromptInputSelectProps = ComponentProps<typeof Select>;
 
