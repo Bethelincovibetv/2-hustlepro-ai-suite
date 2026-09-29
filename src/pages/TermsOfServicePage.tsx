@@ -1,72 +1,120 @@
+import AppLayout from "@/components/layout/AppLayout";
+import { Link } from "react-router-dom";
+import { FileText, ArrowLeft, Scale, CheckCircle2, ShieldAlert, Zap, Store, Megaphone, HelpCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
 export default function TermsOfServicePage() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container max-w-3xl py-12 px-4">
-        <h1 className="text-3xl font-display font-bold text-foreground mb-2">Terms of Service</h1>
-        <p className="text-muted-foreground mb-8">Last updated: April 4, 2026</p>
+    <AppLayout>
+      <div className="container max-w-4xl py-6 sm:py-10 space-y-8">
+        {/* Navigation & Header */}
+        <div className="space-y-4">
+          <Link to="/">
+            <Button variant="ghost" size="sm" className="text-xs -ml-2 text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Dashboard
+            </Button>
+          </Link>
 
-        <div className="prose prose-sm max-w-none text-foreground/90 space-y-6">
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">1. Acceptance of Terms</h2>
-            <p>By accessing or using HustlePro AI, you agree to be bound by these Terms of Service. If you do not agree, you may not use the platform. HustlePro AI is a product of Goodgift Digital.</p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
+                <Scale className="h-3.5 w-3.5" />
+                <span>Platform Governance & Terms</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-foreground">
+                Terms of Service
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Terms and conditions governing the use of HustlePro AI applications, credit economy, and services.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs px-3 py-1 font-medium bg-card">
+                Updated: April 2026
+              </Badge>
+            </div>
+          </div>
+        </div>
+
+        {/* Terms Body */}
+        <div className="space-y-8 text-foreground/90 leading-relaxed text-sm sm:text-base">
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <h2>1. Agreement & Acceptance</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              By accessing, browsing, or utilizing HustlePro AI ("the Platform"), operated by Goodgift Digital, you agree to comply with and be bound by these Terms of Service. If you do not agree with any part of these terms, you must discontinue your use of the platform immediately.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">2. Account Registration</h2>
-            <p>You must provide accurate information when creating an account. You are responsible for maintaining the security of your account credentials. You must be at least 16 years old to use this platform.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Zap className="h-5 w-5 text-primary" />
+              <h2>2. Credit Wallet Economy & Resource Quotas</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              HustlePro AI operates an on-demand credit economy for compute-heavy AI tasks, ad campaigns, and marketplace unlocks. New accounts receive daily bonus credits, and additional credits can be acquired from verified platform vendors or peer transfers. Credits are digital utility tokens within the app and do not constitute legal tender or refundable cash balances.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">3. Credit System</h2>
-            <p>HustlePro AI operates on a credit-based system. New users receive 3 free daily credits. Additional credits can be purchased from approved credit vendors listed on the platform. Credits are non-refundable and non-transferable unless otherwise stated.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <FileText className="h-5 w-5 text-primary" />
+              <h2>3. AI Execution & Commercial Content Rights</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              You maintain full commercial rights to monetize, publish, distribute, and execute strategies, sales copy, business proposals, and design assets generated on the platform. Users are responsible for evaluating AI outputs for domain accuracy and ensuring generated materials comply with local regulations.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">4. AI-Generated Content</h2>
-            <p>You retain ownership of all content generated using our tools. You are solely responsible for how you use generated content. We do not guarantee that AI-generated content is free from errors, and you should review all output before use in professional or commercial contexts.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Store className="h-5 w-5 text-primary" />
+              <h2>4. Digital Marketplace & Seller Guidelines</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Creators and business owners publishing templates, applications, or consulting services to the App Store marketplace warrant that their listings contain authentic materials, active fulfillment links, and adhere to intellectual property standards. HustlePro AI reserves the right to moderate or remove non-compliant listings.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">5. Sales Pages & Digital Products</h2>
-            <p>You may use the Sales Page Builder to create and publish product pages. You are solely responsible for the products and services you sell. HustlePro AI is not liable for transactions between sellers and buyers. Payment processing is handled by Paystack, and you must comply with their terms.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Megaphone className="h-5 w-5 text-primary" />
+              <h2>5. Advertising Network & Campaign Standards</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Sponsored banner campaigns submitted to the GGD Ad Network must meet truth-in-advertising guidelines. Campaigns promoting fraudulent schemes, deceptive claims, malicious software, or restricted goods will be rejected without credit reimbursement.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">6. Advertisement Network (GGD Ad Network)</h2>
-            <p>Users may create sponsored advertisements that are displayed across the platform and partner sites. Ad placement is subject to admin approval. Ad credits are consumed based on the selected duration. We reserve the right to reject or remove any advertisement that violates our guidelines.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <ShieldAlert className="h-5 w-5 text-primary" />
+              <h2>6. Prohibited Activities & Account Integrity</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Users may not engage in automated scraping, unauthorized reverse engineering, abusive traffic generation, or systematic bypassing of credit consumption boundaries. Violations will result in immediate suspension and loss of platform access.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">7. Credit Vendors</h2>
-            <p>Approved vendors may sell credits on the platform. Vendor status is granted by the admin team. Vendors must maintain accurate pricing and respond to customers promptly. Vendor status can be revoked for policy violations.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">8. Prohibited Conduct</h2>
-            <p>You may not use the platform to generate illegal, harmful, or misleading content. You may not attempt to exploit, hack, or reverse-engineer the platform. Spamming, abuse of the credit system, or harassment of other users will result in account suspension.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">9. Limitation of Liability</h2>
-            <p>HustlePro AI and Goodgift Digital are provided "as is" without warranties of any kind. We are not liable for any indirect, incidental, or consequential damages arising from your use of the platform. Our total liability shall not exceed the amount you have paid to use the platform in the preceding 12 months.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">10. Termination</h2>
-            <p>We may suspend or terminate your account at any time for violation of these terms. You may delete your account at any time through your profile settings. Upon termination, your remaining credits will be forfeited.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">11. Changes to Terms</h2>
-            <p>We may update these terms at any time. Continued use of the platform after changes constitutes acceptance. We will notify users of significant changes via email or in-app notification.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">12. Contact</h2>
-            <p>For questions regarding these terms, contact us at support@goodgiftdigital.com or through the in-app chat.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <HelpCircle className="h-5 w-5 text-primary" />
+              <h2>7. Customer Inquiries & Dispute Resolution</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              For billing questions, vendor disputes, or terms clarification, please contact our support desk at{" "}
+              <a href="mailto:support@goodgiftdigital.com" className="text-primary font-medium underline underline-offset-4">
+                support@goodgiftdigital.com
+              </a>{" "}
+              or message the 24/7 in-app support team.
+            </p>
           </section>
         </div>
       </div>
-    </div>
+    </AppLayout>
   );
 }

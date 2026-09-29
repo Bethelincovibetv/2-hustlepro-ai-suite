@@ -340,8 +340,28 @@ export default function AdminPage() {
   };
 
   const toggleFeature = async (id: string, enabled: boolean) => {
-    await supabase.from("feature_toggles").update({ is_enabled: !enabled } as any).eq("id", id);
+    const { error } = await supabase.from("feature_toggles").update({ is_enabled: !enabled } as any).eq("id", id);
+    if (error) return toast.error(error.message);
     setToggles(prev => prev.map(t => t.id === id ? { ...t, is_enabled: !enabled } : t));
+    toast.success(!enabled ? "Feature enabled" : "Feature disabled");
+  };
+
+  const toggleLegalMenu = async (currentStatus: boolean) => {
+    const existing = toggles.find(t => t.feature_key === "legal_pages");
+    if (existing) {
+      await toggleFeature(existing.id, currentStatus);
+    } else {
+      const { data, error } = await supabase.from("feature_toggles").insert({
+        feature_key: "legal_pages",
+        label: "Legal Pages in Navigation Menu",
+        is_enabled: !currentStatus,
+      } as any).select().single();
+      if (error) return toast.error(error.message);
+      if (data) {
+        setToggles(prev => [...prev, data as FeatureToggle]);
+        toast.success(!currentStatus ? "Legal pages enabled in navigation menu" : "Legal pages hidden from navigation menu");
+      }
+    }
   };
 
   const savePlatformSetting = async (key: string, value: any) => {
@@ -738,18 +758,61 @@ export default function AdminPage() {
       </Section>
 
       <Section active={activeTab} when="toggles">
-        {toggles.map(t => (
-          <Card key={t.id}>
-            <CardContent className="py-3 flex items-center justify-between">
-              <div>
-                <p className="font-semibold text-sm">{t.label}</p>
-                <p className="text-xs text-muted-foreground">{t.feature_key}</p>
-              </div>
-              <Switch checked={t.is_enabled} onCheckedChange={() => toggleFeature(t.id, t.is_enabled)} />
-            </CardContent>
-          </Card>
-        ))}
-        {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No feature toggles configured</p>}
+        <div className="space-y-4">
+          {/* Dedicated Legal Navigation Menu Switch */}
+          {(() => {
+            const legalToggle = toggles.find(t => t.feature_key === "legal_pages");
+            const isLegalActive = legalToggle ? legalToggle.is_enabled : true;
+
+            return (
+              <Card className="border-primary/30 bg-gradient-to-r from-card to-primary/5 shadow-xs">
+                <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-sm text-foreground">User-Facing Menu: Legal & Compliance Pages</p>
+                      <Badge variant={isLegalActive ? "default" : "secondary"} className="text-[10px]">
+                        {isLegalActive ? "Visible in Sidebar" : "Hidden from Sidebar"}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Controls whether the "Legal" menu group (Privacy Policy <code className="text-[11px] bg-muted px-1 rounded">/privacy</code> and Terms of Service <code className="text-[11px] bg-muted px-1 rounded">/terms</code>) appears in the main user navigation sidebar.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
+                    <span className="text-xs font-medium text-muted-foreground">{isLegalActive ? "Active" : "Disabled"}</span>
+                    <Switch
+                      checked={isLegalActive}
+                      onCheckedChange={() => toggleLegalMenu(isLegalActive)}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          <div className="pt-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">All System Feature Flags</h3>
+            <div className="space-y-2">
+              {toggles.filter(t => t.feature_key !== "legal_pages").map(t => (
+                <Card key={t.id} className="hover:border-border/80 transition-colors">
+                  <CardContent className="py-3.5 flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm truncate">{t.label}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{t.feature_key}</p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <Badge variant={t.is_enabled ? "outline" : "secondary"} className="text-[10px]">
+                        {t.is_enabled ? "Enabled" : "Disabled"}
+                      </Badge>
+                      <Switch checked={t.is_enabled} onCheckedChange={() => toggleFeature(t.id, t.is_enabled)} />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {toggles.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No additional feature toggles configured</p>}
+            </div>
+          </div>
+        </div>
       </Section>
 
       <UserDetailSheet

@@ -90,7 +90,7 @@ export default function AdminLayout({
   // Realtime: notify admin of incoming chat messages
   useEffect(() => {
     if (!user) return;
-    const ch = supabase.channel(`admin-incoming-${user.id}`)
+    const ch = supabase.channel(`admin-incoming-${user.id}-${Math.random().toString(36).slice(2, 7)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `receiver_id=eq.${user.id}` }, (p: any) => {
         const m = p.new;
         if (m.sender_id === user.id) return;

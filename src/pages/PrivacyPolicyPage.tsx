@@ -1,52 +1,120 @@
+import AppLayout from "@/components/layout/AppLayout";
+import { Link } from "react-router-dom";
+import { ShieldCheck, ArrowLeft, Lock, FileCheck, Eye, Database, Server, UserCheck, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container max-w-3xl py-12 px-4">
-        <h1 className="text-3xl font-display font-bold text-foreground mb-2">Privacy Policy</h1>
-        <p className="text-muted-foreground mb-8">Last updated: April 4, 2026</p>
+    <AppLayout>
+      <div className="container max-w-4xl py-6 sm:py-10 space-y-8">
+        {/* Navigation & Header */}
+        <div className="space-y-4">
+          <Link to="/">
+            <Button variant="ghost" size="sm" className="text-xs -ml-2 text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Dashboard
+            </Button>
+          </Link>
 
-        <div className="prose prose-sm max-w-none text-foreground/90 space-y-6">
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">1. Information We Collect</h2>
-            <p>When you create an account, we collect your email address and display name. When you use our AI tools, we process the input you provide to generate content. We also collect usage data such as which tools you use and how often.</p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Legal & Trust Center</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-foreground">
+                Privacy Policy
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                How HustlePro AI collects, processes, encrypts, and respects your data.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-xs px-3 py-1 font-medium bg-card">
+                Effective: April 2026
+              </Badge>
+            </div>
+          </div>
+        </div>
+
+        {/* Policy Body */}
+        <div className="space-y-8 text-foreground/90 leading-relaxed text-sm sm:text-base">
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Database className="h-5 w-5 text-primary" />
+              <h2>1. Information We Collect</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              When you register for an account on HustlePro AI, we collect your authentication credentials (email address, display name, and optional avatar). When utilizing our generative AI tools, execution agents, and marketplace workflows, we securely store your prompt parameters, generated strategies, and transaction records so that you can revisit and execute them seamlessly.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">2. How We Use Your Information</h2>
-            <p>We use your information to provide and improve our services, including generating AI content, managing your account, processing transactions through third-party payment providers (such as Paystack), and communicating important updates about the platform.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <FileCheck className="h-5 w-5 text-primary" />
+              <h2>2. How We Use Your Information</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Your information is used strictly to deliver and refine the platform capabilities: powering AI goal coaching, managing credit wallet balances, processing digital product access keys, facilitating peer-to-peer collaborator messages, and issuing system alerts. We never sell your personally identifiable data to data brokers or advertising exchanges.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">3. Data Storage & Security</h2>
-            <p>Your data is stored securely using industry-standard encryption and access controls. We use Lovable Cloud infrastructure to ensure your information is protected. We do not sell your personal data to third parties.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Lock className="h-5 w-5 text-primary" />
+              <h2>3. Data Encryption & Cloud Security</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              All data transmitted between your device and HustlePro AI is encrypted in transit using Transport Layer Security (TLS 1.3) and encrypted at rest with industry-standard cryptographic algorithms. Strict Row-Level Security (RLS) policies enforce database isolation, ensuring only authorized owners access private documents, invoices, and wallet tokens.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">4. AI-Generated Content</h2>
-            <p>Content generated using our AI tools belongs to you. We do not claim ownership over any content you create. However, we may use anonymized usage patterns to improve our AI models and services.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Server className="h-5 w-5 text-primary" />
+              <h2>4. Intellectual Property & AI Generation Ownership</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              You maintain full intellectual property rights and commercial ownership over the business plans, copy, code snippets, marketing proposals, and media generated through your HustlePro AI account. You may freely use, publish, monetize, and distribute the generated artifacts without royalty obligations to HustlePro AI.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">5. Third-Party Services</h2>
-            <p>We integrate with third-party services including payment processors (Paystack) and AI providers. These services have their own privacy policies, and we encourage you to review them. We only share the minimum data necessary for these services to function.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Eye className="h-5 w-5 text-primary" />
+              <h2>5. Third-Party Integrations & Payment Gateways</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              We interface with trusted third-party providers for critical functions including payment processing (Paystack) and high-performance inference APIs (Google Vertex AI / Gemini). These entities handle your information pursuant to strict enterprise data protection agreements.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">6. Cookies & Tracking</h2>
-            <p>We use essential cookies to maintain your session and preferences. We do not use third-party tracking cookies for advertising purposes.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <UserCheck className="h-5 w-5 text-primary" />
+              <h2>6. User Data Rights & Portability</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              Under applicable data protection regulations (including GDPR and CCPA), you have the right to inspect, export, update, or permanently delete your account data at any time from your Profile & Settings hub.
+            </p>
           </section>
 
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">7. Your Rights</h2>
-            <p>You have the right to access, update, or delete your personal data at any time through your profile settings. You may also request a complete export of your data by contacting our support team.</p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-foreground">8. Contact Us</h2>
-            <p>If you have questions about this Privacy Policy, please contact us at support@goodgiftdigital.com or through the in-app chat system.</p>
+          <section className="space-y-3 rounded-2xl border border-border/80 bg-card/60 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 text-foreground font-bold text-lg">
+              <Mail className="h-5 w-5 text-primary" />
+              <h2>7. Privacy Contact & Legal Inquiries</h2>
+            </div>
+            <p className="text-muted-foreground text-sm sm:text-base">
+              If you have any questions regarding this Privacy Policy or require assistance with your account data, please contact our compliance desk at{" "}
+              <a href="mailto:support@goodgiftdigital.com" className="text-primary font-medium underline underline-offset-4">
+                support@goodgiftdigital.com
+              </a>{" "}
+              or message our team directly via the in-app Support Chat.
+            </p>
           </section>
         </div>
       </div>
-    </div>
+    </AppLayout>
   );
 }

@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Home, Wrench, Users, User, Zap, LogOut, Shield, Globe, Building2, Store,
   ShoppingBag, BookOpen, Megaphone, Menu, X, ChevronRight, MessageCircle, LayoutTemplate, Handshake, Receipt, BarChart3, Bot,
-  Sparkles, Target, GraduationCap,
+  Sparkles, Target, GraduationCap, ShieldCheck, FileText, Bell,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
@@ -33,9 +33,12 @@ const NAV: NavItem[] = [
   { to: "/profile/sales-pages", icon: ShoppingBag, label: "My Sales Pages", group: "Earn", feature: "sales_page" },
   { to: "/my-website", icon: LayoutTemplate, label: "My Website", group: "Earn" },
   { to: "/tools/invoice", icon: Receipt, label: "Invoices", group: "Earn", feature: "invoice_generator" },
-  { to: "/docs", icon: BookOpen, label: "Docs", group: "Account" },
-  { to: "/profile", icon: User, label: "Profile", group: "Account" },
+  { to: "/notifications", icon: Bell, label: "Notifications", group: "Account" },
+  { to: "/docs", icon: BookOpen, label: "Documentation", group: "Account" },
+  { to: "/profile", icon: User, label: "Profile & Settings", group: "Account" },
   { to: "/chat?support=1", icon: MessageCircle, label: "Contact Support", group: "Account", feature: "chat" },
+  { to: "/privacy", icon: ShieldCheck, label: "Privacy Policy", group: "Legal", feature: "legal_pages" },
+  { to: "/terms", icon: FileText, label: "Terms of Service", group: "Legal", feature: "legal_pages" },
 ];
 
 const BOTTOM_NAV: NavItem[] = [
@@ -52,68 +55,81 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const { isAdmin, user } = useAuth();
   const { isEnabled } = useFeatureToggles();
   const [isVendor, setIsVendor] = useState(false);
+
   useEffect(() => {
     if (!user) { setIsVendor(false); return; }
     supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "vendor").maybeSingle()
       .then(({ data }) => setIsVendor(!!data));
   }, [user]);
+
   const items = NAV.filter((n) => !n.feature || isEnabled(n.feature));
   const groups = Array.from(new Set(items.map((n) => n.group || "Main")));
+
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-4">
-      {groups.map((g) => (
-        <div key={g} className="mb-5">
-          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">{g}</p>
-          <div className="space-y-1">
-            {items.filter((n) => (n.group || "Main") === g).map((item) => {
-              const active = pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={onNavigate}
-                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  }`}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">{item.label}</span>
-                  {active && <ChevronRight className="h-3.5 w-3.5" />}
-                </Link>
-              );
-            })}
+    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+      {groups.map((g) => {
+        const groupItems = items.filter((n) => (n.group || "Main") === g);
+        if (groupItems.length === 0) return null;
+
+        return (
+          <div key={g} className="space-y-1">
+            <p className="px-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sidebar-foreground/60">
+              {g}
+            </p>
+            <div className="space-y-0.5">
+              {groupItems.map((item) => {
+                const active = pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to));
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={onNavigate}
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
+                      active
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground font-semibold shadow-xs"
+                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    }`}
+                  >
+                    <item.icon className={`h-4 w-4 shrink-0 transition-transform ${active ? "scale-110" : "group-hover:scale-105"}`} />
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {active && <ChevronRight className="h-3.5 w-3.5 opacity-80" />}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
+
       {isAdmin && (
-        <div className="mb-5">
-          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">Admin</p>
+        <div className="pt-2 border-t border-sidebar-border/60">
+          <p className="px-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sidebar-foreground/60">Admin</p>
           <Link
             to="/admin"
             onClick={onNavigate}
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium bg-accent/15 text-accent hover:bg-accent/25 transition-colors"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium bg-accent/15 text-accent hover:bg-accent/25 transition-colors shadow-xs"
           >
             <Shield className="h-4 w-4" />
-            Admin Portal
+            <span className="flex-1">Admin Portal</span>
+            <ChevronRight className="h-3.5 w-3.5 opacity-70" />
           </Link>
         </div>
       )}
+
       {isVendor && (
-        <div className="mb-5">
-          <p className="px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">Vendor</p>
+        <div className="pt-2">
+          <p className="px-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sidebar-foreground/60">Vendor</p>
           <Link
             to="/vendor-portal"
             onClick={onNavigate}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
               pathname === "/vendor-portal"
-                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-xs"
                 : "bg-primary/10 text-primary hover:bg-primary/20"
             }`}
           >
             <Store className="h-4 w-4" />
-            Vendor Portal
+            <span className="flex-1">Vendor Portal</span>
           </Link>
         </div>
       )}
@@ -125,22 +141,27 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { user, signOut } = useAuth();
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center gap-2 px-5 h-16 border-b border-sidebar-border">
-        <img src={logo} alt="HustlePro AI" className="h-8 w-8 rounded" />
+      <div className="flex items-center gap-2.5 px-5 h-16 border-b border-sidebar-border shrink-0">
+        <img src={logo} alt="HustlePro AI" className="h-8 w-8 rounded-lg shadow-sm ring-1 ring-border" />
         <div className="leading-tight">
-          <p className="font-display font-bold text-sm">HustlePro AI</p>
-          <p className="text-[10px] text-sidebar-foreground/60">Make money with AI</p>
+          <p className="font-display font-bold text-sm tracking-tight">HustlePro AI</p>
+          <p className="text-[10px] text-sidebar-foreground/60 font-medium">Production AI Business Suite</p>
         </div>
       </div>
       <NavList onNavigate={onNavigate} />
-      <div className="border-t border-sidebar-border p-3">
+      <div className="border-t border-sidebar-border p-3 shrink-0">
         {user ? (
-          <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={signOut}
+            className="w-full justify-start text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent rounded-xl"
+          >
             <LogOut className="h-4 w-4 mr-2" /> Sign Out
           </Button>
         ) : (
           <Link to="/auth" onClick={onNavigate}>
-            <Button variant="hero" size="sm" className="w-full">Sign In</Button>
+            <Button variant="hero" size="sm" className="w-full rounded-xl">Sign In</Button>
           </Link>
         )}
       </div>
@@ -156,7 +177,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const bottomItems = BOTTOM_NAV.filter((n) => !n.feature || isEnabled(n.feature));
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="min-h-screen flex bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border sticky top-0 h-screen">
         <SidebarContent />
@@ -168,59 +189,58 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <div className="flex h-full items-center gap-2 px-3 sm:px-5">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted transition"
+              className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-muted transition"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
             <Link to="/" className="lg:hidden flex items-center gap-2">
-              <img src={logo} alt="" className="h-7 w-7 rounded" />
-              <span className="font-display font-bold text-sm">HustlePro</span>
+              <img src={logo} alt="" className="h-7 w-7 rounded-lg" />
+              <span className="font-display font-bold text-sm tracking-tight">HustlePro</span>
             </Link>
             <div className="flex-1" />
+
+            {/* Notification Bell Upgrade */}
             <NotificationBell />
+
+            {/* Credit Wallet Badge & direct hub entry */}
             <Link
               to="/credits"
-              className="flex items-center gap-1.5 rounded-full bg-accent/15 hover:bg-accent/25 border border-accent/30 px-3 py-1.5 text-xs font-bold text-accent transition-all cursor-pointer shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 rounded-xl bg-accent/15 hover:bg-accent/25 border border-accent/30 px-3 py-1.5 text-xs font-bold text-accent transition-all cursor-pointer shadow-xs active:scale-95"
               title="Open Credit Wallet & Management"
             >
               <Zap className="h-3.5 w-3.5 text-accent fill-accent" />
               <span>{user ? credits : 0}</span>
-              <span className="hidden sm:inline font-medium text-[10px] text-accent/80">Credits</span>
+              <span className="hidden sm:inline font-semibold text-[10px] text-accent/90">Credits</span>
             </Link>
+
             {!user && (
-              <Link to="/auth"><Button size="sm" variant="hero" className="h-8">Sign In</Button></Link>
+              <Link to="/auth">
+                <Button size="sm" variant="hero" className="h-9 px-4 rounded-xl font-semibold">Sign In</Button>
+              </Link>
             )}
           </div>
         </header>
 
         <main className="flex-1 pb-28 lg:pb-10">{children}</main>
 
+        {/* Clean, Refined Footer without short links */}
         <footer className="border-t border-border bg-card/40 backdrop-blur-sm text-muted-foreground pb-24 lg:pb-6 pt-6">
-          <div className="container max-w-6xl px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
+          <div className="container max-w-6xl px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
-              <img src={logo} alt="HustlePro AI" className="h-6 w-6 rounded shadow-sm" />
-              <div>
+              <img src={logo} alt="HustlePro AI" className="h-6 w-6 rounded-md shadow-xs" />
+              <div className="flex items-center gap-2">
                 <span className="font-semibold text-foreground">HustlePro AI Suite</span>
-                <span className="mx-2 text-border">•</span>
-                <span>Production Grade AI Goal Engine</span>
+                <span className="text-border">•</span>
+                <span>Production AI Goal & Execution Engine</span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
-              <Link to="/tools" className="hover:text-foreground transition">AI Tools</Link>
-              <Link to="/store" className="hover:text-foreground transition">Marketplace</Link>
-              <Link to="/academy" className="hover:text-foreground transition">Academy</Link>
-              <Link to="/docs" className="hover:text-foreground transition">Guide & Docs</Link>
-              <Link to="/privacy" className="hover:text-foreground transition">Privacy</Link>
-              <Link to="/terms" className="hover:text-foreground transition">Terms</Link>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-500/10 text-green-600 dark:text-green-400 font-medium text-[10px]">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" /> Live & Ready
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium text-[10px] border border-emerald-500/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" /> Live & Ready
               </span>
-              <span className="text-[11px] text-muted-foreground">Powered by Goodgift Digital</span>
+              <span className="text-[11px] text-muted-foreground">© {new Date().getFullYear()} Goodgift Digital</span>
             </div>
           </div>
         </footer>
@@ -252,7 +272,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {/* 3D glow & pill container */}
                   <div
                     className={`relative flex h-8 w-10 items-center justify-center rounded-xl transition-all duration-300 ${
                       active
@@ -262,7 +281,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                   >
                     <item.icon className={`h-4 w-4 transition-transform duration-200 ${active ? "scale-110" : "group-hover:scale-105"}`} />
                     {active && (
-                      <span className="absolute -bottom-1 h-1 w-3 rounded-full bg-primary shadow-sm" />
+                      <span className="absolute -bottom-1 h-1 w-3 rounded-full bg-primary shadow-xs" />
                     )}
                   </div>
                   <span className={`text-[9.5px] mt-0.5 tracking-tight ${active ? "text-primary font-bold" : "text-muted-foreground"}`}>

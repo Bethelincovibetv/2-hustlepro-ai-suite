@@ -47,6 +47,7 @@ import AcademyPage from "./pages/academy/AcademyPage";
 import CreditManagementPage from "./pages/CreditManagementPage";
 import ProductManagePage from "./pages/ProductManagePage";
 import ProductOfferPage from "./pages/ProductOfferPage";
+import NotificationsPage from "./pages/NotificationsPage";
 import MyWebsitePage from "./pages/MyWebsitePage";
 import WebsiteOrdersPage from "./pages/WebsiteOrdersPage";
 import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
@@ -98,6 +99,7 @@ const App = () => (
             <Route path="/marketplace/manage" element={<ProductManagePage />} />
             <Route path="/credits" element={<CreditManagementPage />} />
             <Route path="/wallet" element={<CreditManagementPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/businesses" element={<BusinessListingsPage />} />
             <Route path="/businesses/:slug" element={<BusinessDetailPage />} />
             <Route path="/collabs" element={<CollabsPage />} />
