@@ -26,10 +26,16 @@ function encodeBase64Url(value: string) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function encodeBase64(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+  return btoa(binary);
+}
+
 function headerValue(value: string) {
   const clean = value.replace(/[\r\n]/g, " ");
   if (/^[\x00-\x7F]*$/.test(clean)) return clean;
-  return `=?UTF-8?B?${encodeBase64Url(clean)}?=`;
+  return `=?UTF-8?B?${encodeBase64(clean)}?=`;
 }
 
 function rawEmail({ sender, to, subject, body }: { sender: string; to: string; subject: string; body: string }) {
