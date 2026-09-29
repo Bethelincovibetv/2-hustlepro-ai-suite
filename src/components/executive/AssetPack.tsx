@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { setPrefill } from "@/lib/prefill";
+import SendEmailDialog from "@/components/email/SendEmailDialog";
 import {
   MessageSquare, Mail, Facebook, Instagram, Linkedin, Megaphone, Video,
   FileText, Layout, Hash, Target, Copy, Check, Pencil, ExternalLink, Download,
@@ -68,6 +69,7 @@ export default function AssetPack({ subject, assets }: { subject: string; assets
   const [edited, setEdited] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   const valueOf = (key: string) => edited[key] ?? toText(assets[key]);
 
@@ -152,10 +154,21 @@ export default function AssetPack({ subject, assets }: { subject: string; assets
                   Open in {f.tool.name}
                 </Button>
               )}
+              {f.key === "email_body" && (
+                <Button size="sm" variant="hero" onClick={() => setEmailOpen(true)}>
+                  <Mail className="mr-1.5 h-3.5 w-3.5" /> Send via Gmail
+                </Button>
+              )}
             </div>
           </div>
         ))}
       </div>
+      <SendEmailDialog
+        open={emailOpen}
+        onOpenChange={setEmailOpen}
+        initialSubject={toText(assets.email_subject) || subject}
+        initialBody={valueOf("email_body")}
+      />
     </Card>
   );
 }

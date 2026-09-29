@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Mail, Copy } from "lucide-react";
+import { Loader2, Mail, Copy, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
 import { consumePrefill } from "@/lib/prefill";
+import SendEmailDialog from "@/components/email/SendEmailDialog";
 
 export default function EmailMarketingPage() {
   const [product, setProduct] = useState("");
@@ -18,6 +19,7 @@ export default function EmailMarketingPage() {
   const [goal, setGoal] = useState("");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const { deductCredit } = useAuth();
 
   useEffect(() => {
@@ -73,12 +75,21 @@ Include: compelling subject line, preview text, email body with personalization,
             <CardContent className="pt-6">
               <div className="flex justify-between items-center mb-3">
                 <h3 className="font-semibold">Your Email Campaign</h3>
-                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(output); toast.success("Copied!"); }}><Copy className="h-4 w-4 mr-1" /> Copy</Button>
+                  <Button variant="hero" size="sm" onClick={() => setSendOpen(true)}><Send className="h-4 w-4 mr-1" /> Send via Gmail</Button>
+                </div>
               </div>
               <pre className="whitespace-pre-wrap text-sm bg-muted p-4 rounded-lg">{output}</pre>
             </CardContent>
           </Card>
         )}
+        <SendEmailDialog
+          open={sendOpen}
+          onOpenChange={setSendOpen}
+          initialSubject={`${product} — ${goal}`.slice(0, 998)}
+          initialBody={output}
+        />
       </div>
     </AppLayout>
   );
