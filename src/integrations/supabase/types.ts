@@ -2612,6 +2612,10 @@ export type Database = {
         Args: { _amount: number; _post_id: string }
         Returns: Json
       }
+      transfer_credits: {
+        Args: { _amount: number; _recipient_identifier: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "vendor" | "user"
