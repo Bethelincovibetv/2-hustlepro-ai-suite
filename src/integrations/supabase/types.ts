@@ -1000,6 +1000,7 @@ export type Database = {
         Row: {
           balance: number
           created_at: string
+          daily_balance: number
           id: string
           last_daily_reset: string | null
           updated_at: string
@@ -1008,6 +1009,7 @@ export type Database = {
         Insert: {
           balance?: number
           created_at?: string
+          daily_balance?: number
           id?: string
           last_daily_reset?: string | null
           updated_at?: string
@@ -1016,6 +1018,7 @@ export type Database = {
         Update: {
           balance?: number
           created_at?: string
+          daily_balance?: number
           id?: string
           last_daily_reset?: string | null
           updated_at?: string
@@ -2608,8 +2611,14 @@ export type Database = {
       }
       increment_ad_clicks: { Args: { ad_id: string }; Returns: undefined }
       increment_ad_impressions: { Args: { ad_id: string }; Returns: undefined }
+      refresh_daily_credits: { Args: never; Returns: Json }
       send_community_tip: {
         Args: { _amount: number; _post_id: string }
+        Returns: Json
+      }
+      spend_credits: { Args: { _amount: number }; Returns: Json }
+      transfer_credits: {
+        Args: { _amount: number; _recipient_identifier: string }
         Returns: Json
       }
     }
