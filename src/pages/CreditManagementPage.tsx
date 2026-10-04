@@ -60,7 +60,7 @@ const TOOL_COSTS = [
 ];
 
 export default function CreditManagementPage() {
-  const { user, credits, refreshCredits, profile } = useAuth();
+  const { user, credits, dailyCredits, fundedCredits, refreshCredits, profile } = useAuth();
   const [transferUser, setTransferUser] = useState("");
   const [transferAmount, setTransferAmount] = useState("10");
   const [transferring, setTransferring] = useState(false);
@@ -96,9 +96,9 @@ export default function CreditManagementPage() {
     if (!user) return toast.error("Please sign in first");
     if (claimedToday) return toast.info("Daily reward already claimed today! Resets at midnight.");
 
-    setClaimedToday(true);
-    toast.success("🎉 Daily 5 Credits refreshed successfully!");
     await refreshCredits();
+    setClaimedToday(true);
+    toast.success("Daily free credits refreshed. Your funded credits are unchanged.");
   };
 
   const handleTransfer = async (e: React.FormEvent) => {
@@ -106,32 +106,38 @@ export default function CreditManagementPage() {
     if (!user) return toast.error("Please sign in");
     const amt = parseInt(transferAmount);
     if (isNaN(amt) || amt <= 0) return toast.error("Please enter a valid amount");
-    if (amt > credits) return toast.error("Insufficient credit balance");
+    if (amt > fundedCredits) return toast.error("Transfers can only use funded credits, not daily free credits.");
     if (!transferUser.trim()) return toast.error("Please enter a recipient username or email");
 
     setTransferring(true);
     try {
-      // Deduct from current user
-      const { error } = await supabase
-        .from("credit_wallets")
-        .update({ balance: credits - amt })
-        .eq("user_id", user.id);
-
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke("transfer-credits", {
+        body: { recipient: transferUser.trim(), amount: amt },
+      });
+      if (error) {
+        const context = error.context;
+        let message = error.message;
+        if (context && typeof context.json === "function") {
+          const response = await context.json().catch(() => null);
+          if (typeof response?.error === "string") message = response.error;
+        }
+        throw new Error(message);
+      }
+      if (!data?.ok) throw new Error(data?.error || "Transfer could not be completed.");
 
       setTransactions((prev) => [
         {
           id: `tx-${Date.now()}`,
           amount: -amt,
           type: "transfer",
-          description: `Transferred ${amt} credits to ${transferUser}`,
+          description: `Transferred ${amt} credits to ${data.recipient_name || transferUser}`,
           created_at: new Date().toISOString(),
         },
         ...prev,
       ]);
 
       await refreshCredits();
-      toast.success(`Successfully sent ${amt} credits to ${transferUser}!`);
+      toast.success(`Successfully sent ${amt} credits to ${data.recipient_name || transferUser}!`);
       setTransferUser("");
       setTransferAmount("10");
     } catch (err: any) {
@@ -176,7 +182,7 @@ export default function CreditManagementPage() {
                 <span className="text-sm font-semibold text-accent uppercase tracking-wider">Credits</span>
               </div>
               <p className="text-xs text-primary-foreground/80 max-w-md pt-1">
-                Use your credits across any AI execution tool, sales page generator, or marketplace listing.
+                {dailyCredits} free today · {fundedCredits} funded credits. Daily credits refresh separately and never replace funded credits.
               </p>
             </div>
 
@@ -384,7 +390,7 @@ export default function CreditManagementPage() {
                       onChange={(e) => setTransferAmount(e.target.value)}
                       required
                     />
-                    <p className="text-[11px] text-muted-foreground">Your maximum transferable balance: {credits} credits</p>
+              <p className="text-[11px] text-muted-foreground">Transferable funded balance: {fundedCredits} credits. Daily free credits cannot be transferred.</p>
                   </div>
 
                   <Button type="submit" disabled={transferring || credits <= 0} className="w-full font-bold">
