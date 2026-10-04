@@ -1,5 +1,5 @@
 - [ ] Fix Gmail error messages and sign-in handling
-- [ ] Preserve funded wallet credits during daily refresh
-- [ ] Add atomic recipient-verified credit transfers
+- [x] Preserve funded wallet credits during daily refresh
+- [x] Add atomic recipient-verified credit transfers
 - [ ] Add admin email broadcasts through the connected Gmail sender
 - [ ] Validate the changed flows and current build
