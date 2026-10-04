@@ -24,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [credits, setCredits] = useState(0);
+  const [dailyCredits, setDailyCredits] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -43,30 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshCredits = async () => {
     if (!user) return;
-    // Check daily reset
-    const today = new Date().toISOString().split("T")[0];
-    const [{ data: wallet }, { data: setting }] = await Promise.all([
-      supabase
-      .from("credit_wallets")
-      .select("*")
-      .eq("user_id", user.id)
-      .single(),
-      supabase.from("platform_settings").select("value").eq("key", "daily_credit_amount").maybeSingle(),
-    ]);
-    const dailyAmount = Number((setting?.value as any)?.credits ?? 5);
-
-    if (wallet) {
-      if (wallet.last_daily_reset !== today) {
-        // Reset daily credits
-        await supabase
-          .from("credit_wallets")
-          .update({ balance: dailyAmount, last_daily_reset: today })
-          .eq("user_id", user.id);
-        setCredits(dailyAmount);
-      } else {
-        setCredits(wallet.balance);
-      }
-    }
+    const { data, error } = await supabase.rpc("refresh_daily_credits");
+    if (error || !data) return;
+    const wallet = data as { total_balance?: number; daily_balance?: number };
+    setCredits(wallet.total_balance ?? 0);
+    setDailyCredits(wallet.daily_balance ?? 0);
   };
 
   const deductCredit = async (toolKey?: string): Promise<boolean> => {
@@ -82,13 +64,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (cost <= 0) return true; // free tool
     if (credits < cost) return false;
-    const newBalance = credits - cost;
-    const { error } = await supabase
-      .from("credit_wallets")
-      .update({ balance: newBalance })
-      .eq("user_id", user.id);
+    const { error } = await supabase.rpc("spend_credits", { _amount: cost });
     if (!error) {
-      setCredits(newBalance);
+      await refreshCredits();
       return true;
     }
     return false;
@@ -108,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
         setCredits(0);
+        setDailyCredits(0);
         setIsAdmin(false);
         logoutOneSignal();
       }
@@ -151,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, credits, loading, isAdmin, signUp, signIn, signOut, refreshCredits, deductCredit }}>
+    <AuthContext.Provider value={{ session, user, profile, credits, dailyCredits, loading, isAdmin, signUp, signIn, signOut, refreshCredits, deductCredit }}>
       {children}
     </AuthContext.Provider>
   );
