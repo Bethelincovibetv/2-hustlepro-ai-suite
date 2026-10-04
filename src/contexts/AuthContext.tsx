@@ -8,6 +8,8 @@ interface AuthContextType {
   user: User | null;
   profile: { display_name: string | null; avatar_url: string | null; bio: string | null } | null;
   credits: number;
+  dailyCredits: number;
+  fundedCredits: number;
   loading: boolean;
   isAdmin: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<{ error: any }>;
@@ -25,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [credits, setCredits] = useState(0);
   const [dailyCredits, setDailyCredits] = useState(0);
+  const [fundedCredits, setFundedCredits] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -46,9 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const { data, error } = await supabase.rpc("refresh_daily_credits");
     if (error || !data) return;
-    const wallet = data as { total_balance?: number; daily_balance?: number };
+    const wallet = data as { total_balance?: number; daily_balance?: number; funded_balance?: number };
     setCredits(wallet.total_balance ?? 0);
     setDailyCredits(wallet.daily_balance ?? 0);
+    setFundedCredits(wallet.funded_balance ?? 0);
   };
 
   const deductCredit = async (toolKey?: string): Promise<boolean> => {
@@ -87,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setCredits(0);
         setDailyCredits(0);
+        setFundedCredits(0);
         setIsAdmin(false);
         logoutOneSignal();
       }
@@ -130,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, credits, dailyCredits, loading, isAdmin, signUp, signIn, signOut, refreshCredits, deductCredit }}>
+    <AuthContext.Provider value={{ session, user, profile, credits, dailyCredits, fundedCredits, loading, isAdmin, signUp, signIn, signOut, refreshCredits, deductCredit }}>
       {children}
     </AuthContext.Provider>
   );
