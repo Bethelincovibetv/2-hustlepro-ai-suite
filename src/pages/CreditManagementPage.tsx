@@ -385,15 +385,15 @@ export default function CreditManagementPage() {
                     <Input
                       type="number"
                       min="1"
-                      max={credits}
+                      max={fundedCredits}
                       value={transferAmount}
                       onChange={(e) => setTransferAmount(e.target.value)}
                       required
                     />
-              <p className="text-[11px] text-muted-foreground">Transferable funded balance: {fundedCredits} credits. Daily free credits cannot be transferred.</p>
+                    <p className="text-[11px] text-muted-foreground">Transferable funded balance: {fundedCredits} credits. Daily free credits cannot be transferred.</p>
                   </div>
 
-                  <Button type="submit" disabled={transferring || credits <= 0} className="w-full font-bold">
+                  <Button type="submit" disabled={transferring || fundedCredits <= 0} className="w-full font-bold">
                     {transferring ? "Processing Transfer..." : `Send ${transferAmount || 0} Credits Now`}
                   </Button>
                 </form>
