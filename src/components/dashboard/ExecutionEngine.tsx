@@ -13,8 +13,9 @@ import { toast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2, Clock, X, Sparkles, RefreshCw, ArrowRight,
-  Target, Send, MessageSquare, ShoppingBag, DollarSign, Loader2, BrainCircuit,
+  Target, Send, MessageSquare, ShoppingBag, DollarSign, Loader2, BrainCircuit, Mail,
 } from "lucide-react";
+import SendEmailDialog from "@/components/email/SendEmailDialog";
 import { GOAL_TYPES, PLATFORMS, getRuleTasks } from "@/lib/taskTemplates";
 
 type Task = {
@@ -61,6 +62,13 @@ export default function ExecutionEngine() {
   const [savedToday, setSavedToday] = useState<{ id: string; messages_sent: number; replies_received: number; sales_made: number; revenue: number } | null>(null);
   const [insights, setInsights] = useState<string | null>(null);
   const [insightLoading, setInsightLoading] = useState(false);
+
+  // Email Action Dialog
+  const [emailModal, setEmailModal] = useState<{ open: boolean; subject: string; body: string }>({
+    open: false,
+    subject: "",
+    body: "",
+  });
 
   useEffect(() => { void loadAll(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [user?.id]);
 
@@ -348,6 +356,15 @@ export default function ExecutionEngine() {
                         <Button size="sm" variant="default">{t.cta_label || "Open"} <ArrowRight className="ml-1 h-3 w-3" /></Button>
                       </Link>
                     )}
+                    {t.status !== "done" && (t.cta_link === "/tools/email" || t.title.toLowerCase().includes("email") || t.title.toLowerCase().includes("reach out") || t.title.toLowerCase().includes("message") || t.title.toLowerCase().includes("pitch")) && (
+                      <Button
+                        size="sm"
+                        variant="hero"
+                        onClick={() => setEmailModal({ open: true, subject: t.title, body: t.description || "" })}
+                      >
+                        <Mail className="h-3.5 w-3.5 mr-1" /> Send Email
+                      </Button>
+                    )}
                     {t.status !== "done" && (
                       <Button size="sm" variant="outline" onClick={() => updateTask(t.id, "done")}>
                         <CheckCircle2 className="h-3.5 w-3.5" /> Done
@@ -484,6 +501,14 @@ export default function ExecutionEngine() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Task Email Action Modal */}
+      <SendEmailDialog
+        open={emailModal.open}
+        onOpenChange={(open) => setEmailModal((p) => ({ ...p, open }))}
+        initialSubject={emailModal.subject}
+        initialBody={emailModal.body}
+      />
     </div>
   );
 }

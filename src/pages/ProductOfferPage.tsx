@@ -34,6 +34,8 @@ import {
   User,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import YouTubeEmbed, { extractYouTubeId } from "@/components/common/YouTubeEmbed";
+import { Video } from "lucide-react";
 
 interface ProductDetail {
   id: string;
@@ -46,6 +48,8 @@ interface ProductDetail {
   is_free: boolean;
   product_access_link: string | null;
   created_at?: string;
+  category?: string;
+  video_url?: string;
 }
 
 interface Review {
@@ -136,6 +140,15 @@ export default function ProductOfferPage() {
 
     fetchProduct();
   }, [id, user]);
+
+  const rawDesc = product?.description || "";
+  const videoMatch = rawDesc.match(/\[video:\s*([^\]]+)\]/i);
+  const videoUrl = product?.video_url || (videoMatch ? videoMatch[1].trim() : "");
+  const cleanDescription = rawDesc
+    .replace(/\[category:\s*[^\]]+\]/gi, "")
+    .replace(/\[video:\s*[^\]]+\]/gi, "")
+    .trim();
+  const hasYouTubeVideo = !!extractYouTubeId(videoUrl);
 
   const images = product?.product_images && product.product_images.length > 0
     ? product.product_images
@@ -456,13 +469,28 @@ export default function ProductOfferPage() {
           </div>
         </div>
 
+        {/* Structured YouTube Video Walkthrough Section */}
+        {hasYouTubeVideo && (
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-bold text-lg sm:text-xl flex items-center gap-2">
+                <Video className="h-5 w-5 text-red-500" /> Official Video Walkthrough & Demo
+              </h2>
+              <Badge variant="outline" className="text-xs text-red-500 border-red-500/30">
+                16:9 HD Player
+              </Badge>
+            </div>
+            <YouTubeEmbed url={videoUrl} title={product.name} />
+          </div>
+        )}
+
         {/* Detailed Product Description */}
         <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
           <h2 className="font-display font-bold text-lg sm:text-xl flex items-center gap-2">
             <Tag className="h-5 w-5 text-primary" /> Full Offer Breakdown & Details
           </h2>
           <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 whitespace-pre-wrap leading-relaxed text-sm">
-            {product.description || "This verified digital product includes complete step-by-step assets, templates, and frameworks ready for instant deployment across your marketing and sales funnels."}
+            {cleanDescription || "This verified digital product includes complete step-by-step assets, templates, and frameworks ready for instant deployment across your marketing and sales funnels."}
           </div>
         </div>
 

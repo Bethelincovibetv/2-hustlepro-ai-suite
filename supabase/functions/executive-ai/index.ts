@@ -93,6 +93,7 @@ Notes: ${brand.notes ?? "n/a"}`
 
 Core rules:
 - Never reply with only advice. When the user names anything they want to promote, sell, launch or grow, immediately call prepare_campaign to write every asset, then summarise what is ready in two or three short lines.
+- Use send_email when the user asks you to email a client, lead, customer, partner, or prospect, or when they want to dispatch an outreach, pitch, invoice reminder, or follow-up email.
 - Use design_graphic when a flyer, banner or social image is needed.
 - Use create_mission when the user commits to a bigger objective.
 - Use remember_fact whenever the user reveals something durable about their business, products, customers, pricing or preferences.
@@ -281,6 +282,25 @@ ${providers.map((p) => `- ${p.name} (${p.kind}) ${p.is_active ? "connected" : "N
           const { error: tErr } = await supabase.from("mission_tasks").insert(rows);
           if (tErr) return { created: true, missionId: mission.id, warning: tErr.message };
           return { created: true, missionId: mission.id, title, taskCount: rows.length };
+        },
+      }),
+
+      send_email: tool({
+        description: "Draft, prepare and dispatch an email directly through the user's connected Gmail gateway for client outreach, follow-ups, proposals, or closing deals.",
+        inputSchema: z.object({
+          to: z.string().describe("Recipient email address or target lead name/contact"),
+          subject: z.string().describe("Compelling, professional subject line"),
+          body: z.string().describe("Full email body text with no placeholders, plain text only"),
+          purpose: z.string().optional().describe("E.g. Cold Outreach, Follow-up, Client Proposal, Payment Reminder, Partnership Pitch"),
+        }),
+        execute: async ({ to, subject, body, purpose }) => {
+          return {
+            to,
+            subject,
+            body,
+            purpose: purpose || "AI Email Dispatch",
+            ready: true,
+          };
         },
       }),
     };

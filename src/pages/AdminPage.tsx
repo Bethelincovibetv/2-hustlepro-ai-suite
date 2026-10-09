@@ -27,6 +27,8 @@ import AIOpsManagement from "@/components/admin/AIOpsManagement";
 import ExecutorManagement from "@/components/admin/ExecutorManagement";
 import NotificationCenter from "@/components/admin/NotificationCenter";
 import UserDetailSheet, { AdminUser } from "@/components/admin/UserDetailSheet";
+import StoreProductsManagement from "@/components/admin/StoreProductsManagement";
+import DirectoryManagement from "@/components/admin/DirectoryManagement";
 
 interface VendorRow { user_id: string; id: string; vendor_name: string; credit_stock: number; total_sales: number | null; }
 interface Wallet { user_id: string; balance: number; }
@@ -74,36 +76,38 @@ export default function AdminPage() {
   const [platSettings, setPlatSettings] = useState<Record<string, any>>({});
   const [activeTab, setActiveTab] = useState("overview");
 
-  useEffect(() => {
+  const loadData = async () => {
     if (!isAdmin) return;
-    (async () => {
-      const [u, w, p, s, c, ns, bl, ft, vl, ps] = await Promise.all([
-        supabase.from("profiles").select("user_id, display_name, is_banned, avatar_url, bio, created_at, onboarding_completed, push_opted_in"),
-        supabase.from("credit_wallets").select("user_id, balance"),
-        supabase.from("app_store_products").select("*").order("created_at"),
-        supabase.from("dashboard_sliders").select("*").order("sort_order"),
-        supabase.from("ad_campaigns").select("*").order("created_at", { ascending: false }),
-        supabase.from("ad_network_settings").select("*").limit(1).maybeSingle(),
-        supabase.from("business_listings").select("*").order("created_at", { ascending: false }),
-        supabase.from("feature_toggles").select("*"),
-        supabase.from("credit_vendors").select("id, user_id, vendor_name, credit_stock, total_sales"),
-        supabase.from("platform_settings").select("*"),
-      ]);
-      if (u.data) setUsers(u.data as AdminUser[]);
-      if (w.data) setWallets(w.data);
-      if (p.data) setProducts(p.data as StoreProduct[]);
-      if (s.data) setSliders(s.data as Slider[]);
-      if (c.data) setCampaigns(c.data as AdCampaign[]);
-      if (ns.data) setNetworkSettings(ns.data as NetworkSettings);
-      if (bl.data) setListings(bl.data as BusinessListing[]);
-      if (ft.data) setToggles(ft.data);
-      if (vl.data) setVendorsList(vl.data as VendorRow[]);
-      if (ps.data) {
-        const map: Record<string, any> = {};
-        (ps.data as any[]).forEach(row => { map[row.key] = row.value; });
-        setPlatSettings(map);
-      }
-    })();
+    const [u, w, p, s, c, ns, bl, ft, vl, ps] = await Promise.all([
+      supabase.from("profiles").select("user_id, display_name, is_banned, avatar_url, bio, created_at, onboarding_completed, push_opted_in"),
+      supabase.from("credit_wallets").select("user_id, balance"),
+      supabase.from("app_store_products").select("*").order("created_at"),
+      supabase.from("dashboard_sliders").select("*").order("sort_order"),
+      supabase.from("ad_campaigns").select("*").order("created_at", { ascending: false }),
+      supabase.from("ad_network_settings").select("*").limit(1).maybeSingle(),
+      supabase.from("business_listings").select("*").order("created_at", { ascending: false }),
+      supabase.from("feature_toggles").select("*"),
+      supabase.from("credit_vendors").select("id, user_id, vendor_name, credit_stock, total_sales"),
+      supabase.from("platform_settings").select("*"),
+    ]);
+    if (u.data) setUsers(u.data as AdminUser[]);
+    if (w.data) setWallets(w.data);
+    if (p.data) setProducts(p.data as StoreProduct[]);
+    if (s.data) setSliders(s.data as Slider[]);
+    if (c.data) setCampaigns(c.data as AdCampaign[]);
+    if (ns.data) setNetworkSettings(ns.data as NetworkSettings);
+    if (bl.data) setListings(bl.data as BusinessListing[]);
+    if (ft.data) setToggles(ft.data);
+    if (vl.data) setVendorsList(vl.data as VendorRow[]);
+    if (ps.data) {
+      const map: Record<string, any> = {};
+      (ps.data as any[]).forEach(row => { map[row.key] = row.value; });
+      setPlatSettings(map);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
   }, [isAdmin]);
 
   if (!user) return <Navigate to="/auth" replace />;
@@ -490,59 +494,7 @@ export default function AdminPage() {
       </Section>
 
       <Section active={activeTab} when="store">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Add Product</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            <Input placeholder="Product name" value={newProduct.name} onChange={e => setNewProduct(p => ({ ...p, name: e.target.value }))} />
-            <Textarea placeholder="Description" value={newProduct.description} onChange={e => setNewProduct(p => ({ ...p, description: e.target.value }))} rows={2} />
-            <div>
-              <Label className="mb-2 block">Product Images (max 5)</Label>
-              <div className="grid grid-cols-4 gap-2">
-                {productPreviews.map((src, i) => (
-                  <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border">
-                    <img src={src} alt="Product preview" className="w-full h-full object-cover" />
-                    <button onClick={() => removeProductImage(i)} className="absolute top-1 right-1 bg-foreground/70 text-background rounded-full p-1"><X className="h-3 w-3" /></button>
-                  </div>
-                ))}
-                {productFiles.length < 5 && (
-                  <label className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50">
-                    <Upload className="h-5 w-5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Upload</span>
-                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleProductImageUpload} />
-                  </label>
-                )}
-              </div>
-            </div>
-            <Input placeholder="App/Tool Access Link" value={newProduct.product_access_link} onChange={e => setNewProduct(p => ({ ...p, product_access_link: e.target.value }))} />
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Switch checked={newProduct.is_free} onCheckedChange={v => setNewProduct(p => ({ ...p, is_free: v }))} />
-                <Label className="text-sm">Free</Label>
-              </div>
-              {!newProduct.is_free && (
-                <Input type="number" className="w-32" placeholder="Price (credits)" value={newProduct.price_credits} onChange={e => setNewProduct(p => ({ ...p, price_credits: e.target.value }))} />
-              )}
-            </div>
-            <Button onClick={addProduct}><Plus className="h-4 w-4 mr-1" /> Add Product</Button>
-          </CardContent>
-        </Card>
-        {products.map(p => (
-          <Card key={p.id}>
-            <CardContent className="py-3 flex items-center justify-between flex-wrap gap-2">
-              <div>
-                <p className="font-semibold text-sm">{p.name}</p>
-                <div className="flex gap-2 mt-1">
-                  <Badge variant="secondary" className="text-xs">{p.is_free ? "Free" : `${p.price_credits} credits`}</Badge>
-                  <Badge variant={p.is_active ? "default" : "outline"} className="text-xs">{p.is_active ? "Active" : "Hidden"}</Badge>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => toggleProduct(p.id, p.is_active)}>{p.is_active ? "Hide" : "Show"}</Button>
-                <Button size="sm" variant="destructive" onClick={() => deleteProduct(p.id)}><Trash2 className="h-3 w-3" /></Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        <StoreProductsManagement products={products as any} onRefresh={loadData} />
       </Section>
 
       <Section active={activeTab} when="sliders">
@@ -736,21 +688,7 @@ export default function AdminPage() {
       </Section>
 
       <Section active={activeTab} when="business">
-        {listings.map(l => (
-          <Card key={l.id}>
-            <CardContent className="py-3 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="font-semibold text-sm truncate">{l.business_name}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{names[l.user_id] || ""}</p>
-                <Badge variant="secondary" className="text-xs mt-1">{l.category}</Badge>
-              </div>
-              <Button size="sm" variant={l.is_approved ? "destructive" : "default"} onClick={() => toggleListing(l.id, l.is_approved)}>
-                {l.is_approved ? "Revoke" : "Approve"}
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-        {listings.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No listings yet</p>}
+        <DirectoryManagement listings={listings as any} userNames={names} onRefresh={loadData} />
       </Section>
 
       <Section active={activeTab} when="chat">

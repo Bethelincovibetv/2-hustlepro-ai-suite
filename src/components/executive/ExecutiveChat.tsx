@@ -20,6 +20,7 @@ import {
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import AssetPack from "./AssetPack";
+import EmailToolResult from "./EmailToolResult";
 import { Button } from "@/components/ui/button";
 import { logActivity } from "@/lib/activity";
 import execAvatar from "@/assets/executive-ai.png";
@@ -42,9 +43,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const SUGGESTIONS = [
   { label: "Give me today's money-making plan", icon: Flame },
+  { label: "Email my prospects a winning pitch", icon: Send },
   { label: "Promote my service and prepare high-converting ad copy", icon: Rocket },
   { label: "Help me land and close a $1,500 client", icon: Target },
-  { label: "Design a 3-tier value pricing strategy for my gig", icon: TrendingUp },
 ];
 
 function ImageResult({ url, brief }: { url: string; brief?: string }) {
@@ -73,9 +74,21 @@ function ToolPart({ part }: { part: any }) {
   if (name === "design_graphic" && output?.imageUrl) {
     return <ImageResult url={output.imageUrl} brief={output.brief} />;
   }
+  if ((name === "send_email" || name === "draft_email" || name === "prepare_email") && output) {
+    return (
+      <EmailToolResult
+        to={output.to || ""}
+        subject={output.subject || ""}
+        body={output.body || ""}
+        purpose={output.purpose || "AI Email Dispatch"}
+      />
+    );
+  }
 
   const labels: Record<string, string> = {
     prepare_campaign: "Preparing your campaign assets",
+    send_email: "Dispatching your email",
+    draft_email: "Drafting your email campaign",
     design_graphic: "Designing your graphic",
     generate_video: "Preparing your video",
     create_mission: "Creating your mission",
