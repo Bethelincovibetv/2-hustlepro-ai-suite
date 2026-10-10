@@ -15,16 +15,16 @@ export function PushOptInBanner() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const perm = await getPushPermission();
-      if (perm !== "default") return; // already granted/denied/unsupported
-      let dismissed: string | null = null;
       try {
-        dismissed = typeof window !== "undefined" && window.localStorage ? localStorage.getItem(DISMISS_KEY) : null;
-      } catch (e) {
-        // Restricted storage
-      }
-      if (dismissed && Date.now() - parseInt(dismissed) < 1000 * 60 * 60 * 24 * 3) return;
-      setTimeout(() => setShow(true), 1500);
+        const perm = await getPushPermission();
+        if (perm !== "default") return; // already granted/denied/unsupported
+        let dismissed: string | null = null;
+        try {
+          dismissed = typeof window !== "undefined" && window.localStorage ? localStorage.getItem(DISMISS_KEY) : null;
+        } catch {}
+        if (dismissed && Date.now() - parseInt(dismissed) < 1000 * 60 * 60 * 24 * 3) return;
+        setTimeout(() => setShow(true), 1500);
+      } catch {}
     })();
   }, [user]);
 
@@ -47,9 +47,7 @@ export function PushOptInBanner() {
       if (typeof window !== "undefined" && window.localStorage) {
         localStorage.setItem(DISMISS_KEY, Date.now().toString());
       }
-    } catch (e) {
-      // Restricted storage
-    }
+    } catch {}
     setShow(false);
   };
 

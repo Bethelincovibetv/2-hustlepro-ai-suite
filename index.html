@@ -30,61 +30,39 @@
     <meta name="twitter:image:alt" content="HustlePro AI — AI Goal Coach dashboard" />
 
     <script>
-      // Clean up any stale service workers from prior development downtime
-      try {
-        if ('serviceWorker' in navigator && (location.hostname.includes('run.app') || location.hostname.includes('localhost') || location.hostname.includes('127.0.0.1'))) {
-          navigator.serviceWorker.getRegistrations().then(function(regs) {
-            for (var r of regs) { r.unregister(); }
-          }).catch(function() {});
-        }
-      } catch (e) {}
-
-      // Prevent silent blank page by catching top-level initialization errors
-      window.addEventListener('error', function(event) {
-        var root = document.getElementById('root');
-        if (root && root.getAttribute('data-react-mounted') !== 'true') {
-          setTimeout(function() {
-            if (root && root.getAttribute('data-react-mounted') !== 'true') {
-              root.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;padding:24px;font-family:system-ui,-apple-system,sans-serif;"><div style="max-width:440px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:24px;text-align:center;"><div style="width:48px;height:48px;border-radius:50%;background:rgba(220,38,38,0.15);color:#ef4444;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:22px;">⚡</div><h2 style="font-size:18px;font-weight:700;margin:0 0 8px;">Workspace Ready</h2><p style="font-size:13px;color:#94a3b8;margin:0 0 16px;">Click below to load the latest application state.</p><button onclick="window.location.reload()" style="background:#dc2626;color:#ffffff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">Reload Workspace</button></div></div>';
-            }
-          }, 2500);
-        }
-      });
-    </script>
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-    <script>
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      OneSignalDeferred.push(async function(OneSignal) {
+      // Load OneSignal asynchronously without blocking rendering or failing if offline/sandboxed
+      (function() {
         try {
-          if (location.protocol === 'https:' && location.hostname.includes('bethelincovibetv.com.ng')) {
-            await OneSignal.init({
-              appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
-              safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
-              notifyButton: { enable: true },
-              allowLocalhostAsSecureOrigin: true,
-            });
-          }
+          window.OneSignalDeferred = window.OneSignalDeferred || [];
+          var s = document.createElement("script");
+          s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+          s.async = true;
+          s.onerror = function() {
+            console.warn("[OneSignal] CDN blocked or network offline; push notifications disabled gracefully.");
+          };
+          document.head.appendChild(s);
+
+          window.OneSignalDeferred.push(async function(OneSignal) {
+            try {
+              await OneSignal.init({
+                appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
+                safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
+                notifyButton: { enable: false },
+                allowLocalhostAsSecureOrigin: true,
+              });
+            } catch (e) {
+              console.warn("[OneSignal] init skipped:", e?.message || e);
+            }
+          });
         } catch (e) {
-          // OneSignal init silently skipped
+          console.warn("[OneSignal] setup skipped:", e);
         }
-      });
+      })();
     </script>
   </head>
 
-  <body class="bg-background text-foreground antialiased">
-    <div id="root">
-      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0f19;color:#ffffff;font-family:system-ui,-apple-system,sans-serif;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-          <div style="width:40px;height:40px;border-radius:10px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;box-shadow:0 0 20px rgba(220,38,38,0.4);">H</div>
-          <span style="font-size:20px;font-weight:700;letter-spacing:-0.5px;">HustlePro AI</span>
-        </div>
-        <div style="width:36px;height:36px;border:3px solid rgba(220,38,38,0.2);border-top-color:#dc2626;border-radius:50%;animation:hp-spin 0.8s linear infinite;"></div>
-        <p style="margin-top:16px;font-size:13px;color:#94a3b8;letter-spacing:0.3px;">Launching HustlePro workspace...</p>
-      </div>
-      <style>
-        @keyframes hp-spin { to { transform: rotate(360deg); } }
-      </style>
-    </div>
+  <body>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -18,12 +18,14 @@ export function brokeredPreviewStorage() {
   if (!projectId || !framed) {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('__hp_p', '1');
-        window.localStorage.removeItem('__hp_p');
+        window.localStorage.setItem('__hp_probe', '1');
+        window.localStorage.removeItem('__hp_probe');
         return localStorage;
       }
-    } catch (e) {
-      // Storage restricted in iframe
+    } catch {
+      // In restricted iframes or privacy mode, localStorage will throw a SecurityError.
+      // Return undefined so caller falls back to memoryStorageAdapter.
+      return undefined;
     }
     return undefined;
   }
@@ -88,23 +90,17 @@ export function brokeredPreviewStorage() {
         }
         return res.value;
       }
-      try {
-        return localStorage.getItem(key);
-      } catch {
-        return null;
-      }
+      try { return localStorage.getItem(key); } catch { return null; }
     },
     setItem: (key: string, value: string) => {
       try { localStorage.setItem(key, value); } catch {}
       return request('lovable-preview-auth:set', key, value).then((res) => {
-        if (res && res.ok && typeof res.value === 'string') {
-          try {
-            if (localStorage.getItem(key) === value) {
-              if (res.value === '') localStorage.removeItem(key);
-              else localStorage.setItem(key, res.value);
-            }
-          } catch {}
-        }
+        try {
+          if (res && res.ok && typeof res.value === 'string' && localStorage.getItem(key) === value) {
+            if (res.value === '') localStorage.removeItem(key);
+            else localStorage.setItem(key, res.value);
+          }
+        } catch {}
       });
     },
     removeItem: (key: string) => {
