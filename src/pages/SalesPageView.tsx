@@ -176,13 +176,14 @@ export default function SalesPageView() {
               id: match.id || "local-funnel",
               product_name: match.product_name || match.headline || "Digital Masterclass & Playbook",
               description: match.solution_breakdown || match.subheadline || "Comprehensive digital implementation blueprint.",
-              price: match.price || "$29 / ₦15,000",
+              price: match.price || match.cta_text?.match(/[$₦][0-9,]+/)?.[0] || "$24 / ₦12,000",
               checkout_link: null,
               whatsapp_link: null,
-              youtube_url: null,
+              youtube_url: match.youtube_url || null,
+              secondary_youtube_url: match.secondary_youtube_url || null,
               hero_headline: match.headline || "High-Impact Digital Playbook",
               hero_subheadline: match.subheadline || "Engineered to deliver rapid, measurable results.",
-              features: [
+              features: Array.isArray(match.features) && match.features.length > 0 ? match.features : [
                 "Full Implementation Guide & Step-by-Step SOPs",
                 "Actionable Templates & Ready-to-Deploy Assets",
                 "Lifetime Access with Instant Digital Delivery",
@@ -190,20 +191,25 @@ export default function SalesPageView() {
               ],
               problem_text: match.problem_agitation || "Overcome common bottlenecks and take back your time.",
               solution_text: match.solution_breakdown || "A complete turnkey solution designed for rapid execution.",
-              testimonials: [
-                { name: "Tunde Bakare", comment: "Game changing material. Saved us 3 weeks of manual work in 24 hours.", rating: 5 },
-                { name: "Amara Okonjo", comment: "The clarity and direct execution templates are world-class.", rating: 5 }
-              ],
-              faq: [
+              testimonials: Array.isArray(match.reviewer_avatars) && match.reviewer_avatars.length > 0
+                ? match.reviewer_avatars.map((r: any) => ({ name: r.name, comment: r.comment || "Incredible execution framework.", role: r.role, rating: 5 }))
+                : [
+                  { name: "Tunde Bakare", comment: "Game changing material. Saved us 3 weeks of manual work in 24 hours.", rating: 5 },
+                  { name: "Amara Okonjo", comment: "The clarity and direct execution templates are world-class.", rating: 5 }
+                ],
+              faq: Array.isArray(match.faqs) && match.faqs.length > 0 ? match.faqs : [
                 { q: "How do I access the digital product?", a: "You receive an instant access link and downloadable bundle immediately after purchase." },
                 { q: "Is there a guarantee?", a: "Yes, you are covered by our 30-day money-back satisfaction guarantee." }
               ],
               cta_text: match.cta_text || "Get Instant Digital Access Now",
-              product_images: [],
-              is_digital_product: true,
-              paystack_public_key: null,
-              product_access_link: null,
-              template: "modern"
+              product_images: match.mockup_images || [],
+              mockup_images: match.mockup_images || [],
+              proof_screenshots: match.proof_screenshots || [],
+              reviewer_avatars: match.reviewer_avatars || [],
+              is_digital_product: match.is_digital_product ?? true,
+              paystack_public_key: match.paystack_public_key || null,
+              product_access_link: match.product_access_link || "https://drive.google.com/drive/folders/hustlepro-deliverables",
+              template: match.template || "warriorplus"
             } as any);
             setLoading(false);
             return;

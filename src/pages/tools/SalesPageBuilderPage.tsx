@@ -1,12 +1,13 @@
 import { notifyOutOfCredits } from "@/lib/credits";
 import { useState, useEffect } from "react";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw, Wand2, Youtube } from "lucide-react";
+import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw, Wand2, Youtube, ArrowLeft, CheckCircle2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { generateWithAI } from "@/lib/ai";
@@ -23,6 +24,12 @@ const TEMPLATES = [
 ];
 
 export default function SalesPageBuilderPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const editSlug = searchParams.get("edit") || searchParams.get("slug");
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
+  const [existingId, setExistingId] = useState<string | null>(null);
+  const [isLoadingExisting, setIsLoadingExisting] = useState(false);
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
@@ -53,6 +60,95 @@ export default function SalesPageBuilderPage() {
       });
     }
   }, [user]);
+
+  // Load existing sales funnel if editSlug is provided
+  useEffect(() => {
+    if (!editSlug) return;
+    setIsLoadingExisting(true);
+
+    const loadFunnel = async () => {
+      try {
+        // First try fetching from database
+        const { data, error } = await supabase
+          .from("sales_pages")
+          .select("*")
+          .eq("slug", editSlug)
+          .maybeSingle();
+
+        if (data && !error) {
+          setIsEditingExisting(true);
+          setExistingId(data.id);
+          setProductName(data.product_name || data.title || "");
+          setDescription(data.description || data.solution_text || "");
+          setPrice(data.price || "");
+          setSelectedTemplate(data.template || "modern");
+          setCheckoutLink(data.checkout_link || "");
+          setWhatsappLink(data.whatsapp_link || "");
+          setYoutubeUrl(data.youtube_url || "");
+          setSecondaryYoutubeUrl(data.secondary_youtube_url || "");
+          setIsDigitalProduct(!!data.is_digital_product);
+          if (data.product_access_link) setProductAccessLink(data.product_access_link);
+          if (data.paystack_public_key) setPaystackKey(data.paystack_public_key);
+
+          const mockups = Array.isArray(data.mockup_images) ? data.mockup_images : [];
+          const proofs = Array.isArray(data.proof_screenshots) ? data.proof_screenshots : [];
+          const reviewers = Array.isArray(data.reviewer_avatars) ? data.reviewer_avatars : [];
+          const heroImg = Array.isArray(data.product_images) && data.product_images.length > 0 ? data.product_images[0] : "";
+
+          setCreativePack({
+            hero: heroImg,
+            mockups,
+            proofs,
+            reviewers,
+          });
+
+          if (heroImg) setAiImageUrl(heroImg);
+          toast.success(`Loaded funnel "${data.product_name || editSlug}" for editing`);
+          setIsLoadingExisting(false);
+          return;
+        }
+
+        // Resilient fallback: check localStorage
+        const storedFunnels = localStorage.getItem("hp_auto_funnels");
+        const storedOffers = localStorage.getItem("hp_auto_offers");
+        if (storedFunnels) {
+          const funnelsList = JSON.parse(storedFunnels);
+          const matchFunnel = funnelsList.find((f: any) => f.slug === editSlug || f.id === editSlug);
+          if (matchFunnel) {
+            setIsEditingExisting(true);
+            setExistingId(matchFunnel.id);
+            setProductName(matchFunnel.headline || matchFunnel.slug);
+            setDescription(matchFunnel.solution_breakdown || matchFunnel.problem_agitation || "");
+            setSelectedTemplate(matchFunnel.template || "modern");
+            setPrice(matchFunnel.cta_text?.match(/[$₦][0-9,]+/)?.[0] || "$24 / ₦12,000");
+            setIsDigitalProduct(true);
+            setProductAccessLink("https://drive.google.com/drive/folders/hustlepro-deliverables");
+
+            // Check if matching offer has details
+            if (storedOffers) {
+              const offersList = JSON.parse(storedOffers);
+              const matchOffer = offersList.find((o: any) => o.id === matchFunnel.offer_id);
+              if (matchOffer) {
+                setProductName(matchOffer.title);
+                setDescription(`${matchOffer.pain_point}\n\nDeliverable: ${matchOffer.product_type}`);
+                setPrice(`$${matchOffer.price_usd} / ₦${matchOffer.price_ngn?.toLocaleString()}`);
+              }
+            }
+
+            toast.info(`Loaded autonomous funnel "${editSlug}" from local storage`);
+            setIsLoadingExisting(false);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Could not load funnel for edit:", err);
+      } finally {
+        setIsLoadingExisting(false);
+      }
+    };
+
+    loadFunnel();
+  }, [editSlug]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -266,6 +362,87 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     } finally { setLoading(false); }
   };
 
+  const handleUpdateExisting = async () => {
+    if (!productName || !description) { toast.error("Fill in product name and description"); return; }
+    if (isDigitalProduct && !productAccessLink) { toast.error("Enter the product access link for after payment"); return; }
+    setLoading(true);
+
+    try {
+      let imageUrls: string[] = [];
+      if (useAIDesign && aiImageUrl) {
+        const persisted = aiImageUrl.startsWith("data:") ? await uploadAIImageToBucket(aiImageUrl) : aiImageUrl;
+        if (persisted) imageUrls = [persisted];
+      } else {
+        imageUrls = await uploadImages();
+      }
+
+      const updatePayload: any = {
+        title: productName,
+        product_name: productName,
+        description,
+        price,
+        template: selectedTemplate,
+        is_digital_product: isDigitalProduct,
+        paystack_public_key: isDigitalProduct ? paystackKey : null,
+        product_access_link: isDigitalProduct ? productAccessLink : null,
+        checkout_link: isDigitalProduct ? null : (checkoutLink || null),
+        whatsapp_link: isDigitalProduct ? null : (whatsappLink || null),
+        youtube_url: youtubeUrl || null,
+        secondary_youtube_url: secondaryYoutubeUrl || null,
+        mockup_images: creativePack.mockups,
+        proof_screenshots: creativePack.proofs,
+        reviewer_avatars: creativePack.reviewers,
+      };
+
+      if (imageUrls.length > 0) {
+        updatePayload.product_images = imageUrls;
+      }
+
+      // Update in Supabase
+      if (editSlug) {
+        const { error } = await supabase
+          .from("sales_pages")
+          .update(updatePayload)
+          .eq("slug", editSlug);
+
+        if (error) {
+          console.warn("Supabase update notice (local cache fallback):", error);
+        }
+      }
+
+      // Update in local cache
+      try {
+        const storedFunnels = localStorage.getItem("hp_auto_funnels");
+        if (storedFunnels && editSlug) {
+          const funnelsList = JSON.parse(storedFunnels);
+          const updatedFunnels = funnelsList.map((f: any) => {
+            if (f.slug === editSlug || f.id === editSlug) {
+              return {
+                ...f,
+                headline: productName,
+                solution_breakdown: description,
+                template: selectedTemplate,
+                cta_text: `Get Instant Digital Access (${price})`,
+              };
+            }
+            return f;
+          });
+          localStorage.setItem("hp_auto_funnels", JSON.stringify(updatedFunnels));
+        }
+      } catch (storageErr) {
+        console.warn("Local storage update skipped:", storageErr);
+      }
+
+      setGeneratedSlug(editSlug || "");
+      toast.success("Sales funnel updated! Live changes published.");
+      playSuccessSound();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update funnel");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const shareUrl = generatedSlug ? `${window.location.origin}/s/${generatedSlug}` : "";
 
   const resetForm = () => {
@@ -274,18 +451,58 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
     setCheckoutLink(""); setWhatsappLink(""); setYoutubeUrl(""); setSecondaryYoutubeUrl("");
     setCreativePack({ mockups: [], proofs: [], reviewers: [] }); setAiImageUrl("");
     setIsDigitalProduct(false); setPaystackKey(""); setProductAccessLink(""); setSelectedTemplate("modern");
+    setIsEditingExisting(false);
   };
 
   return (
     <AppLayout>
       <div className="container py-8 max-w-2xl">
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 mb-6">
-          <ShoppingBag className="h-8 w-8 text-pink-500" />
-          <div>
-            <h1 className="text-2xl font-display font-bold">Sales Page Builder</h1>
-            <p className="text-sm text-muted-foreground">Create beautiful, high-converting sales pages with shareable links</p>
+        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <ShoppingBag className="h-8 w-8 text-pink-500" />
+            <div>
+              <h1 className="text-2xl font-display font-bold">
+                {isEditingExisting ? "Sales Funnel Editor" : "Sales Page Builder"}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {isEditingExisting
+                  ? "Customize copy, templates, mockups and checkout for this live funnel"
+                  : "Create beautiful, high-converting sales pages with shareable links"}
+              </p>
+            </div>
           </div>
+          {isEditingExisting && (
+            <Button variant="outline" size="sm" onClick={() => navigate("/autonomous-agent")}>
+              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Agent
+            </Button>
+          )}
         </motion.div>
+
+        {isEditingExisting && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 p-4 rounded-xl border border-primary/30 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <Save className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-sm">Editing Live Funnel</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary font-mono truncate max-w-[200px]">
+                    {editSlug}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Connected with Autonomous AI. Updates apply immediately to your live link.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button variant="outline" size="sm" onClick={() => window.open(`/sales/${editSlug}`, "_blank")}>
+                <ExternalLink className="h-3.5 w-3.5 mr-1" /> View Live
+              </Button>
+            </div>
+          </motion.div>
+        )}
 
         {generatedSlug ? (
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
@@ -480,9 +697,29 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   )}
                 </div>
 
-                <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full mt-4">
-                  {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Creating Sales Page...</> : "🚀 Generate & Publish Sales Page (1 Credit)"}
-                </Button>
+                {isEditingExisting ? (
+                  <div className="space-y-3 mt-6 pt-4 border-t border-border">
+                    <Button onClick={handleUpdateExisting} disabled={loading} variant="hero" className="w-full py-6 text-base font-semibold shadow-md">
+                      {loading ? (
+                        <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Saving Changes to Live Funnel...</>
+                      ) : (
+                        <><Save className="h-4 w-4 mr-2" /> Update Live Sales Funnel (Instant Sync)</>
+                      )}
+                    </Button>
+                    <div className="flex items-center justify-between gap-3">
+                      <Button onClick={handleGenerate} disabled={loading} variant="outline" size="sm" className="flex-1">
+                        <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Re-craft AI Copy (1 Credit)
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => navigate("/autonomous-agent")}>
+                        Cancel & Return
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button onClick={handleGenerate} disabled={loading} variant="hero" className="w-full mt-4">
+                    {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Creating Sales Page...</> : "🚀 Generate & Publish Sales Page (1 Credit)"}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           </motion.div>

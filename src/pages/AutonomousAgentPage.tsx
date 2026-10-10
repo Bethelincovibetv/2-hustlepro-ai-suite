@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import {
   Bot, Play, CheckCircle2, ShoppingBag, Mail, Megaphone, Clock, DollarSign,
   FileText, ExternalLink, Sparkles, Sliders, Copy, Check, Eye, ShieldCheck,
-  TrendingUp, RefreshCw, Send, Layers, Share2, ArrowRight
+  TrendingUp, RefreshCw, Send, Layers, Share2, ArrowRight, Wand2
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,6 +48,15 @@ export interface SalesFunnel {
   cta_text: string;
   features: string[];
   faqs: { q: string; a: string }[];
+  template: "warriorplus" | "modern" | "elegant" | "minimal";
+  mockup_images?: string[];
+  proof_screenshots?: string[];
+  reviewer_avatars?: { name: string; avatar_url: string; role?: string; comment?: string }[];
+  youtube_url?: string;
+  secondary_youtube_url?: string;
+  is_digital_product?: boolean;
+  paystack_public_key?: string | null;
+  product_access_link?: string | null;
 }
 
 export interface MarketingKit {
@@ -91,6 +101,10 @@ export interface AutonomousSettings {
   target_niche: string;
   auto_publish_store: boolean;
   pricing_tier: "starter" | "standard" | "premium";
+  funnel_template: "warriorplus" | "modern" | "elegant" | "minimal";
+  include_visual_mockups: boolean;
+  enable_paystack_direct: boolean;
+  include_youtube_video: boolean;
 }
 
 const DEFAULT_OFFERS: DigitalOffer[] = [
@@ -169,6 +183,7 @@ const DEFAULT_FUNNELS: SalesFunnel[] = [
     id: "fn-891",
     offer_id: "off-891",
     slug: "offer-cashflow-recovery-891",
+    template: "warriorplus",
     headline: "Stop Chasing Unpaid Invoices. Collect Client Balances 3x Faster.",
     subheadline: "The exact 3-part blueprint and automated script kit that recovers overdue receivables without awkward conflict.",
     problem_agitation: "Every week you spend chasing overdue payments is a week you cannot grow. Watching unpaid balances pile up while payroll deadlines approach creates endless stress.",
@@ -184,12 +199,39 @@ const DEFAULT_FUNNELS: SalesFunnel[] = [
     faqs: [
       { q: "How quickly do I get access?", a: "Immediately upon completion of checkout, you receive direct download links and editable templates." },
       { q: "Does this work for international clients?", a: "Yes, all contract clauses and escalation scripts are optimized for both domestic and international service engagements." }
-    ]
+    ],
+    mockup_images: [
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80"
+    ],
+    proof_screenshots: [
+      "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=800&q=80"
+    ],
+    reviewer_avatars: [
+      {
+        name: "Babatunde Adeleke",
+        avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+        role: "Founder, ScalePoint Media",
+        comment: "Secured $4,500/mo in recurring retainers in under 14 days."
+      },
+      {
+        name: "Chioma Okonkwo",
+        avatar_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
+        role: "Managing Director, Apex Studio",
+        comment: "The contract clauses and WhatsApp scripts saved our agency from losing major clients."
+      }
+    ],
+    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    is_digital_product: true,
+    product_access_link: "https://drive.google.com/drive/folders/hustlepro-deliverables"
   },
   {
     id: "fn-892",
     offer_id: "off-892",
     slug: "offer-client-acquisition-892",
+    template: "modern",
     headline: "Turn WhatsApp Inquiries Into Paid Clients in 15 Minutes",
     subheadline: "The battle-tested closing playbook for service business owners, coaches, and freelancers ready to stop losing deals.",
     problem_agitation: "You invest time marketing, an interested lead asks 'How much?', and the moment you share your price, they vanish. Unscripted responses are quietly costing you thousands each month.",
@@ -205,7 +247,25 @@ const DEFAULT_FUNNELS: SalesFunnel[] = [
     faqs: [
       { q: "Is this suitable for beginners?", a: "Yes, the framework is step-by-step and designed for both solo freelancers and established agencies." },
       { q: "What format are the materials?", a: "Instant digital access to PDF playbooks, editable Google Docs, and spreadsheet trackers." }
-    ]
+    ],
+    mockup_images: [
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+    ],
+    proof_screenshots: [
+      "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80"
+    ],
+    reviewer_avatars: [
+      {
+        name: "David Sterling",
+        avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+        role: "Principal B2B Consultant",
+        comment: "The easiest ROI we have generated this year."
+      }
+    ],
+    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    is_digital_product: true,
+    product_access_link: "https://drive.google.com/drive/folders/hustlepro-deliverables"
   }
 ];
 
@@ -278,27 +338,35 @@ const DEFAULT_LOGS: ExecutiveLog[] = [
 
 export default function AutonomousAgentPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [paystackKey, setPaystackKey] = useState<string>("");
+
+  useEffect(() => {
+    if (user) {
+      supabase.from("profiles").select("paystack_public_key").eq("user_id", user.id).single().then(({ data }) => {
+        if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
+      });
+    }
+  }, [user]);
 
   const [settings, setSettings] = useState<AutonomousSettings>(() => {
+    const defaultSettings: AutonomousSettings = {
+      is_active: true,
+      run_frequency_hours: 24,
+      max_daily_offers: 1,
+      target_niche: "Service SMEs & Digital Agencies",
+      auto_publish_store: true,
+      pricing_tier: "standard",
+      funnel_template: "warriorplus",
+      include_visual_mockups: true,
+      enable_paystack_direct: true,
+      include_youtube_video: true,
+    };
     try {
       const saved = localStorage.getItem("hp_auto_settings");
-      return saved ? JSON.parse(saved) : {
-        is_active: true,
-        run_frequency_hours: 24,
-        max_daily_offers: 1,
-        target_niche: "Service SMEs & Digital Agencies",
-        auto_publish_store: true,
-        pricing_tier: "standard"
-      };
+      return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings;
     } catch {
-      return {
-        is_active: true,
-        run_frequency_hours: 24,
-        max_daily_offers: 1,
-        target_niche: "Service SMEs & Digital Agencies",
-        auto_publish_store: true,
-        pricing_tier: "standard"
-      };
+      return defaultSettings;
     }
   });
 
@@ -469,26 +537,76 @@ export default function AutonomousAgentPage() {
         status: "active"
       };
 
+      const templateToUse = settings.funnel_template || "warriorplus";
+      const isWarriorPlus = templateToUse === "warriorplus";
+
+      const mockupsList = settings.include_visual_mockups ? [
+        "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=800&q=80"
+      ] : [];
+
+      const proofsList = settings.include_visual_mockups ? [
+        "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=800&q=80"
+      ] : [];
+
+      const reviewersList = [
+        {
+          name: "Babatunde Adeleke",
+          avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+          role: `Founder, ScalePoint Media`,
+          comment: "We deployed this framework across our last 3 accounts. Secured $4,500/mo in recurring retainers in under 14 days."
+        },
+        {
+          name: "Chioma Okonkwo",
+          avatar_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
+          role: `Operations Lead, Apex Brand Studio`,
+          comment: "The contract clauses and WhatsApp scripts saved our agency from losing major clients to overdue balances."
+        },
+        {
+          name: "David Sterling",
+          avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+          role: `Principal B2B Consultant`,
+          comment: "The highest ROI framework we have integrated this quarter. Completely stops the feast-and-famine cycle."
+        }
+      ];
+
       const generatedFunnel: SalesFunnel = {
         id: "fn-" + randomSuffix,
         offer_id: newOfferId,
         slug: cleanSlug,
-        headline: `Predictable Retainer Income for ${activeNiche}`,
-        subheadline: "Stop starting every month at zero. Turn one-off clients into recurring monthly retainer contracts.",
+        template: templateToUse,
+        headline: isWarriorPlus
+          ? `[URGENT]: Predictable Retainer Income for ${activeNiche}`
+          : `Predictable Retainer Income for ${activeNiche}`,
+        subheadline: isWarriorPlus
+          ? "Stop starting every month at zero. Turn one-off clients into recurring monthly retainer contracts before your competitors do."
+          : "Stop starting every month at zero. Turn one-off clients into recurring monthly retainer contracts.",
         problem_agitation: "The feast-and-famine cycle keeps you trapped in anxiety. When projects end, you scramble for new clients instead of focusing on high-margin delivery.",
         solution_breakdown: "This system hands you the exact contracts, client onboarding SOPs, and quarterly review frameworks that secure predictable monthly retainers.",
-        guarantee: "30-Day Money-Back Guarantee: Implement the retainer agreement with your next client. If it doesn't help you secure a retainer, request an instant 100% refund.",
-        cta_text: `Get Instant Digital Access ($${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()})`,
+        guarantee: isWarriorPlus
+          ? "Double-Your-Money 30-Day Guarantee: Implement the retainer agreement with your next client. If it doesn't help you secure a retainer, request an instant 100% refund."
+          : "30-Day Money-Back Guarantee: Implement the retainer agreement with your next client. If it doesn't help you secure a retainer, request an instant 100% refund.",
+        cta_text: `Unlock Instant Digital Access ($${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()})`,
         features: [
           "Legally vetted retainer contract template with SLA clauses",
           "Word-for-word upsell and retention scripts",
           "Quarterly client impact review deck",
-          "Instant digital download with editable source files"
+          "Instant digital download with editable source files",
+          "Urgency countdown and instant checkout pre-configured"
         ],
         faqs: [
           { q: "Can I use this for non-technical service businesses?", a: "Yes, the framework applies to marketing agencies, consultants, designers, copywriters, and developers." },
-          { q: "Is digital delivery instantaneous?", a: "Yes, your access link and all template downloads are unlocked immediately upon checkout." }
-        ]
+          { q: "Is digital delivery instantaneous?", a: "Yes, your access link and all template downloads are unlocked immediately upon checkout via Paystack." }
+        ],
+        mockup_images: mockupsList,
+        proof_screenshots: proofsList,
+        reviewer_avatars: reviewersList,
+        youtube_url: settings.include_youtube_video ? "https://www.youtube.com/watch?v=dQw4w9WgXcQ" : undefined,
+        is_digital_product: settings.enable_paystack_direct,
+        paystack_public_key: paystackKey || null,
+        product_access_link: "https://drive.google.com/drive/folders/hustlepro-deliverables"
       };
 
       const generatedMarketingKit: MarketingKit = {
@@ -533,7 +651,7 @@ export default function AutonomousAgentPage() {
         ]
       };
 
-      // Real Database Persistence: Insert into sales_pages
+      // Real Database Persistence: Insert into sales_pages with all Builder fields
       if (user) {
         try {
           await supabase.from("sales_pages").insert({
@@ -542,6 +660,7 @@ export default function AutonomousAgentPage() {
             product_name: generatedOffer.title,
             description: generatedOffer.pain_point,
             price: `$${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()}`,
+            template: generatedFunnel.template,
             hero_headline: generatedFunnel.headline,
             hero_subheadline: generatedFunnel.subheadline,
             problem_text: generatedFunnel.problem_agitation,
@@ -549,7 +668,14 @@ export default function AutonomousAgentPage() {
             cta_text: generatedFunnel.cta_text,
             slug: cleanSlug,
             is_published: true,
-            is_digital_product: true,
+            is_digital_product: generatedFunnel.is_digital_product,
+            paystack_public_key: paystackKey || null,
+            product_access_link: generatedFunnel.product_access_link || null,
+            youtube_url: generatedFunnel.youtube_url || null,
+            mockup_images: generatedFunnel.mockup_images || [],
+            proof_screenshots: generatedFunnel.proof_screenshots || [],
+            reviewer_avatars: generatedFunnel.reviewer_avatars || [],
+            product_images: (generatedFunnel.mockup_images && generatedFunnel.mockup_images.length > 0) ? [generatedFunnel.mockup_images[0]] : [],
             features: generatedFunnel.features,
             faq: generatedFunnel.faqs,
           } as any);
@@ -860,19 +986,41 @@ export default function AutonomousAgentPage() {
           <TabsContent value="funnels" className="space-y-4 pt-4">
             <div className="grid grid-cols-1 gap-4">
               {funnels.map((funnel) => (
-                <Card key={funnel.id} className="border-border/60">
+                <Card key={funnel.id} className="border-border/60 hover:border-border transition-all">
                   <CardHeader>
                     <div className="flex items-center justify-between gap-4 flex-wrap">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                      <div className="flex items-center gap-2 flex-wrap text-xs">
+                        <span className="font-semibold text-xs text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
+                          {funnel.template === "warriorplus" ? "⚡ WarriorPlus Style" : funnel.template === "elegant" ? "👑 Luxury Elegant" : funnel.template === "minimal" ? "📄 Simple Minimal" : "✨ Modern Clean"}
+                        </span>
+                        <span className="font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded text-xs border border-emerald-500/20">
                           Published
                         </span>
+                        {funnel.is_digital_product && (
+                          <span className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border/50">
+                            💳 Paystack Direct
+                          </span>
+                        )}
+                        {funnel.youtube_url && (
+                          <span className="text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded border border-border/50">
+                            🎥 Video Demo
+                          </span>
+                        )}
                         <span className="text-muted-foreground">Live Route:</span>
                         <code className="text-foreground font-mono bg-muted px-2 py-0.5 rounded text-xs">
                           /sales/{funnel.slug}
                         </code>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-1.5 text-xs text-primary border-primary/40 hover:bg-primary/10 hover:text-primary font-medium"
+                          onClick={() => navigate(`/tools/sales-page?edit=${funnel.slug}`)}
+                        >
+                          <Wand2 className="h-3.5 w-3.5" />
+                          Edit in Funnel Builder
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -907,6 +1055,30 @@ export default function AutonomousAgentPage() {
                         <p className="text-muted-foreground leading-relaxed">{funnel.solution_breakdown}</p>
                       </div>
                     </div>
+
+                    {((funnel.mockup_images && funnel.mockup_images.length > 0) || (funnel.proof_screenshots && funnel.proof_screenshots.length > 0)) && (
+                      <div className="p-3 rounded-xl bg-muted/30 border border-border/40 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-foreground flex items-center gap-1.5">
+                            <Sparkles className="h-3.5 w-3.5 text-primary" /> Visual Mockups & Social Proof Attached:
+                          </span>
+                          <span className="text-muted-foreground text-[11px]">
+                            {(funnel.mockup_images?.length || 0)} Mockups · {(funnel.proof_screenshots?.length || 0)} Proofs · {(funnel.reviewer_avatars?.length || 0)} Reviews
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                          {funnel.mockup_images?.slice(0, 3).map((img, i) => (
+                            <img key={`mk-${i}`} src={img} alt="Product mockup" className="h-14 w-20 object-cover rounded-md border border-border shrink-0 shadow-xs" />
+                          ))}
+                          {funnel.proof_screenshots?.slice(0, 2).map((img, i) => (
+                            <img key={`ps-${i}`} src={img} alt="Proof screenshot" className="h-14 w-20 object-cover rounded-md border border-border shrink-0 shadow-xs" />
+                          ))}
+                          {funnel.reviewer_avatars?.slice(0, 3).map((rev, i) => (
+                            <img key={`rev-${i}`} src={rev.avatar_url} alt={rev.name} title={rev.name} className="h-10 w-10 rounded-full object-cover border border-border shrink-0 shadow-xs" />
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs flex items-center justify-between gap-4 flex-wrap">
                       <div>
@@ -1086,6 +1258,60 @@ export default function AutonomousAgentPage() {
                     <p className="text-[11px] text-muted-foreground">
                       Controls the recommended price points for newly formulated digital packages.
                     </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border/40">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold">Default Sales Funnel Template</Label>
+                    <select
+                      value={settings.funnel_template}
+                      onChange={e => setSettings(prev => ({ ...prev, funnel_template: e.target.value as any }))}
+                      className="w-full text-xs h-9 rounded-md border border-input bg-background px-3 py-1 shadow-xs"
+                    >
+                      <option value="warriorplus">⚡ WarriorPlus Style (Urgency, Scarcity & Bold CTAs)</option>
+                      <option value="modern">✨ Modern Clean (Gradient Accents & Smooth Flow)</option>
+                      <option value="elegant">👑 Luxury Elegant (Dark Accents & Gold Highlights)</option>
+                      <option value="minimal">📄 Simple Minimal (Fast-Loading & Punchy Copy)</option>
+                    </select>
+                    <p className="text-[11px] text-muted-foreground">
+                      Controls which high-converting landing page layout the AI deploys to the public sales funnel.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-semibold text-foreground">AI Visual Mockups & Social Proof</div>
+                        <div className="text-[11px] text-muted-foreground">Attach 3D product mockups and social proof screenshots to every funnel</div>
+                      </div>
+                      <Switch
+                        checked={settings.include_visual_mockups}
+                        onCheckedChange={checked => setSettings(prev => ({ ...prev, include_visual_mockups: checked }))}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-semibold text-foreground">Paystack Instant Digital Checkout</div>
+                        <div className="text-[11px] text-muted-foreground">Connect direct payment with instant customer delivery redirect</div>
+                      </div>
+                      <Switch
+                        checked={settings.enable_paystack_direct}
+                        onCheckedChange={checked => setSettings(prev => ({ ...prev, enable_paystack_direct: checked }))}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-semibold text-foreground">Embed Video Demonstration</div>
+                        <div className="text-[11px] text-muted-foreground">Include YouTube video walkthrough on newly synthesized funnels</div>
+                      </div>
+                      <Switch
+                        checked={settings.include_youtube_video}
+                        onCheckedChange={checked => setSettings(prev => ({ ...prev, include_youtube_video: checked }))}
+                      />
+                    </div>
                   </div>
                 </div>
 

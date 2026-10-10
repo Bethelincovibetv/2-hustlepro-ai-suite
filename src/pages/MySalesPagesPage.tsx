@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
-import { ShoppingBag, Copy, ExternalLink, Eye, EyeOff, Trash2, Plus } from "lucide-react";
+import { ShoppingBag, Copy, ExternalLink, Eye, EyeOff, Trash2, Plus, Wand2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface SalesPageItem {
@@ -121,6 +121,11 @@ export default function MySalesPagesPage() {
                       <p className="text-xs text-muted-foreground mt-1">{new Date(pg.created_at).toLocaleDateString()}</p>
                     </div>
                     <div className="flex gap-1 shrink-0">
+                      <Link to={`/tools/sales-page?edit=${pg.slug}`}>
+                        <Button variant="ghost" size="icon" title="Edit in Funnel Builder">
+                          <Wand2 className="h-4 w-4 text-primary" />
+                        </Button>
+                      </Link>
                       <Button variant="ghost" size="icon" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/s/${pg.slug}`); toast.success("Link copied!"); }}>
                         <Copy className="h-4 w-4" />
                       </Button>
