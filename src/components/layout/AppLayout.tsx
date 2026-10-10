@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import NotificationBell from "./NotificationBell";
-import { PushOptInBanner } from "@/components/PushOptInBanner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 const logo = "/favicon.jpg";
@@ -246,8 +245,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </footer>
       </div>
-
-      <PushOptInBanner />
 
       {/* Mobile drawer */}
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>

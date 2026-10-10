@@ -28,37 +28,6 @@
     <meta name="twitter:description" content="Tell us your goal — we'll build the plan and hand you the right tools. Stop generating. Start earning." />
     <meta name="twitter:image" content="https://cilkybiebptqtuhbopyz.supabase.co/storage/v1/object/public/images/default/1b577a7a-2058-422b-8aa8-995680c1317c.jpg" />
     <meta name="twitter:image:alt" content="HustlePro AI — AI Goal Coach dashboard" />
-
-    <script>
-      // Load OneSignal asynchronously without blocking rendering or failing if offline/sandboxed
-      (function() {
-        try {
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          var s = document.createElement("script");
-          s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
-          s.async = true;
-          s.onerror = function() {
-            console.warn("[OneSignal] CDN blocked or network offline; push notifications disabled gracefully.");
-          };
-          document.head.appendChild(s);
-
-          window.OneSignalDeferred.push(async function(OneSignal) {
-            try {
-              await OneSignal.init({
-                appId: "9feae3e2-da34-441b-8bf6-ecffe4040375",
-                safari_web_id: "web.onesignal.auto.65a2ca34-f112-4f9d-a5c6-253c0b61cb9f",
-                notifyButton: { enable: false },
-                allowLocalhostAsSecureOrigin: true,
-              });
-            } catch (e) {
-              console.warn("[OneSignal] init skipped:", e?.message || e);
-            }
-          });
-        } catch (e) {
-          console.warn("[OneSignal] setup skipped:", e);
-        }
-      })();
-    </script>
   </head>
 
   <body>

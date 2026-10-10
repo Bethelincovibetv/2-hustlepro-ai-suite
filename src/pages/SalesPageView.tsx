@@ -149,13 +149,70 @@ export default function SalesPageView() {
 
   useEffect(() => {
     const fetchPage = async () => {
-      const { data } = await supabase
-        .from("sales_pages")
-        .select("*")
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .single();
-      setPage(data as any);
+      try {
+        const { data } = await supabase
+          .from("sales_pages")
+          .select("*")
+          .eq("slug", slug)
+          .maybeSingle();
+
+        if (data) {
+          setPage(data as any);
+          setLoading(false);
+          return;
+        }
+      } catch (err) {
+        console.warn("Database sales page fetch error, checking local store:", err);
+      }
+
+      // Check local storage fallback for autonomous pages
+      try {
+        const savedFunnels = localStorage.getItem("hp_auto_funnels");
+        if (savedFunnels) {
+          const funnels = JSON.parse(savedFunnels);
+          const match = funnels.find((f: any) => f.slug === slug || f.id === slug);
+          if (match) {
+            setPage({
+              id: match.id || "local-funnel",
+              product_name: match.product_name || match.headline || "Digital Masterclass & Playbook",
+              description: match.solution_breakdown || match.subheadline || "Comprehensive digital implementation blueprint.",
+              price: match.price || "$29 / ₦15,000",
+              checkout_link: null,
+              whatsapp_link: null,
+              youtube_url: null,
+              hero_headline: match.headline || "High-Impact Digital Playbook",
+              hero_subheadline: match.subheadline || "Engineered to deliver rapid, measurable results.",
+              features: [
+                "Full Implementation Guide & Step-by-Step SOPs",
+                "Actionable Templates & Ready-to-Deploy Assets",
+                "Lifetime Access with Instant Digital Delivery",
+                "Verified Money-Back Satisfaction Guarantee"
+              ],
+              problem_text: match.problem_agitation || "Overcome common bottlenecks and take back your time.",
+              solution_text: match.solution_breakdown || "A complete turnkey solution designed for rapid execution.",
+              testimonials: [
+                { name: "Tunde Bakare", comment: "Game changing material. Saved us 3 weeks of manual work in 24 hours.", rating: 5 },
+                { name: "Amara Okonjo", comment: "The clarity and direct execution templates are world-class.", rating: 5 }
+              ],
+              faq: [
+                { q: "How do I access the digital product?", a: "You receive an instant access link and downloadable bundle immediately after purchase." },
+                { q: "Is there a guarantee?", a: "Yes, you are covered by our 30-day money-back satisfaction guarantee." }
+              ],
+              cta_text: match.cta_text || "Get Instant Digital Access Now",
+              product_images: [],
+              is_digital_product: true,
+              paystack_public_key: null,
+              product_access_link: null,
+              template: "modern"
+            } as any);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (storageErr) {
+        console.warn("Storage fallback error:", storageErr);
+      }
+
       setLoading(false);
     };
     fetchPage();

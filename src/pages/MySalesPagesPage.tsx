@@ -24,13 +24,43 @@ export default function MySalesPagesPage() {
   const [loading, setLoading] = useState(true);
 
   const fetchPages = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from("sales_pages")
-      .select("id, product_name, slug, is_published, price, created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-    setPages((data as any) || []);
+    let dbPages: SalesPageItem[] = [];
+    if (user) {
+      try {
+        const { data } = await supabase
+          .from("sales_pages")
+          .select("id, product_name, slug, is_published, price, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
+        dbPages = (data as any) || [];
+      } catch (err) {
+        console.warn("Could not query sales_pages from db:", err);
+      }
+    }
+
+    // Merge with any autonomous funnels
+    try {
+      const savedFunnels = localStorage.getItem("hp_auto_funnels");
+      if (savedFunnels) {
+        const autoFunnels = JSON.parse(savedFunnels);
+        const existingSlugs = new Set(dbPages.map(p => p.slug));
+        for (const f of autoFunnels) {
+          if (!existingSlugs.has(f.slug)) {
+            dbPages.push({
+              id: f.id,
+              product_name: f.product_name || f.headline,
+              slug: f.slug,
+              is_published: true,
+              price: f.price || "$29 / ₦15,000",
+              created_at: f.created_at || new Date().toISOString()
+            });
+            existingSlugs.add(f.slug);
+          }
+        }
+      }
+    } catch {}
+
+    setPages(dbPages);
     setLoading(false);
   };
 
