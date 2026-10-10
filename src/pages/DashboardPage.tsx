@@ -96,9 +96,14 @@ export default function DashboardPage() {
               Your AI business coach gives you daily tasks, tracks real results, and tells you the next move that makes money — not more content.
             </p>
             <div className="flex flex-wrap gap-3">
+              <Link to="/autonomous-agent">
+                <Button variant="accent" size="lg" className="font-semibold gap-2 shadow-lg shadow-accent/25">
+                  <Sparkles className="h-4 w-4" /> Open Autonomous AI Agent <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
               <a href="#goals">
-                <Button variant="accent" size="lg" className="font-semibold">
-                  Start My First Goal <ArrowRight className="ml-2 h-4 w-4" />
+                <Button variant="outline" size="lg" className="font-semibold bg-white/10 hover:bg-white/20 text-white border-white/20">
+                  Explore Goals
                 </Button>
               </a>
             </div>

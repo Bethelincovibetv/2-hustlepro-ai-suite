@@ -15,6 +15,11 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             <span className="font-display text-lg font-bold text-primary-foreground">HustlePro AI</span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link to="/autonomous-agent">
+              <Button variant="ghost" className="text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 text-xs">
+                Autonomous Agent
+              </Button>
+            </Link>
             <Link to="/auth">
               <Button variant="ghost" className="text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10">
                 Sign In

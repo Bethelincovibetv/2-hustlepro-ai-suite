@@ -18,6 +18,7 @@ type NavItem = { to: string; icon: any; label: string; group?: string; feature?:
 
 const NAV: NavItem[] = [
   { to: "/", icon: Home, label: "Dashboard", group: "Main" },
+  { to: "/autonomous-agent", icon: Bot, label: "Autonomous Agent", group: "Main" },
   { to: "/ai", icon: Sparkles, label: "AI Executive", group: "Main" },
   { to: "/executor", icon: Bot, label: "AI Executor", group: "Main", feature: "executor" },
   { to: "/missions", icon: Target, label: "Missions", group: "Main" },

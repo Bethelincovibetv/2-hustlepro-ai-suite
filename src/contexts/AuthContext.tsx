@@ -77,14 +77,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let mounted = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         setTimeout(() => {
-          fetchProfile(session.user.id);
-          refreshCredits();
-          checkAdmin(session.user.id);
+          if (!mounted) return;
+          fetchProfile(session.user.id).catch(console.error);
+          refreshCredits().catch(console.error);
+          checkAdmin(session.user.id).catch(console.error);
           identifyOneSignalUser(session.user.id, session.user.email || undefined);
         }, 0);
       } else {
@@ -98,18 +101,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-        checkAdmin(session.user.id);
-        identifyOneSignalUser(session.user.id, session.user.email || undefined);
-      }
-      setLoading(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (!mounted) return;
+        setSession(session);
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          fetchProfile(session.user.id).catch(console.error);
+          checkAdmin(session.user.id).catch(console.error);
+          identifyOneSignalUser(session.user.id, session.user.email || undefined);
+        }
+      })
+      .catch((err) => {
+        console.warn("Failed to retrieve initial auth session:", err);
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
 
-    return () => subscription.unsubscribe();
+    // Safety timeout: Never stay frozen indefinitely on a blank loading screen
+    const safetyTimeout = setTimeout(() => {
+      if (mounted) setLoading(false);
+    }, 1200);
+
+    return () => {
+      mounted = false;
+      clearTimeout(safetyTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {

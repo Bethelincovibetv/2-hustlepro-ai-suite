@@ -2,12 +2,21 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
+function safeGetStorageItem(key: string): string | null {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(key);
+    }
+  } catch (e) {
+    // Restricted sandbox or disabled cookies
+  }
+  return null;
+}
+
 // Support all standard Supabase environment variable naming conventions across Vercel, Netlify, and Vite
 function resolveSupabaseUrl(): string {
-  if (typeof window !== 'undefined') {
-    const custom = localStorage.getItem('hustlepro_supabase_url');
-    if (custom && custom.trim().startsWith('http')) return custom.trim();
-  }
+  const custom = safeGetStorageItem('hustlepro_supabase_url');
+  if (custom && custom.trim().startsWith('http')) return custom.trim();
   return (
     import.meta.env.VITE_SUPABASE_URL ||
     import.meta.env.VITE_SUPABASE_PROJECT_URL ||
@@ -19,10 +28,8 @@ function resolveSupabaseUrl(): string {
 }
 
 function resolveSupabaseKey(): string {
-  if (typeof window !== 'undefined') {
-    const custom = localStorage.getItem('hustlepro_supabase_key');
-    if (custom && custom.trim().length > 10) return custom.trim();
-  }
+  const custom = safeGetStorageItem('hustlepro_supabase_key');
+  if (custom && custom.trim().length > 10) return custom.trim();
   return (
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     import.meta.env.VITE_SUPABASE_ANON_KEY ||
@@ -64,15 +71,45 @@ export function clearCustomSupabaseConfig() {
   }
 }
 
+// Safe memory storage fallback when localStorage is blocked
+const memoryStore: Record<string, string> = {};
+const memoryStorageAdapter = {
+  getItem: (key: string): string | null => memoryStore[key] ?? null,
+  setItem: (key: string, value: string): void => { memoryStore[key] = value; },
+  removeItem: (key: string): void => { delete memoryStore[key]; },
+};
+
+function isStorageWorking(storage: any): boolean {
+  if (!storage) return false;
+  try {
+    const probeKey = '__hp_probe_' + Math.random().toString(36).slice(2);
+    storage.setItem(probeKey, '1');
+    const val = storage.getItem(probeKey);
+    storage.removeItem(probeKey);
+    return val === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
 // Get safe storage adapter with localStorage fallback
 function getSafeStorage() {
   try {
     const brokered = brokeredPreviewStorage();
-    if (brokered) return brokered;
+    if (brokered && isStorageWorking(brokered)) return brokered;
   } catch (e) {
-    console.warn('Preview storage fallback to localStorage', e);
+    console.warn('Preview storage fallback', e);
   }
-  return typeof window !== 'undefined' ? window.localStorage : undefined;
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage && isStorageWorking(window.localStorage)) {
+      return window.localStorage;
+    }
+  } catch (e) {
+    console.warn('LocalStorage restricted in this environment, using memory storage', e);
+  }
+
+  return memoryStorageAdapter;
 }
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {

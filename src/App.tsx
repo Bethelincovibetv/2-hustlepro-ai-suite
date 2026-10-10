@@ -54,23 +54,28 @@ import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
 import WebsiteViewPage from "./pages/WebsiteViewPage";
 import WebsiteOrderFormPage from "./pages/WebsiteOrderFormPage";
 import WebsiteBookingFormPage from "./pages/WebsiteBookingFormPage";
+import AutonomousAgentPage from "./pages/AutonomousAgentPage";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { HelmetProvider } from "react-helmet-async";
 
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-   <HelmetProvider>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/onboarding" element={<OnboardingPage />} />
-            <Route path="/tools" element={<ToolsPage />} />
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+     <HelmetProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/autonomous-agent" element={<AutonomousAgentPage />} />
+              <Route path="/agent" element={<AutonomousAgentPage />} />
+              <Route path="/tools" element={<ToolsPage />} />
             <Route path="/tools/ad-copy" element={<AdCopyPage />} />
             <Route path="/tools/business-ideas" element={<BusinessIdeasPage />} />
             <Route path="/tools/proposal" element={<ProposalPage />} />
@@ -128,6 +133,7 @@ const App = () => (
     </TooltipProvider>
    </HelmetProvider>
   </QueryClientProvider>
+ </ErrorBoundary>
 );
 
 export default App;

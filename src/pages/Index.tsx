@@ -12,15 +12,30 @@ export default function Index() {
 
   useEffect(() => {
     if (!user) { setChecking(false); return; }
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setChecking(false);
+    }, 1500);
+
     (async () => {
-      const [{ data: prof }, { data: toggle }] = await Promise.all([
-        supabase.from("profiles").select("onboarding_completed").eq("user_id", user.id).single(),
-        supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "ai_onboarding").maybeSingle(),
-      ]);
-      const enabled = !!toggle?.is_enabled;
-      setNeedsOnboarding(enabled && !prof?.onboarding_completed);
-      setChecking(false);
+      try {
+        const [{ data: prof }, { data: toggle }] = await Promise.all([
+          supabase.from("profiles").select("onboarding_completed").eq("user_id", user.id).single(),
+          supabase.from("feature_toggles").select("is_enabled").eq("feature_key", "ai_onboarding").maybeSingle(),
+        ]);
+        const enabled = !!toggle?.is_enabled;
+        if (active) setNeedsOnboarding(enabled && !prof?.onboarding_completed);
+      } catch (err) {
+        console.warn("Could not retrieve onboarding status:", err);
+      } finally {
+        if (active) setChecking(false);
+      }
     })();
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [user]);
 
   if (loading || (user && checking)) {

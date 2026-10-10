@@ -1,0 +1,27 @@
+# Autonomous AI Business Operator - Production Dependencies
+# Target Python Version: 3.11+
+
+# Google GenAI SDK (Gemini 2.5 Flash / Gemini Pro)
+google-genai>=0.2.0
+
+# Google Cloud SQL Connector & Async Database Driver
+google-cloud-sql-connector[asyncpg]>=1.12.0
+asyncpg>=0.29.0
+SQLAlchemy>=2.0.30
+
+# Cloud Functions Gen 2 & Serverless Web Framework
+functions-framework>=3.8.1
+flask>=3.0.3
+
+# Data Validation & Serialization
+pydantic>=2.7.0
+
+# Google Cloud Auth & Gmail API
+google-auth>=2.29.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+google-api-python-client>=2.128.0
+
+# Reliability & Fault Tolerance
+tenacity>=8.3.0
+python-dotenv>=1.0.1

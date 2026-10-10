@@ -17,7 +17,12 @@ export function PushOptInBanner() {
     (async () => {
       const perm = await getPushPermission();
       if (perm !== "default") return; // already granted/denied/unsupported
-      const dismissed = localStorage.getItem(DISMISS_KEY);
+      let dismissed: string | null = null;
+      try {
+        dismissed = typeof window !== "undefined" && window.localStorage ? localStorage.getItem(DISMISS_KEY) : null;
+      } catch (e) {
+        // Restricted storage
+      }
       if (dismissed && Date.now() - parseInt(dismissed) < 1000 * 60 * 60 * 24 * 3) return;
       setTimeout(() => setShow(true), 1500);
     })();
@@ -38,7 +43,13 @@ export function PushOptInBanner() {
   };
 
   const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, Date.now().toString());
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        localStorage.setItem(DISMISS_KEY, Date.now().toString());
+      }
+    } catch (e) {
+      // Restricted storage
+    }
     setShow(false);
   };
 

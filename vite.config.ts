@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "0.0.0.0",
     port: 3000,
+    strictPort: true,
+    cors: true,
     hmr: {
       overlay: false,
     },
@@ -17,6 +19,9 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
+      devOptions: {
+        enabled: false,
+      },
       includeAssets: ["favicon.jpg", "icons/icon-512x512.jpg"],
       workbox: {
         cleanupOutdatedCaches: true,
