@@ -15,20 +15,7 @@ export function brokeredPreviewStorage() {
         ?? host.match(new RegExp('^(' + UUID + ')(?=[.-])', 'i'))?.[1])
     : undefined;
   const framed = window.parent && window.parent !== window;
-  if (!projectId || !framed) {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem('__hp_probe', '1');
-        window.localStorage.removeItem('__hp_probe');
-        return localStorage;
-      }
-    } catch {
-      // In restricted iframes or privacy mode, localStorage will throw a SecurityError.
-      // Return undefined so caller falls back to memoryStorageAdapter.
-      return undefined;
-    }
-    return undefined;
-  }
+  if (!projectId || !framed) return localStorage;
 
   // Post only to the real editor ancestor, validated as a Lovable origin, so the
   // session token can never reach an untrusted embedder.
@@ -48,11 +35,11 @@ export function brokeredPreviewStorage() {
     new Promise((resolve) => {
       const requestId = newId();
       let done = false;
-      let timer: ReturnType<typeof setTimeout> | undefined = undefined;
+      let timer: ReturnType<typeof setTimeout>;
       const finish = (r: { ok: boolean; value?: string | null } | null) => {
         if (done) return;
         done = true;
-        if (timer) clearTimeout(timer);
+        clearTimeout(timer);
         window.removeEventListener('message', onMessage);
         resolve(r);
       };
@@ -84,27 +71,22 @@ export function brokeredPreviewStorage() {
       // '' is the logout tombstone: clear the local copy too so it can't resurrect if
       // the broker later goes silent. A null reply means never-synced -> keep local.
       if (res && res.ok && typeof res.value === 'string') {
-        if (res.value === '') { 
-          try { localStorage.removeItem(key); } catch {}
-          return null; 
-        }
+        if (res.value === '') { localStorage.removeItem(key); return null; }
         return res.value;
       }
-      try { return localStorage.getItem(key); } catch { return null; }
+      return localStorage.getItem(key);
     },
     setItem: (key: string, value: string) => {
-      try { localStorage.setItem(key, value); } catch {}
+      localStorage.setItem(key, value);
       return request('lovable-preview-auth:set', key, value).then((res) => {
-        try {
-          if (res && res.ok && typeof res.value === 'string' && localStorage.getItem(key) === value) {
-            if (res.value === '') localStorage.removeItem(key);
-            else localStorage.setItem(key, res.value);
-          }
-        } catch {}
+        if (res && res.ok && typeof res.value === 'string' && localStorage.getItem(key) === value) {
+          if (res.value === '') localStorage.removeItem(key);
+          else localStorage.setItem(key, res.value);
+        }
       });
     },
     removeItem: (key: string) => {
-      try { localStorage.removeItem(key); } catch {}
+      localStorage.removeItem(key);
       return request('lovable-preview-auth:remove', key).then(() => undefined);
     },
   };
