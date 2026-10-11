@@ -1,164 +1,173 @@
-# Autonomous AI Pexels Flyer Design Engine
+# Executive AI Agent: Friendly Conversational Partner & Action Execution Engine
 
-Empowers HustlePro's Autonomous AI agent to autonomously design high-converting multi-format promotional flyers (Square 1:1, Story 9:16, Landscape 16:9) for every created digital product using the official Pexels API, paired with live canvas customization and instant high-resolution PNG downloads.
+Empower users to interact with the Autonomous AI through a friendly, natural executive co-founder chat, distinguishing between casual advisory conversation and explicit execution plans, equipped with actionable plan confirmation cards, real-time multi-asset synthesis, and a persistent floating companion widget.
 
-### User Review & Critical Decisions
+---
+
+## User Review & Critical Decisions
 
 > [!IMPORTANT]
-> The following specifications were confirmed during interactive clarification and govern the implementation:
-> - **Confirmed Format Scope**: Multi-format pack generation covering Square (1:1 for Instagram/Facebook/LinkedIn), Story (9:16 for TikTok/Reels/WhatsApp Status), and Landscape (16:9 for Banners/X/Email).
-> - **Confirmed Delivery Workflow**: Autonomous cycle automatically fetches curated Pexels photography, composes marketing flyers with high-contrast typography and pricing tags, and provides 1-click high-resolution PNG download.
-> - **Pexels API Integration**: Official Pexels API key (`BE4PxRfQYfOVpqhhWSFlDCHI9nWVHLRqRj4v7WTjPMjqVVysTr7ks2jr`) integrated via a resilient client service with intelligent niche keyword mapping and graceful curated visual fallbacks.
+> The following architectural decisions have been confirmed via Phase 1 clarification:
 
-- **Confirmed Decision 1**: Every autonomous product launch generates 3 distinct flyer aspect ratios ready for omni-channel distribution.
-- **Confirmed Decision 2**: Flyer rendering engine executes in-browser via canvas/SVG compositor to deliver instantaneous, zero-latency PNG exports without heavy backend rendering queues.
+- **Confirmed Decision 1 (Access Points)**: Dedicated Executive Chat page (`/ai`) and a persistent, floating companion widget available across the entire workspace for zero-friction interaction.
+- **Confirmed Decision 2 (Task Execution Boundary)**: The agent chats naturally like a strategic co-founder and friend. When a goal is discussed or a plan requested, it proposes an actionable **Action Plan Card** with an **Execute Plan** confirmation button so casual chat is never misconstrued as an automated directive.
+- **Confirmed Decision 3 (Action Execution Scope)**: Once the plan is confirmed, the agent carries out all core system actions: synthesizes the digital offer, creates high-converting sales funnels, designs multi-format Pexels promo flyers (Square, Story, Landscape), and writes complete marketing kits with direct links back to the app tools.
 
 ---
 
-### 1. Overview & Core Concept
+## 1. Overview & Core Concept
 
-- **What It Does**: During each autonomous business cycle (or when launching a custom digital product), the AI agent queries Pexels for relevant, professional photographic backdrops matching the product's niche. It then designs an entire marketing flyer pack featuring bold headlines, value propositions, pricing pills, urgency stamps, and call-to-action badges formatted for social feeds, stories, and banner placements.
-- **Target Audience / Persona**: Solopreneurs, digital product sellers, coaches, and agency owners running HustlePro who need immediate, publication-ready visual creative without hiring graphic designers or mastering complex design software.
-- **Key Value**: Closes the loop between product creation, sales funnel publishing, and social marketing by automatically producing promotional creatives with real photography and direct PNG download capability.
+### What It Does
+The **Executive AI Agent** serves as the user's high-level strategic business partner. Users can brainstorm niches, discuss pricing models, ask advice, or banter naturally without fear of accidentally triggering complex automated routines. When the user signals that they want to act (e.g. *"Let's build a playbook for real estate agents"*, *"Draft a plan for this"*, or clicks *"Plan This Venture"*), the agent formulates a structured **Action Plan**. Upon user confirmation via the **Execute Plan** button, the agent immediately carries out the full workflow across the app: generating digital offers, sales funnels, Pexels-powered promotional flyers, and marketing copy.
 
----
+### Target Audience & Persona
+- Digital entrepreneurs, solo founders, coaches, creators, and agency owners who want an empathetic, intelligent sounding board who can seamlessly switch from brainstorming partner to ruthless execution engine.
 
-### 2. User Experience & Visual Design
-
-- **Key User Flows**:
-  1. *Autonomous Generation*: The user initiates an autonomous cycle or runs a scheduled pass. In Stage 4 (Marketing Creative Generation), the agent invokes the Pexels service, selects high-impact photography matching the niche, and creates a multi-format flyer pack.
-  2. *Interactive Flyer Studio in Marketing Kits*: In the Marketing Kits tab, each product card displays a dedicated "Promo Flyer Pack" preview with interactive ratio switchers (`1:1 Square`, `9:16 Story`, `16:9 Banner`).
-  3. *Live Customization Modal*: Users can click "Customize Flyer" to tweak headline copy, price badge, color accent, or search alternative Pexels photos in real-time.
-  4. *One-Click PNG Export*: Users click "Download High-Res PNG" to instantly receive the clean, ready-to-post 1080p graphics for their social campaigns.
-  5. *Stand-Alone Graphic Design Tool*: Updates `/tools/graphic-design` with the Pexels library search, giving users direct access to design flyers on-demand for any custom offer.
-
-- **Visual Identity & Theme**:
-  - *Aesthetic Direction*: Premium editorial commercial grade. Deep contrast overlays (scrim gradients) guarantee WCAG AA text contrast over rich photographic textures.
-  - *Color Palette & Tokens*: Dark glass overlay cards (`bg-slate-950/80 backdrop-blur-md`), vibrant product accent tones (`emerald-500` for price badges, `amber-400` for urgency badges, `indigo-600` for primary CTA buttons).
-  - *Typography & Hierarchy*: Bold display fonts for punchy hooks (`font-display font-black tracking-tight`), legible sans-serif for value points, and tabular figures (`font-mono`) for exact pricing values.
-  - *Layout & Viewports*: Responsive aspect-ratio containers (`aspect-square`, `aspect-[9/16]`, `aspect-video`) with clean segmented format toggles and smooth preview scaling.
+### Key Value
+- **Zero Accidental Executions**: Friendly conversation remains conversational; no unwanted database writes or credit consumption from casual questions.
+- **Transparent Execution Gates**: Clear preview of what will be generated (offer title, price, deliverables, flyer theme, funnel structure) before execution starts.
+- **Universal Availability**: Accessible on a dedicated full-screen Executive Chat dashboard or as an omnipresent floating companion widget across the app.
 
 ---
 
-### 3. Key Product Decisions & Trade-Offs
+## 2. User Experience & Visual Design
 
-- **Decision 1: Client-Side Canvas Render Engine for PNG Export**:
-  - *Chosen Approach*: Use HTML5 Canvas 2D rendering with custom font and shadow drawing to produce the downloadable PNG file directly in the browser.
-  - *Why*: Provides instant client downloads without server latency, avoids headless Chrome / Puppeteer overhead, and functions reliably across mobile and desktop.
-  - *Alternatives Considered*: Server-side Puppeteer screenshots were rejected due to deployment overhead and cold-start delays.
-
-- **Decision 2: Resilient Pexels Service with Semantic Niche Mapping**:
-  - *Chosen Approach*: `src/lib/pexels.ts` takes product niches (e.g. "B2B SaaS Retainers", "Real Estate Leads", "Fitness Coaching") and translates them into high-performing photography search queries (e.g. "business meeting modern office", "modern architecture luxury", "fitness gym workout"), with orientation matching.
-  - *Why*: Direct product titles often contain jargon that returns 0 photos on stock platforms. Semantic mapping ensures relevant, high-aesthetic photographic results every time.
-
-- **Decision 3: Multi-Format Pack Integration in Data Model**:
-  - *Chosen Approach*: Save the flyer pack metadata (Pexels photo ID, image URLs, photographer credit, selected dimensions, overlay copy) inside the `MarketingKit` interface and persist it to `saved_content` in Cloud SQL/Supabase.
-  - *Why*: Preserves flyer designs across reloads and allows subsequent editing or re-downloading at any time.
-
----
-
-### 4. Technical Architecture & Data Strategy *(Technical Reference)*
-
-#### System Architecture & Flow Diagram
+### Key User Flows
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                      Autonomous Cycle Execution                        │
-│   (Stage 4: Multi-Channel Marketing & Visual Creative Synthesis)       │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
+│ 1. Casual Chat & Brainstorming                                          │
+│ User: "Hey, what are the hottest digital product niches in 2026?"      │
+│ Executive Agent: Chats warmly like a co-founder, analyzes market,      │
+│                  recommends 3 high-yield options, zero side-effects.   │
+└──────────────────────────────────┬─────────────────────────────────────┘
+                                   │
+                                   ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│                   Pexels API Service (`src/lib/pexels.ts`)              │
-│    - API Key: BE4PxRfQYfOVpqhhWSFlDCHI9nWVHLRqRj4v7WTjPMjqVVysTr7ks2jr   │
-│    - Semantic Niche-to-Query translation                               │
-│    - Orientation filtering: square, portrait, landscape                │
-│    - Curated high-res asset resolution + photographer attribution      │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
+│ 2. Intent to Plan & Structure                                          │
+│ User: "I love the B2B Retainer SOP idea. Let's make a plan to sell it."│
+│ Executive Agent: Replies with enthusiasm + renders an Action Plan Card │
+│                  [Product: B2B Retainer SOP · $24/₦12k · WarriorPlus]  │
+│                  [Pexels Theme: Corporate office · Multi-format Flyer] │
+│                  [Buttons: 'Execute Plan' | 'Adjust Details']          │
+└──────────────────────────────────┬─────────────────────────────────────┘
+                                   │
+                                   ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│                Flyer Pack Model & Composition Pipeline                 │
-│    - Square (1:1): 1080x1080 for Instagram / Facebook / LinkedIn       │
-│    - Story (9:16): 1080x1920 for Stories / TikTok / Reels              │
-│    - Landscape (16:9): 1920x1080 for X / Website Banners / Headers     │
-└───────────────────┬───────────────────────────────┬────────────────────┘
-                    │                               │
-                    ▼                               ▼
-┌──────────────────────────────────────┐  ┌──────────────────────────────┐
-│  Interactive UI & Live Preview       │  │ HTML5 Canvas PNG Exporter    │
-│  - Segmented ratio tabs              │  │ - 2x Retina scale rendering  │
-│  - Dynamic text & badge editor       │  │ - Scrim gradient application │
-│  - Live Pexels photo search switcher │  │ - Crisp typographic layout   │
-│  - In-app activity bell log          │  │ - Instant PNG blob download  │
-└───────────────────┬──────────────────┘  └──────────────────────────────┘
-                    │
-                    ▼
+│ 3. User Approves Execution                                             │
+│ User clicks [Execute Plan]                                             │
+│ Agent displays live multi-stage execution progress within the chat     │
+│ [Stage 1: Offer] -> [Stage 2: Funnel] -> [Stage 3: Pexels Flyer] ...   │
+└──────────────────────────────────┬─────────────────────────────────────┘
+                                   │
+                                   ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│          Persistence & Cloud Storage (Supabase / LocalState)           │
-│    - `saved_content`: Digital product pack with full flyer metadata    │
-│    - `activity_log`: "Promotional flyer pack designed via Pexels"      │
+│ 4. Completed Deliverable Card & Deep Links                             │
+│ Embedded inside chat: Live Preview Buttons                             │
+│ [View Live Funnel] [Open Flyer Studio] [Marketing Kit] [Autonomous Hub]│
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-#### Data Model & Interface Additions
+### Visual Identity & Theme
+- **Aesthetic Direction**: Modern executive command center, clean SaaS aesthetic, subtle dark/light contrast with warm emerald and indigo accents. Anti-AI slop compliance (no generic purple clouds, no static pill enclosures, crisp typography).
+- **Color Palette**: Neutral slate canvas (`bg-background`), obsidian surface cards (`bg-card`), crisp hairline borders (`border-border/60`), vibrant executive emerald (`#10B981`) and red/rose operational accents (`from-red-600 to-rose-600`).
+- **Typography & Hierarchy**: Clean sans headings with high contrast, tabular figures (`font-mono tabular-nums`) for prices and timestamps.
+- **Interactive States**: Smooth slide-in floating companion widget with notification indicator, pulsing execution stages, and instant one-click copy/preview actions.
 
-```typescript
-export interface PexelsPhoto {
-  id: number;
-  width: number;
-  height: number;
-  url: string;
-  photographer: string;
-  photographer_url: string;
-  alt: string;
-  src: {
-    original: string;
-    large2x: string;
-    large: string;
-    medium: string;
-    portrait: string;
-    landscape: string;
-    tiny: string;
-  };
-}
+---
 
-export interface ProductFlyer {
-  id: string;
-  format: "square" | "story" | "landscape";
-  aspect_ratio: "1:1" | "9:16" | "16:9";
-  headline: string;
-  subheadline: string;
-  badge_text: string;
-  price_display: string;
-  cta_text: string;
-  features: string[];
-  bg_image_url: string;
-  photographer: string;
-  photographer_url?: string;
-}
+## 3. Key Product Decisions & Trade-Offs
 
-export interface MarketingKit {
-  // ... existing fields ...
-  flyer_pack?: {
-    square: ProductFlyer;
-    story: ProductFlyer;
-    landscape: ProductFlyer;
-  };
-}
+### Decision 1: Intent Disambiguation via Action Plan Gate
+- **Chosen Approach**: Two-tier intent model:
+  1. *Conversational Tier*: Friendly, thoughtful, conversational tone.
+  2. *Planning Tier*: Detected when user asks for a plan, strategy to implement, or asks to build/create. The agent generates a structured Action Plan card with explicit user confirmation (`Execute Plan`).
+- **Why**: Protects user intent. As requested by the user, the agent chats like a friend and only executes when a plan is formulated and approved.
+- **Alternatives Considered**: Auto-triggering on keywords (rejected: leads to accidental builds when the user was just asking hypothetical questions).
+
+### Decision 2: Omnipresent Floating Companion Widget vs Standalone Only
+- **Chosen Approach**: Both. Maintain the full-page Executive Chat at `/ai` and add an ambient floating companion dock (`ExecutiveCompanionWidget`) rendered globally in `AppLayout`.
+- **Why**: Allows users working inside the Sales Funnel Builder, Graphic Design Studio, or Autonomous Agent page to summon their executive partner instantly without losing their page state.
+
+### Decision 3: Direct Two-Way State Synchronization
+- **Chosen Approach**: Any asset created by the Executive Agent (offers, sales funnels, Pexels flyer packs, marketing kits) is immediately synchronized into the shared local/Supabase storage used by `AutonomousAgentPage` and `SalesPageBuilderPage`.
+- **Why**: Users who ask the Executive Agent to launch a product will immediately see it in the Autonomous Ventures tab, Sales Pages tab, and Graphic Design Studio.
+
+---
+
+## 4. Technical Architecture & Data Strategy
+
+### System Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              FRONTEND CLIENT                                │
+│                                                                             │
+│   ┌───────────────────────────┐         ┌────────────────────────────────┐  │
+│   │   ExecutivePage (/ai)     │         │   ExecutiveCompanionWidget     │  │
+│   │   (Full Command Center)   │         │   (Global Floating Drawer)     │  │
+│   └─────────────┬─────────────┘         └───────────────┬────────────────┘  │
+│                 │                                       │                   │
+│                 └───────────────────┬───────────────────┘                   │
+│                                     ▼                                       │
+│                       ┌──────────────────────────┐                          │
+│                       │  ExecutiveChat Engine    │                          │
+│                       │  (Dual-Mode Reasoning)   │                          │
+│                       └─────────────┬────────────┘                          │
+│                                     │                                       │
+│         ┌───────────────────────────┴───────────────────────────┐           │
+│         ▼                                                       ▼           │
+│  [Casual / Friend Chat]                                 [Action Plan Mode]  │
+│  Empathetic co-founder                                  Generates Plan Card │
+│  Market analysis & advice                               Awaits User Click   │
+│                                                                 │           │
+│                                                                 ▼           │
+│                                                      [Execution Pipeline]   │
+│                                                                 │           │
+└─────────────────────────────────────────────────────────────────┼───────────┘
+                                                                  │
+              ┌───────────────────────────────────────────────────┼────────────────────────────────┐
+              ▼                                                   ▼                                ▼
+┌───────────────────────────────┐               ┌────────────────────────────────┐   ┌───────────────────────────────┐
+│     Product Offer Engine      │               │       Pexels API Service       │   │      Sales Funnel Engine      │
+│  • Modules & SOPs             │               │  • Live stock photography      │   │  • WarriorPlus / Modern layout│
+│  • Deliverable specs          │               │  • Square, Story, Landscape    │   │  • Paystack & instant access  │
+│  • USD & NGN pricing          │               │  • Canvas PNG 1080p export     │   │  • Risk reversals & FAQs      │
+└───────────────────────────────┘               └────────────────────────────────┘   └───────────────────────────────┘
+              │                                                   │                                │
+              └───────────────────────────────────────────────────┴────────────────────────────────┘
+                                                                  ▼
+                                                ┌──────────────────────────────────┐
+                                                │   Shared App Persistence Store   │
+                                                │   • supabase / localStorage      │
+                                                │   • Synchronized with            │
+                                                │     AutonomousAgentPage          │
+                                                └──────────────────────────────────┘
 ```
 
-#### Interactive Component & State Mapping
+### Component & State Plan
+1. `src/lib/executiveAgentEngine.ts`:
+   - Dual-mode conversational parser and intent detector.
+   - Structured plan generator (`ActionPlanCard`).
+   - Autonomous task runner connecting offer creation, Pexels photo search (`src/lib/pexels.ts`), flyer pack generation (`ProductPromoFlyerCard`), and sales funnel creation.
+2. `src/components/executive/ActionPlanCard.tsx`:
+   - Interactive card rendering inside the chat message thread.
+   - Highlights: Title, Niche, Price ($/₦), Deliverables, Funnel Template, Flyer theme.
+   - Interactive buttons: "Execute Plan Now" (with live execution spinner) and "Customize Details".
+3. `src/components/executive/ExecutionResultCard.tsx`:
+   - Renders completed assets after execution.
+   - Interactive quick-links: "Preview Sales Funnel", "Open Multi-Format Flyer Studio", "View Marketing Kit", "Inspect Offer".
+4. `src/components/executive/ExecutiveCompanionWidget.tsx`:
+   - Persistent floating launcher at the bottom-right of the viewport.
+   - Expands into an elegant slide-over drawer with the full conversational experience.
+   - Mounts smoothly in `AppLayout.tsx`.
+5. `src/components/executive/ExecutiveChat.tsx`:
+   - Integrated with `executiveAgentEngine` for instant client resilience, custom tool handlers, voice input preservation, and ActionPlan message blocks.
+6. `src/pages/AutonomousAgentPage.tsx`:
+   - Adds an "Open Executive Agent" shortcut badge/button in the top header and pipeline status so the user can fluidly jump between the autonomous pipeline and direct chat.
 
-1. **`src/lib/pexels.ts`**:
-   - `searchPexelsPhotos(query: string, orientation?: "landscape" | "portrait" | "square", perPage?: number)`: Queries `https://api.pexels.com/v1/search` with the provided authorization header. Handles network error recovery and provides verified fallback images.
-2. **`src/components/flyer/ProductFlyerCard.tsx`**:
-   - Renders the interactive flyer preview card with ratio switcher buttons (`Square`, `Story`, `Landscape`).
-   - Includes real-time "Download PNG" button using an off-screen HTML5 `<canvas>` that builds and exports crisp 1080p/2K image assets.
-   - Provides "Edit & Replace Background" action allowing users to query Pexels directly for alternative photo assets.
-3. **`src/pages/AutonomousAgentPage.tsx`**:
-   - Updates `runAutonomousCycle` to invoke Pexels search and generate the 3 flyer variations.
-   - Enhances the Marketing Kits tab to display the interactive Flyer Pack viewer alongside email sequences and ad copy.
-   - Persists flyer configuration to Supabase `saved_content` and audit feed in `activity_log`.
-4. **`src/pages/tools/GraphicDesignPage.tsx`**:
-   - Integrates the Pexels search and flyer engine, giving all users immediate access to design multi-format flyers on demand.
+### Verification Steps
+- Run `compile_applet` to guarantee complete TypeScript compilation with zero type errors.
+- Run `lint_applet` to enforce zero lint violations.
+- Verify friendly conversation flow vs structured plan card generation.
+- Verify that clicking "Execute Plan" executes the full workflow (offer + funnel + Pexels flyers + marketing kit) and links to the tools.

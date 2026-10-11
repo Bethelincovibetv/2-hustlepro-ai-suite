@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 const logo = "/favicon.jpg";
 import { useFeatureToggles } from "@/hooks/useFeatureToggles";
 import { supabase } from "@/integrations/supabase/client";
+import ExecutiveCompanionWidget from "@/components/executive/ExecutiveCompanionWidget";
 
 type NavItem = { to: string; icon: any; label: string; group?: string; feature?: string };
 
@@ -291,6 +292,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </nav>
+
+      {/* Persistent Executive AI Floating Companion Widget */}
+      <ExecutiveCompanionWidget />
     </div>
   );
 }

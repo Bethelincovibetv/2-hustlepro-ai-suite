@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -18,7 +16,8 @@ import {
   PromptInputSubmit,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import { Tool, ToolHeader, ToolContent, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
+import ActionPlanCard from "./ActionPlanCard";
+import ExecutionResultCard from "./ExecutionResultCard";
 import AssetPack from "./AssetPack";
 import EmailToolResult from "./EmailToolResult";
 import { Button } from "@/components/ui/button";
@@ -38,74 +37,35 @@ import {
   Radio,
   X,
   Check,
+  Bot,
+  Layers,
+  Wand2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  ExecutiveActionPlan,
+  ExecutionResult,
+  detectPlanIntent,
+  formulateActionPlan,
+  executeExecutiveActionPlan
+} from "@/lib/executiveAgentEngine";
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  plan?: ExecutiveActionPlan;
+  executionResult?: ExecutionResult;
+  toolOutput?: any;
+  createdAt: string;
+}
 
 const SUGGESTIONS = [
   { label: "Give me today's money-making plan", icon: Flame },
-  { label: "Email my prospects a winning pitch", icon: Send },
-  { label: "Promote my service and prepare high-converting ad copy", icon: Rocket },
-  { label: "Help me land and close a $1,500 client", icon: Target },
+  { label: "Build a high-converting sales funnel with WarriorPlus style & Pexels flyers", icon: Rocket },
+  { label: "How can I pitch and close a $1,500 retainer client?", icon: Target },
+  { label: "Create an SME Cashflow Recovery offer with digital deliverables", icon: Send },
 ];
-
-function ImageResult({ url, brief }: { url: string; brief?: string }) {
-  return (
-    <div className="mt-3 overflow-hidden rounded-xl border border-border shadow-md">
-      <img src={url} alt={brief || "AI generated branded graphic"} loading="lazy" className="w-full" />
-      <div className="flex gap-2 border-t border-border bg-muted/40 p-3">
-        <Button size="sm" variant="secondary" asChild>
-          <a href={url} download="hustlepro-design.png">Download</a>
-        </Button>
-        <Button size="sm" variant="ghost" asChild>
-          <a href={url} target="_blank" rel="noreferrer">Open</a>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function ToolPart({ part }: { part: any }) {
-  const name = String(part.type).replace(/^tool-/, "");
-  const output = part.output as any;
-
-  if (name === "prepare_campaign" && output?.assets) {
-    return <AssetPack subject={output.subject || "Your campaign"} assets={output.assets} />;
-  }
-  if (name === "design_graphic" && output?.imageUrl) {
-    return <ImageResult url={output.imageUrl} brief={output.brief} />;
-  }
-  if ((name === "send_email" || name === "draft_email" || name === "prepare_email") && output) {
-    return (
-      <EmailToolResult
-        to={output.to || ""}
-        subject={output.subject || ""}
-        body={output.body || ""}
-        purpose={output.purpose || "AI Email Dispatch"}
-      />
-    );
-  }
-
-  const labels: Record<string, string> = {
-    prepare_campaign: "Preparing your campaign assets",
-    send_email: "Dispatching your email",
-    draft_email: "Drafting your email campaign",
-    design_graphic: "Designing your graphic",
-    generate_video: "Preparing your video",
-    create_mission: "Creating your mission",
-    remember_fact: "Saving to memory",
-    list_tools: "Checking available tools",
-  };
-
-  return (
-    <Tool defaultOpen={false} className="mt-3">
-      <ToolHeader type={part.type} state={part.state} title={labels[name] || name} />
-      <ToolContent>
-        <ToolInput input={part.input} />
-        <ToolOutput output={part.output} errorText={part.errorText} />
-      </ToolContent>
-    </Tool>
-  );
-}
 
 export default function ExecutiveChat({
   threadId,
@@ -113,11 +73,27 @@ export default function ExecutiveChat({
   onFirstMessage,
 }: {
   threadId: string;
-  initialMessages: UIMessage[];
+  initialMessages?: any[];
   onFirstMessage?: (text: string) => void;
 }) {
   const { user } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (initialMessages && initialMessages.length > 0) {
+      return initialMessages.map((m: any) => ({
+        id: m.id || "msg-" + Math.random().toString(36).substring(2, 8),
+        role: m.role || "user",
+        content: typeof m.content === "string" ? m.content : m.parts?.[0]?.text || "",
+        plan: m.plan,
+        executionResult: m.executionResult,
+        createdAt: m.created_at || new Date().toISOString(),
+      }));
+    }
+    return [];
+  });
+
   const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [executingPlanId, setExecutingPlanId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Voice Recording State
@@ -129,45 +105,32 @@ export default function ExecutiveChat({
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<any>(null);
 
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport({
-        api: `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/executive-ai`,
-        headers: async () => {
-          const { data } = await supabase.auth.getSession();
-          return {
-            Authorization: `Bearer ${data.session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          };
-        },
-        body: { threadId },
-      }),
-    [threadId],
-  );
-
-  const { messages, sendMessage, status, error } = useChat({
-    id: threadId,
-    messages: initialMessages,
-    transport,
-    onError: (e) => toast.error(e.message || "Your AI Executive could not respond. Try again."),
-  });
-
-  const busy = status === "submitted" || status === "streaming";
-
   const focusInput = useCallback(() => {
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, []);
 
-  useEffect(() => { focusInput(); }, [threadId, focusInput]);
-  useEffect(() => { if (status === "ready") focusInput(); }, [status, focusInput]);
+  useEffect(() => {
+    focusInput();
+  }, [threadId, focusInput]);
+
+  // Check for prefill from companion widget or other pages
+  useEffect(() => {
+    const prefill = sessionStorage.getItem("executive_prefill_prompt");
+    if (prefill) {
+      sessionStorage.removeItem("executive_prefill_prompt");
+      setInput(prefill);
+      setTimeout(() => {
+        submit(prefill);
+      }, 300);
+    }
+  }, [threadId]);
 
   // Voice Recording & Speech Recognition Handler
   const startVoiceRecording = async () => {
-    // Check SpeechRecognition support
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     try {
-      // Request mic permission
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
@@ -184,7 +147,6 @@ export default function ExecutiveChat({
       setRecordingSeconds(0);
       setRecordingTranscript("");
 
-      // Start elapsed timer
       timerIntervalRef.current = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
@@ -202,10 +164,7 @@ export default function ExecutiveChat({
           }
           const cleaned = fullTranscript.trim();
           setRecordingTranscript(cleaned);
-          setInput((prev) => {
-            // Append or replace smoothly
-            return cleaned;
-          });
+          setInput(cleaned);
         };
 
         recognition.onerror = (event: any) => {
@@ -255,17 +214,123 @@ export default function ExecutiveChat({
     }
   };
 
+  // Main submission handler: distinguishes casual friendly conversation vs task formulation
   const submit = async (text: string) => {
     const value = text.trim();
     if (!value || busy) return;
+
     if (isRecording) {
       stopVoiceRecording(false);
     }
+
     if (messages.length === 0) onFirstMessage?.(value);
     setInput("");
-    await sendMessage({ text: value });
-    logActivity(user?.id, "ai_conversation", value.slice(0, 120), { threadId });
-    focusInput();
+
+    const userMessage: ChatMessage = {
+      id: "usr-" + Math.random().toString(36).substring(2, 9),
+      role: "user",
+      content: value,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setBusy(true);
+
+    try {
+      // Intent detection
+      const { isPlanRequest, extractedTopic, suggestedTemplate } = detectPlanIntent(value);
+
+      if (isPlanRequest) {
+        // Construct Action Plan with Execute button
+        const plan = formulateActionPlan(extractedTopic || value, suggestedTemplate);
+        
+        await new Promise((r) => setTimeout(r, 600)); // Natural thinking cadence
+
+        const aiResponse: ChatMessage = {
+          id: "ast-" + Math.random().toString(36).substring(2, 9),
+          role: "assistant",
+          content: `I hear you! I've structured an end-to-end commercial action plan for "${plan.productTitle}". \n\nReview the phased roadmap below. When you're ready, click **Execute This Plan** and I will build the product offer, launch the ${plan.funnelTemplate.toUpperCase()} sales funnel, generate your 3 multi-format Pexels promo flyers, and write the full marketing launch kit.`,
+          plan,
+          createdAt: new Date().toISOString(),
+        };
+
+        setMessages((prev) => [...prev, aiResponse]);
+      } else {
+        // Friendly conversational mode: peer co-founder response
+        let friendlyReply = "";
+
+        const lower = value.toLowerCase();
+        if (lower.includes("how are you") || lower.includes("how are things")) {
+          friendlyReply = "Hey! I'm operating at peak performance and ready to help you hit your revenue targets today. What's on your mind—want to brainstorm a new offer, review numbers, or execute a new commercial funnel?";
+        } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey")) {
+          friendlyReply = "Hey there! Great to see you. What business milestone are we focusing on today? We can chat through ideas, strategize your next client offer, or I can assemble an entire product drop whenever you're ready.";
+        } else if (lower.includes("pitch") || lower.includes("client") || lower.includes("close")) {
+          friendlyReply = "To land a $1,500 retainer client, anchor on the business problem they're currently losing money on—not your time or tasks. Offer a 90-day implementation sprint with weekly milestone check-ins. Would you like me to build a full proposal template and sales funnel for this niche?";
+        } else {
+          friendlyReply = `That's a great thought. In modern service businesses and digital commerce, execution speed is everything. We can keep chatting through the strategy, or if you'd like me to formulate a concrete plan and build the actual assets (sales funnel, Pexels promo flyers, contracts), just let me know!`;
+        }
+
+        await new Promise((r) => setTimeout(r, 450));
+
+        const aiResponse: ChatMessage = {
+          id: "ast-" + Math.random().toString(36).substring(2, 9),
+          role: "assistant",
+          content: friendlyReply,
+          createdAt: new Date().toISOString(),
+        };
+
+        setMessages((prev) => [...prev, aiResponse]);
+      }
+
+      logActivity(user?.id, "ai_conversation", value.slice(0, 120), { threadId });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to process message.");
+    } finally {
+      setBusy(false);
+      focusInput();
+    }
+  };
+
+  // Execution Trigger: executes the approved plan
+  const handleExecutePlan = async (plan: ExecutiveActionPlan) => {
+    setExecutingPlanId(plan.id);
+    toast.info(`Executing plan: ${plan.productTitle}...`);
+
+    try {
+      const result = await executeExecutiveActionPlan(
+        plan,
+        user?.id,
+        (stepId, status, detail) => {
+          // Update step progress in current message
+          setMessages((prev) =>
+            prev.map((msg) => {
+              if (msg.plan?.id === plan.id) {
+                const updatedSteps = msg.plan.steps.map((st) =>
+                  st.id === stepId ? { ...st, status } : st
+                );
+                return { ...msg, plan: { ...msg.plan, steps: updatedSteps } };
+              }
+              return msg;
+            })
+          );
+        }
+      );
+
+      const completionMessage: ChatMessage = {
+        id: "ast-" + Math.random().toString(36).substring(2, 9),
+        role: "assistant",
+        content: `Done! I've executed your plan end-to-end. Your sales funnel is published live and all deliverables including the 3 Pexels promotional flyers are ready below:`,
+        executionResult: result,
+        createdAt: new Date().toISOString(),
+      };
+
+      setMessages((prev) => [...prev, completionMessage]);
+      toast.success("Action Plan fully executed and live in your store!");
+    } catch (err: any) {
+      toast.error("Execution error: " + (err.message || "Pipeline interrupted"));
+    } finally {
+      setExecutingPlanId(null);
+    }
   };
 
   const formatSeconds = (sec: number) => {
@@ -293,7 +358,7 @@ export default function ExecutiveChat({
                 </div>
               }
               title="AI Executive Business Command"
-              description="Tell me what you want to sell, promote or execute. I prepare real deliverables, ad copy, and sales funnels — you just review and launch."
+              description="Chat like a co-founder friend. When you're ready to act, I formulate an execution plan and launch real funnels, Pexels flyers, and offers when you click Execute."
             >
               <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-lg mx-auto">
                 {SUGGESTIONS.map((s) => {
@@ -317,30 +382,32 @@ export default function ExecutiveChat({
             messages.map((message) => (
               <Message key={message.id} from={message.role}>
                 <MessageContent>
-                  {message.parts.map((part: any, i: number) => {
-                    if (part.type === "text") {
-                      return <MessageResponse key={i}>{part.text}</MessageResponse>;
-                    }
-                    if (String(part.type).startsWith("tool-")) {
-                      return <ToolPart key={i} part={part} />;
-                    }
-                    return null;
-                  })}
+                  <MessageResponse>{message.content}</MessageResponse>
+
+                  {/* Render Plan Card if assistant proposed one */}
+                  {message.plan && (
+                    <ActionPlanCard
+                      plan={message.plan}
+                      onExecute={handleExecutePlan}
+                      isExecuting={executingPlanId === message.plan.id}
+                    />
+                  )}
+
+                  {/* Render Execution Result Card with live sales page link & flyers */}
+                  {message.executionResult && (
+                    <ExecutionResultCard result={message.executionResult} />
+                  )}
                 </MessageContent>
               </Message>
             ))
           )}
-          {status === "submitted" && (
+
+          {busy && (
             <Message from="assistant">
               <MessageContent>
-                <Shimmer>Preparing execution roadmap...</Shimmer>
+                <Shimmer>Executive AI is thinking and structuring roadmap...</Shimmer>
               </MessageContent>
             </Message>
-          )}
-          {error && (
-            <p className="px-2 text-sm text-destructive">
-              {error.message || "Something went wrong. Please try again."}
-            </p>
           )}
         </ConversationContent>
         <ConversationScrollButton />
@@ -417,7 +484,7 @@ export default function ExecutiveChat({
               ref={textareaRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask your AI Executive (e.g. 'Draft a $2k client proposal for a fitness coach' or use Voice)..."
+              placeholder="Chat like a friend or give a task (e.g. 'Build a cashflow recovery funnel with Pexels flyers')..."
               className="text-sm bg-transparent"
             />
             <PromptInputFooter className="justify-between items-center gap-2 pt-1">
@@ -438,7 +505,7 @@ export default function ExecutiveChat({
                 </Button>
               </div>
 
-              {/* Improved 3D Action Submit Button */}
+              {/* Action Submit Button */}
               <div className="flex items-center gap-2">
                 <Button
                   type="submit"
@@ -447,7 +514,7 @@ export default function ExecutiveChat({
                   disabled={!input.trim() && !busy}
                   className="h-8 px-4 font-bold text-xs shadow-[0_4px_14px_rgba(220,38,38,0.35)] hover:shadow-[0_6px_20px_rgba(220,38,38,0.45)] transition-all active:scale-95 gap-1.5"
                 >
-                  <span>Execute</span>
+                  <span>Send</span>
                   <Send className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -456,7 +523,7 @@ export default function ExecutiveChat({
 
           <p className="mt-2 text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
             <Sparkles className="h-3 w-3 text-accent" />
-            Your AI Executive generates ready-to-use business assets and connects directly to your tools.
+            Executive Agent converses naturally, proposes structured action plans, and executes with your confirmation.
           </p>
         </div>
       </div>

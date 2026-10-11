@@ -881,6 +881,15 @@ export default function AutonomousAgentPage() {
 
           <div className="flex items-center gap-3 flex-wrap">
             <Button
+              variant="default"
+              size="sm"
+              onClick={() => navigate("/ai")}
+              className="gap-1.5 text-xs h-9 bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 shadow-sm"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              Chat with Executive Agent
+            </Button>
+            <Button
               variant="outline"
               size="sm"
               onClick={handleVerifyDatabase}
