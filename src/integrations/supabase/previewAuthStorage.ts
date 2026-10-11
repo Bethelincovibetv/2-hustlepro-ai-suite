@@ -35,15 +35,17 @@ export function brokeredPreviewStorage() {
     new Promise((resolve) => {
       const requestId = newId();
       let done = false;
+      // eslint-disable-next-line prefer-const
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (r: { ok: boolean; value?: string | null } | null) => {
         if (done) return;
         done = true;
-        clearTimeout(timer);
+        if (timer) clearTimeout(timer);
         window.removeEventListener('message', onMessage);
         resolve(r);
       };
 
-      const timer = setTimeout(() => finish(null), TIMEOUT);
+      timer = setTimeout(() => finish(null), TIMEOUT);
       const onMessage = (e: MessageEvent) => {
         if (editorOrigins.indexOf(e.origin) < 0) return;
         const d = e.data;
