@@ -17,6 +17,8 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { searchPexelsPhotos } from "@/lib/pexels";
+import ProductPromoFlyerCard, { FlyerPack } from "@/components/flyer/ProductPromoFlyerCard";
 
 export interface DigitalOffer {
   id: string;
@@ -81,6 +83,7 @@ export interface MarketingKit {
   };
   social_captions: string[];
   target_audience: string;
+  flyer_pack?: FlyerPack;
 }
 
 export interface ExecutiveLog {
@@ -275,6 +278,50 @@ const DEFAULT_MARKETING: MarketingKit[] = [
     offer_id: "off-891",
     headline: "SME Cashflow Recovery Campaign Kit",
     target_audience: "Small business owners, digital agencies, freelancers, B2B founders",
+    flyer_pack: {
+      square: {
+        id: "flyer-sq-891",
+        format: "square",
+        aspect_ratio: "1:1",
+        headline: "SME Cashflow Recovery Blueprint",
+        subheadline: "Collect Outstanding Client Balances 3x Faster Without Tension",
+        badge_text: "INSTANT ACCESS • 2026 EDITION",
+        price_display: "$19 / ₦9,500",
+        cta_text: "DOWNLOAD BLUEPRINT NOW",
+        features: ["Ready-to-Deploy WhatsApp Text Kit", "Receivable Management SOP Checklist", "Commercial Contract Agreement Net-5"],
+        bg_image_url: "https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1080&w=1080",
+        photographer: "Fauxels (via Pexels)",
+        photographer_url: "https://www.pexels.com/@fauxels",
+      },
+      story: {
+        id: "flyer-st-891",
+        format: "story",
+        aspect_ratio: "9:16",
+        headline: "SME Cashflow Recovery Blueprint",
+        subheadline: "Stop Chasing Overdue Client Invoices Every Month",
+        badge_text: "LIMITED TIME DROP",
+        price_display: "$19 / ₦9,500",
+        cta_text: "SWIPE UP / TAP FOR ACCESS",
+        features: ["Plug & Play Invoice Templates", "Gentle WhatsApp Recovery Scripts", "Commercial Agreement Included"],
+        bg_image_url: "https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1920&w=1080",
+        photographer: "Fauxels (via Pexels)",
+        photographer_url: "https://www.pexels.com/@fauxels",
+      },
+      landscape: {
+        id: "flyer-ls-891",
+        format: "landscape",
+        aspect_ratio: "16:9",
+        headline: "SME Cashflow Recovery Blueprint",
+        subheadline: "The Complete Invoicing Automation & Recovery Kit for Modern Agencies",
+        badge_text: "VERIFIED HIGH-CONVERTING",
+        price_display: "$19 / ₦9,500",
+        cta_text: "UNLOCK INSTANT ACCESS",
+        features: ["Net-5 Milestone Clauses", "Automated Tracking Spreadsheet", "Instant Digital Delivery"],
+        bg_image_url: "https://images.pexels.com/photos/3760067/pexels-photo-3760067.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1080&w=1920",
+        photographer: "Andrea Piacquadio (via Pexels)",
+        photographer_url: "https://www.pexels.com/@olly",
+      },
+    },
     email_sequence: [
       {
         subject: "The quiet mistake delaying your client payments",
@@ -609,11 +656,73 @@ export default function AutonomousAgentPage() {
         product_access_link: "https://drive.google.com/drive/folders/hustlepro-deliverables"
       };
 
+      // Autonomous Multi-Format Flyer Design via Pexels API
+      let pexelsPhotos = [];
+      try {
+        pexelsPhotos = await searchPexelsPhotos(generatedOffer.title || activeNiche, { perPage: 6 });
+      } catch (pexErr) {
+        console.warn("Pexels fetch fallback:", pexErr);
+      }
+
+      const pexSq = pexelsPhotos[0] || pexelsPhotos[1];
+      const pexSt = pexelsPhotos[1] || pexelsPhotos[0];
+      const pexLs = pexelsPhotos[2] || pexelsPhotos[0];
+
+      const defaultSqBg = pexSq?.src?.large2x || pexSq?.src?.large || "https://images.pexels.com/photos/3183150/pexels-photo-3183150.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1080&w=1080";
+      const defaultStBg = pexSt?.src?.portrait || pexSt?.src?.large2x || "https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1920&w=1080";
+      const defaultLsBg = pexLs?.src?.landscape || pexLs?.src?.large2x || "https://images.pexels.com/photos/3760067/pexels-photo-3760067.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1080&w=1920";
+
+      const generatedFlyerPack: FlyerPack = {
+        square: {
+          id: `flyer-sq-${randomSuffix}`,
+          format: "square",
+          aspect_ratio: "1:1",
+          headline: generatedOffer.title,
+          subheadline: generatedOffer.pain_point,
+          badge_text: "INSTANT ACCESS • 2026 EDITION",
+          price_display: `$${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()}`,
+          cta_text: "DOWNLOAD PRODUCT NOW",
+          features: generatedOffer.deliverables.slice(0, 3),
+          bg_image_url: defaultSqBg,
+          photographer: pexSq?.photographer ? `${pexSq.photographer} (via Pexels)` : "Pexels Creator",
+          photographer_url: pexSq?.photographer_url,
+        },
+        story: {
+          id: `flyer-st-${randomSuffix}`,
+          format: "story",
+          aspect_ratio: "9:16",
+          headline: generatedOffer.title,
+          subheadline: "Complete Ready-To-Deploy Commercial Asset",
+          badge_text: "LIMITED TIME DROP",
+          price_display: `$${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()}`,
+          cta_text: "SWIPE UP / TAP FOR ACCESS",
+          features: generatedOffer.deliverables.slice(0, 3),
+          bg_image_url: defaultStBg,
+          photographer: pexSt?.photographer ? `${pexSt.photographer} (via Pexels)` : "Pexels Creator",
+          photographer_url: pexSt?.photographer_url,
+        },
+        landscape: {
+          id: `flyer-ls-${randomSuffix}`,
+          format: "landscape",
+          aspect_ratio: "16:9",
+          headline: generatedOffer.title,
+          subheadline: "Commercial License & Instant Access Included",
+          badge_text: "VERIFIED HIGH-CONVERTING",
+          price_display: `$${generatedOffer.price_usd} / ₦${generatedOffer.price_ngn.toLocaleString()}`,
+          cta_text: "UNLOCK INSTANT ACCESS",
+          features: generatedOffer.deliverables.slice(0, 3),
+          bg_image_url: defaultLsBg,
+          photographer: pexLs?.photographer ? `${pexLs.photographer} (via Pexels)` : "Pexels Creator",
+          photographer_url: pexLs?.photographer_url,
+        },
+      };
+
       const generatedMarketingKit: MarketingKit = {
         id: "mkt-" + randomSuffix,
         offer_id: newOfferId,
         headline: `Marketing Pack: ${generatedOffer.title}`,
         target_audience: activeNiche,
+        flyer_pack: generatedFlyerPack,
         email_sequence: [
           {
             subject: "Why starting every month at zero is an unnecessary trap",
@@ -1135,31 +1244,41 @@ export default function AutonomousAgentPage() {
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-border/40 flex items-center justify-between text-xs">
+                    <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2 text-xs flex-wrap">
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="h-8 text-xs gap-1.5"
-                        onClick={() => copyToClipboard(
-                          kit.email_sequence.map(e => `Subject: ${e.subject}\n\n${e.body}`).join("\n\n---\n\n"),
-                          `email-${kit.id}`,
-                          "Email sequence copied!"
-                        )}
+                        variant="secondary"
+                        className="h-8 text-xs gap-1.5 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20"
+                        onClick={() => setSelectedMarketingKit(kit)}
                       >
-                        <Copy className="h-3.5 w-3.5" /> Copy Email Series
+                        <Camera className="h-3.5 w-3.5" /> Promo Flyer Pack (Pexels)
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-xs gap-1.5"
-                        onClick={() => copyToClipboard(
-                          kit.ad_copy.map(a => `[${a.platform}]\nHook: ${a.hook}\nHeadline: ${a.headline}\nCopy: ${a.primary_text}`).join("\n\n"),
-                          `ads-${kit.id}`,
-                          "Ad copies copied!"
-                        )}
-                      >
-                        <Copy className="h-3.5 w-3.5" /> Copy Ad Copies
-                      </Button>
+                      <div className="flex items-center gap-1.5 ml-auto">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs gap-1.5"
+                          onClick={() => copyToClipboard(
+                            kit.email_sequence.map(e => `Subject: ${e.subject}\n\n${e.body}`).join("\n\n---\n\n"),
+                            `email-${kit.id}`,
+                            "Email sequence copied!"
+                          )}
+                        >
+                          <Copy className="h-3.5 w-3.5" /> Emails
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs gap-1.5"
+                          onClick={() => copyToClipboard(
+                            kit.ad_copy.map(a => `[${a.platform}]\nHook: ${a.hook}\nHeadline: ${a.headline}\nCopy: ${a.primary_text}`).join("\n\n"),
+                            `ads-${kit.id}`,
+                            "Ad copies copied!"
+                          )}
+                        >
+                          <Copy className="h-3.5 w-3.5" /> Ads
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -1421,7 +1540,7 @@ export default function AutonomousAgentPage() {
 
       {/* MODAL: MARKETING KIT ASSETS */}
       <Dialog open={!!selectedMarketingKit} onOpenChange={() => setSelectedMarketingKit(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           {selectedMarketingKit && (
             <>
               <DialogHeader>
@@ -1477,6 +1596,26 @@ export default function AutonomousAgentPage() {
                       <p className="text-muted-foreground mt-0.5">{selectedMarketingKit.video_script.cta}</p>
                     </div>
                   </div>
+                </div>
+
+                {/* Autonomous Pexels Flyer Pack Studio */}
+                <div className="pt-2">
+                  <h4 className="text-sm font-bold text-foreground mb-2">Promotional Flyer Pack (Pexels Powered)</h4>
+                  <ProductPromoFlyerCard
+                    productTitle={selectedMarketingKit.headline.replace(/^Marketing Pack:\s*/, "")}
+                    initialFlyers={selectedMarketingKit.flyer_pack}
+                    onFlyerUpdate={(updatedPack) => {
+                      setSelectedMarketingKit({
+                        ...selectedMarketingKit,
+                        flyer_pack: updatedPack,
+                      });
+                      setMarketingKits((prev) =>
+                        prev.map((k) =>
+                          k.id === selectedMarketingKit.id ? { ...k, flyer_pack: updatedPack } : k
+                        )
+                      );
+                    }}
+                  />
                 </div>
               </div>
             </>
