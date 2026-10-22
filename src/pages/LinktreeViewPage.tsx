@@ -55,26 +55,74 @@ export default function LinktreeViewPage() {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase
-        .from("linktree_pages")
-        .select("*")
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .maybeSingle();
-      if (data) {
-        // Always use the owner's profile photo as the linktree avatar.
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("avatar_url, display_name")
-          .eq("user_id", (data as any).user_id)
+      try {
+        const { data, error } = await supabase
+          .from("linktree_pages")
+          .select("*")
+          .eq("slug", slug)
+          .eq("is_published", true)
           .maybeSingle();
-        const merged = {
-          ...(data as any),
-          avatar_url: prof?.avatar_url || (data as any).avatar_url || "",
-          display_name: (data as any).display_name || prof?.display_name || "",
-        };
-        setPage(merged);
+
+        if (!error && data) {
+          try {
+            const { data: prof } = await supabase
+              .from("profiles")
+              .select("avatar_url, display_name")
+              .eq("user_id", (data as any).user_id)
+              .maybeSingle();
+            const merged = {
+              ...(data as any),
+              avatar_url: prof?.avatar_url || (data as any).avatar_url || "",
+              display_name: (data as any).display_name || prof?.display_name || "",
+            };
+            setPage(merged);
+            setLoading(false);
+            return;
+          } catch {
+            setPage(data as any);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("[LinktreeViewPage] Database query warning:", err);
       }
+
+      // Check local storage cache
+      try {
+        const cached = localStorage.getItem(`hp_linktree_${slug}`) || localStorage.getItem("hp_last_linktree");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed.slug === slug || !parsed.slug) {
+            setPage(parsed);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {}
+
+      // Resilient fallback for dynamic bio page
+      if (slug) {
+        const cleanName = slug.replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+        setPage({
+          display_name: cleanName,
+          bio: "Entrepreneur & Digital Creator on HustlePro AI",
+          avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=60",
+          template: "gradient",
+          links: [
+            { title: "Browse Digital Products & Tools", url: "/store" },
+            { title: "Autonomous AI Agent", url: "/autonomous-agent" },
+            { title: "Join Our Founder Community", url: "/community" }
+          ],
+          social_links: {
+            website: "https://hustleproai.com",
+            twitter: "https://twitter.com",
+            whatsapp: "https://whatsapp.com"
+          },
+          theme_color: "#DC2626"
+        });
+      }
+
       setLoading(false);
     };
     load();

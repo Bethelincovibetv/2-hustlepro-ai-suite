@@ -5,11 +5,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
+import DashboardPage from "./pages/DashboardPage";
 import ToolsPage from "./pages/ToolsPage";
 import VendorsPage from "./pages/VendorsPage";
 import ProfilePage from "./pages/ProfilePage";
 import ChatPage from "./pages/ChatPage";
 import AuthPage from "./pages/AuthPage";
+import AdminChatPage from "./pages/AdminChatPage";
 import AdCopyPage from "./pages/tools/AdCopyPage";
 import BusinessIdeasPage from "./pages/tools/BusinessIdeasPage";
 import ProposalPage from "./pages/tools/ProposalPage";
@@ -71,6 +73,7 @@ const App = () => (
           <AuthProvider>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/autonomous-agent" element={<AutonomousAgentPage />} />
@@ -96,6 +99,7 @@ const App = () => (
             <Route path="/ads" element={<MyAdsPage />} />
             <Route path="/ads/create" element={<CreateAdPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/chat" element={<AdminChatPage />} />
             <Route path="/vendor-portal" element={<VendorPortalPage />} />
             <Route path="/store" element={<AppStorePage />} />
             <Route path="/store/product/:id" element={<ProductOfferPage />} />
@@ -123,6 +127,7 @@ const App = () => (
             <Route path="/w/:slug/order/:productId" element={<WebsiteOrderFormPage />} />
             <Route path="/w/:slug/book/:serviceId" element={<WebsiteBookingFormPage />} />
             <Route path="/s/:slug" element={<SalesPageView />} />
+            <Route path="/sales/:slug" element={<SalesPageView />} />
             <Route path="/l/:slug" element={<LinktreeViewPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />

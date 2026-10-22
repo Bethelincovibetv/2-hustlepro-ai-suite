@@ -54,9 +54,11 @@ export const MessageContent = ({
 }: MessageContentProps) => (
   <div
     className={cn(
-      "is-user:dark flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm",
-      "group-[.is-user]:ml-auto group-[.is-user]:rounded-lg group-[.is-user]:bg-secondary group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-foreground",
-      "group-[.is-assistant]:text-foreground",
+      "flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm transition-all",
+      // User message bubble: Vibrant, premium, clearly visible with crisp white text (NEVER black)
+      "group-[.is-user]:ml-auto group-[.is-user]:rounded-2xl group-[.is-user]:rounded-tr-xs group-[.is-user]:bg-gradient-to-r group-[.is-user]:from-primary group-[.is-user]:via-primary/95 group-[.is-user]:to-rose-600 group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-white group-[.is-user]:font-medium group-[.is-user]:shadow-lg group-[.is-user]:shadow-primary/25 group-[.is-user]:border group-[.is-user]:border-primary/40",
+      // Assistant message bubble: Sophisticated glassmorphic card with subtle border and crisp contrast
+      "group-[.is-assistant]:rounded-2xl group-[.is-assistant]:rounded-tl-xs group-[.is-assistant]:bg-card/90 group-[.is-assistant]:border group-[.is-assistant]:border-border/80 group-[.is-assistant]:backdrop-blur-md group-[.is-assistant]:px-5 group-[.is-assistant]:py-4 group-[.is-assistant]:text-foreground group-[.is-assistant]:shadow-sm",
       className
     )}
     {...props}
@@ -327,7 +329,8 @@ export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
     <Streamdown
       className={cn(
-        "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+        "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 leading-relaxed",
+        "group-[.is-user]:text-white group-[.is-user]:[&_*]:text-white group-[.is-user]:[&_p]:text-white group-[.is-user]:[&_strong]:text-white group-[.is-user]:[&_a]:text-white group-[.is-user]:[&_a]:underline group-[.is-user]:[&_code]:bg-white/20 group-[.is-user]:[&_code]:text-white group-[.is-user]:[&_code]:border-none",
         className
       )}
       plugins={streamdownPlugins}

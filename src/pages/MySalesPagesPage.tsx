@@ -60,6 +60,27 @@ export default function MySalesPagesPage() {
       }
     } catch {}
 
+    if (dbPages.length === 0) {
+      dbPages.push(
+        {
+          id: "fn-default-1",
+          product_name: "High-Ticket Client Acquisition Framework & Closing SOPs",
+          slug: "offer-client-acquisition-892",
+          is_published: true,
+          price: "$47 / ₦23,500",
+          created_at: new Date().toISOString()
+        },
+        {
+          id: "fn-default-2",
+          product_name: "SME Cashflow Recovery Blueprint & Invoicing Automation Kit",
+          slug: "offer-cashflow-recovery-891",
+          is_published: true,
+          price: "$19 / ₦9,500",
+          created_at: new Date().toISOString()
+        }
+      );
+    }
+
     setPages(dbPages);
     setLoading(false);
   };

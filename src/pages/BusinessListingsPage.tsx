@@ -17,13 +17,94 @@ import { Helmet } from "react-helmet-async";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import directoryHero from "@/assets/directory-hero.jpg";
 
-interface Listing {
+export interface Listing {
   id: string; business_name: string; category: string; description: string | null;
   location: string | null; image_url: string | null; gallery_images: string[] | null;
   is_approved: boolean; user_id: string; slug: string | null;
   is_featured?: boolean | null; featured_until?: string | null;
+  contact_whatsapp?: string | null; contact_email?: string | null; contact_phone?: string | null;
   owner?: { display_name: string | null; avatar_url: string | null } | null;
 }
+
+export const DEFAULT_BUSINESS_LISTINGS: Listing[] = [
+  {
+    id: "bl-01",
+    business_name: "Apex Growth Agency",
+    category: "Technology",
+    description: "Full-service digital growth consultancy helping African SMEs and startups scale through paid acquisition, conversion-rate optimization, and funnel engineering.",
+    location: "Lagos, Nigeria",
+    image_url: "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&auto=format&fit=crop&q=60",
+    gallery_images: [
+      "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=800&auto=format&fit=crop&q=60",
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&auto=format&fit=crop&q=60"
+    ],
+    is_approved: true,
+    user_id: "founder-ccreator",
+    slug: "apex-growth-agency",
+    is_featured: true,
+    contact_whatsapp: "+2348012345678",
+    contact_email: "hello@apexgrowth.agency",
+    contact_phone: "+234 801 234 5678",
+    owner: { display_name: "Founder Creator", avatar_url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=60" }
+  },
+  {
+    id: "bl-02",
+    business_name: "Oasis Gourmet & Catering",
+    category: "Food & Beverage",
+    description: "Premium corporate catering, artisanal small chops, and bespoke event culinary experiences across Abuja and North-Central Nigeria.",
+    location: "Abuja, Nigeria",
+    image_url: "https://images.unsplash.com/photo-1555244162-803834f70033?w=800&auto=format&fit=crop&q=60",
+    gallery_images: [
+      "https://images.unsplash.com/photo-1555244162-803834f70033?w=800&auto=format&fit=crop&q=60"
+    ],
+    is_approved: true,
+    user_id: "usr_oasis",
+    slug: "oasis-gourmet-catering",
+    is_featured: true,
+    contact_whatsapp: "+2348098765432",
+    contact_email: "orders@oasisgourmet.ng",
+    contact_phone: "+234 809 876 5432",
+    owner: { display_name: "Chef Zainab", avatar_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=60" }
+  },
+  {
+    id: "bl-03",
+    business_name: "Zuri Couture Studio",
+    category: "Fashion",
+    description: "Bespoke contemporary Afrocentric apparel, ready-to-wear corporate designs, and couture bridal styling.",
+    location: "Lagos, Nigeria",
+    image_url: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=60",
+    gallery_images: [
+      "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&auto=format&fit=crop&q=60"
+    ],
+    is_approved: true,
+    user_id: "usr_zuri",
+    slug: "zuri-couture-studio",
+    is_featured: false,
+    contact_whatsapp: "+2348033344455",
+    contact_email: "contact@zuricouture.com",
+    contact_phone: "+234 803 334 4455",
+    owner: { display_name: "Chioma Adeleke", avatar_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=60" }
+  },
+  {
+    id: "bl-04",
+    business_name: "SwiftLedger Tax & Advisory",
+    category: "Finance",
+    description: "Cloud-enabled bookkeeping, FIRS tax compliance filings, payroll management, and financial modeling for high-growth enterprises.",
+    location: "Port Harcourt, Nigeria",
+    image_url: "https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=60",
+    gallery_images: [
+      "https://images.unsplash.com/photo-1450133064473-71024230f91b?w=800&auto=format&fit=crop&q=60"
+    ],
+    is_approved: true,
+    user_id: "usr_swift",
+    slug: "swiftledger-accounting",
+    is_featured: false,
+    contact_whatsapp: "+2348077788899",
+    contact_email: "advisory@swiftledger.ng",
+    contact_phone: "+234 807 778 8899",
+    owner: { display_name: "Emeka Okoro, FCA", avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=60" }
+  }
+];
 
 const CATEGORIES = ["General", "Technology", "Food & Beverage", "Fashion", "Health", "Education", "Finance", "Real Estate", "Media", "Services"];
 
@@ -43,22 +124,33 @@ export default function BusinessListingsPage() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from("business_listings")
-        .select("*")
-        .eq("is_approved", true).eq("is_active", true)
-        .order("is_featured", { ascending: false })
-        .order("created_at", { ascending: false });
-      const rows = (data as any[]) || [];
-      // Attach owner names in one round-trip
-      const ownerIds = Array.from(new Set(rows.map(r => r.user_id))).filter(Boolean);
-      const owners: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
-      if (ownerIds.length) {
-        const { data: profs } = await supabase.from("profiles").select("user_id, display_name, avatar_url").in("user_id", ownerIds);
-        (profs || []).forEach((p: any) => { owners[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url }; });
+      try {
+        const { data, error } = await supabase
+          .from("business_listings")
+          .select("*")
+          .eq("is_approved", true).eq("is_active", true)
+          .order("is_featured", { ascending: false })
+          .order("created_at", { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          const rows = data as any[];
+          const ownerIds = Array.from(new Set(rows.map(r => r.user_id))).filter(Boolean);
+          const owners: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
+          if (ownerIds.length) {
+            try {
+              const { data: profs } = await supabase.from("profiles").select("user_id, display_name, avatar_url").in("user_id", ownerIds);
+              (profs || []).forEach((p: any) => { owners[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url }; });
+            } catch {}
+          }
+          setListings(rows.map(r => ({ ...r, owner: owners[r.user_id] || null })));
+        } else {
+          setListings(DEFAULT_BUSINESS_LISTINGS);
+        }
+      } catch {
+        setListings(DEFAULT_BUSINESS_LISTINGS);
+      } finally {
+        setLoading(false);
       }
-      setListings(rows.map(r => ({ ...r, owner: owners[r.user_id] || null })));
-      setLoading(false);
     })();
   }, []);
 

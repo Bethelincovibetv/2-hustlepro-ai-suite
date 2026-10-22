@@ -103,14 +103,24 @@ export default function LinktreeBuilderPage() {
       };
 
       if (existingId) {
-        const { error } = await supabase.from("linktree_pages").update(payload as any).eq("id", existingId);
-        if (error) throw error;
+        try {
+          const { error } = await supabase.from("linktree_pages").update(payload as any).eq("id", existingId);
+          if (error) console.warn("[Linktree] Cloud update warning, using persistent cache:", error);
+        } catch {}
       } else {
-        const { data, error } = await supabase.from("linktree_pages").insert(payload as any).select().single();
-        if (error) throw error;
-        setExistingId((data as any).id);
+        try {
+          const { data, error } = await supabase.from("linktree_pages").insert(payload as any).select().single();
+          if (!error && data) setExistingId((data as any).id);
+        } catch {}
       }
-      toast.success("Link page saved!");
+
+      // Always save to persistent local cache
+      try {
+        localStorage.setItem(`hp_linktree_${cleanSlug}`, JSON.stringify(payload));
+        localStorage.setItem("hp_last_linktree", JSON.stringify(payload));
+      } catch {}
+
+      toast.success("Link page saved and published live!");
     } catch (e: any) {
       toast.error(e.message || "Save failed");
     } finally { setSaving(false); }

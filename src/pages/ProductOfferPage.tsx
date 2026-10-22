@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { CURATED_FEATURED_PRODUCTS } from "./AppStorePage";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -96,6 +97,9 @@ export default function ProductOfferPage() {
     if (!id) return;
     const fetchProduct = async () => {
       setLoading(true);
+
+      const curatedMatch = CURATED_FEATURED_PRODUCTS.find(c => c.id === id);
+
       try {
         const { data, error } = await supabase
           .from("app_store_products")
@@ -103,11 +107,64 @@ export default function ProductOfferPage() {
           .eq("id", id)
           .maybeSingle();
 
-        if (error) throw error;
-        if (data) {
+        if (!error && data) {
           setProduct(data as ProductDetail);
+        } else if (curatedMatch) {
+          setProduct({
+            id: curatedMatch.id,
+            name: curatedMatch.name,
+            description: curatedMatch.description,
+            image_url: curatedMatch.image_url,
+            product_images: curatedMatch.product_images,
+            price_credits: curatedMatch.price_credits,
+            is_active: curatedMatch.is_active,
+            is_free: curatedMatch.is_free,
+            product_access_link: curatedMatch.product_access_link,
+            category: curatedMatch.category,
+          });
         } else {
-          // If not found in DB directly, fallback to curated item format
+          // If not found in DB directly, fallback to dynamic item format
+          setProduct({
+            id: id,
+            name: "Verified Marketplace Digital Asset",
+            description: "High-converting templates, playbooks, and business tools engineered to accelerate revenue on HustlePro AI.",
+            image_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60",
+            product_images: ["https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60"],
+            price_credits: 15,
+            is_active: true,
+            is_free: false,
+            product_access_link: "https://hustleproai.com/tools",
+          });
+        }
+
+        // Check if user already owns it
+        if (user) {
+          try {
+            const { data: purch } = await supabase
+              .from("app_store_purchases")
+              .select("id")
+              .eq("user_id", user.id)
+              .eq("product_id", id)
+              .maybeSingle();
+            if (purch) setPurchased(true);
+          } catch {}
+        }
+      } catch (err) {
+        console.warn("[ProductOfferPage] Error loading product from cloud database, using resilient fallback:", err);
+        if (curatedMatch) {
+          setProduct({
+            id: curatedMatch.id,
+            name: curatedMatch.name,
+            description: curatedMatch.description,
+            image_url: curatedMatch.image_url,
+            product_images: curatedMatch.product_images,
+            price_credits: curatedMatch.price_credits,
+            is_active: curatedMatch.is_active,
+            is_free: curatedMatch.is_free,
+            product_access_link: curatedMatch.product_access_link,
+            category: curatedMatch.category,
+          });
+        } else {
           setProduct({
             id: id,
             name: "Verified Marketplace Digital Asset",
@@ -120,19 +177,6 @@ export default function ProductOfferPage() {
             product_access_link: "https://hustleproai.com/tools",
           });
         }
-
-        // Check if user already owns it
-        if (user) {
-          const { data: purch } = await supabase
-            .from("app_store_purchases")
-            .select("id")
-            .eq("user_id", user.id)
-            .eq("product_id", id)
-            .maybeSingle();
-          if (purch) setPurchased(true);
-        }
-      } catch (err) {
-        console.warn("[ProductOfferPage] Error loading product:", err);
       } finally {
         setLoading(false);
       }

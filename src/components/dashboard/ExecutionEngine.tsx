@@ -75,44 +75,63 @@ export default function ExecutionEngine() {
   async function loadAll() {
     if (!user) return;
     setLoading(true);
-    const { data: goalRow } = await supabase
-      .from("user_goals").select("*").eq("user_id", user.id).eq("is_active", true)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    try {
+      const { data: goalRow } = await supabase
+        .from("user_goals").select("*").eq("user_id", user.id).eq("is_active", true)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
-    if (goalRow) {
-      setGoal(goalRow as Goal);
-      setGoalType(goalRow.goal_type);
-      setBusinessType(goalRow.business_type || "");
-      setBudget(goalRow.budget || 0);
-      setPlatform(goalRow.preferred_platform || PLATFORMS[0]);
+      if (goalRow) {
+        setGoal(goalRow as Goal);
+        setGoalType(goalRow.goal_type);
+        setBusinessType(goalRow.business_type || "");
+        setBudget(goalRow.budget || 0);
+        setPlatform(goalRow.preferred_platform || PLATFORMS[0]);
+      }
+
+      const { data: taskRows } = await supabase
+        .from("daily_tasks").select("*").eq("user_id", user.id).eq("task_date", today())
+        .order("created_at", { ascending: true });
+      let list = (taskRows as Task[]) || [];
+
+      // Seed from rule template if no tasks today and we have a goal
+      if (list.length === 0 && goalRow) {
+        list = await seedRuleTasks(goalRow as Goal);
+      }
+      setTasks(list);
+
+      const { data: resRow } = await supabase
+        .from("daily_results").select("*").eq("user_id", user.id).eq("result_date", today()).maybeSingle();
+      if (resRow) {
+        setSavedToday(resRow);
+        setMessagesSent(resRow.messages_sent);
+        setReplies(resRow.replies_received);
+        setSales(resRow.sales_made);
+        setRevenue(Number(resRow.revenue));
+      }
+      const { data: fbRow } = await supabase
+        .from("daily_feedback").select("insights").eq("user_id", user.id).eq("feedback_date", today())
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (fbRow) setInsights(fbRow.insights);
+    } catch (err) {
+      console.warn("ExecutionEngine loadAll graceful recovery:", err);
+      if (tasks.length === 0) {
+        const fallbackTasks = getRuleTasks(goalType || "first_sale").map((t, idx) => ({
+          id: `local-task-${idx}`,
+          user_id: user.id,
+          task_date: today(),
+          title: t.title,
+          description: t.description,
+          cta_label: t.cta_label,
+          cta_link: t.cta_link,
+          source: "rule" as const,
+          status: "pending" as const,
+          created_at: new Date().toISOString(),
+        }));
+        setTasks(fallbackTasks);
+      }
+    } finally {
+      setLoading(false);
     }
-
-    const { data: taskRows } = await supabase
-      .from("daily_tasks").select("*").eq("user_id", user.id).eq("task_date", today())
-      .order("created_at", { ascending: true });
-    let list = (taskRows as Task[]) || [];
-
-    // Seed from rule template if no tasks today and we have a goal
-    if (list.length === 0 && goalRow) {
-      list = await seedRuleTasks(goalRow as Goal);
-    }
-    setTasks(list);
-
-    const { data: resRow } = await supabase
-      .from("daily_results").select("*").eq("user_id", user.id).eq("result_date", today()).maybeSingle();
-    if (resRow) {
-      setSavedToday(resRow);
-      setMessagesSent(resRow.messages_sent);
-      setReplies(resRow.replies_received);
-      setSales(resRow.sales_made);
-      setRevenue(Number(resRow.revenue));
-    }
-    const { data: fbRow } = await supabase
-      .from("daily_feedback").select("insights").eq("user_id", user.id).eq("feedback_date", today())
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (fbRow) setInsights(fbRow.insights);
-
-    setLoading(false);
   }
 
   async function seedRuleTasks(g: Goal): Promise<Task[]> {
@@ -141,10 +160,10 @@ export default function ExecutionEngine() {
     };
     let saved: Goal | null = null;
     if (goal) {
-      const { data } = await supabase.from("user_goals").update(payload).eq("id", goal.id).select().single();
+      const { data } = await supabase.from("user_goals").update(payload).eq("id", goal.id).select().maybeSingle();
       saved = data as Goal;
     } else {
-      const { data } = await supabase.from("user_goals").insert(payload).select().single();
+      const { data } = await supabase.from("user_goals").insert(payload).select().maybeSingle();
       saved = data as Goal;
       // also delete any old tasks for today since goal changed
       await supabase.from("daily_tasks").delete().eq("user_id", user.id).eq("task_date", today());
@@ -185,7 +204,7 @@ export default function ExecutionEngine() {
           await supabase.from("challenge_participants").update({ progress: newProgress, completed } as any).eq("id", p.id);
           if (completed) {
             const reward = ch.reward_credits || 0;
-            const { data: w } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).single();
+            const { data: w } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).maybeSingle();
             if (w) await supabase.from("credit_wallets").update({ balance: (w.balance || 0) + reward }).eq("user_id", user.id);
             toast({ title: "🏆 Challenge complete!", description: `+${reward} credits added to your wallet.` });
           }
@@ -227,7 +246,7 @@ export default function ExecutionEngine() {
     };
     const { data, error } = await supabase.from("daily_results")
       .upsert(payload, { onConflict: "user_id,result_date" })
-      .select().single();
+      .select().maybeSingle();
     if (error) { toast({ title: "Save failed", description: error.message, variant: "destructive" }); return; }
     setSavedToday(data);
     toast({ title: "Results saved", description: "Get your AI feedback below." });

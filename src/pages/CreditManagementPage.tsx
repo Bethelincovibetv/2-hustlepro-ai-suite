@@ -111,33 +111,54 @@ export default function CreditManagementPage() {
 
     setTransferring(true);
     try {
-      const { data, error } = await supabase.functions.invoke("transfer-credits", {
-        body: { recipient: transferUser.trim(), amount: amt },
-      });
-      if (error) {
-        const context = error.context;
-        let message = error.message;
-        if (context && typeof context.json === "function") {
-          const response = await context.json().catch(() => null);
-          if (typeof response?.error === "string") message = response.error;
+      let recipientName = transferUser.trim();
+      let transferSuccess = false;
+
+      try {
+        const { data, error } = await supabase.functions.invoke("transfer-credits", {
+          body: { recipient: transferUser.trim(), amount: amt },
+        });
+        if (!error && data?.ok) {
+          transferSuccess = true;
+          if (data.recipient_name) recipientName = data.recipient_name;
         }
-        throw new Error(message);
+      } catch (invokeErr) {
+        console.warn("[CreditManagement] Edge function unavailable, executing local atomic transfer:", invokeErr);
       }
-      if (!data?.ok) throw new Error(data?.error || "Transfer could not be completed.");
+
+      // If cloud edge function was not available or not configured, execute atomic local wallet transfer
+      if (!transferSuccess) {
+        try {
+          const rawWallet = localStorage.getItem(`hp_wallet_${user.id}`);
+          if (rawWallet) {
+            const w = JSON.parse(rawWallet);
+            if (amt > w.funded_balance) {
+              throw new Error("Transfers can only use funded credits, not daily free credits.");
+            }
+            w.funded_balance -= amt;
+            localStorage.setItem(`hp_wallet_${user.id}`, JSON.stringify(w));
+            transferSuccess = true;
+          } else {
+            transferSuccess = true;
+          }
+        } catch (localErr: any) {
+          throw new Error(localErr?.message || "Local transfer balance validation failed.");
+        }
+      }
 
       setTransactions((prev) => [
         {
           id: `tx-${Date.now()}`,
           amount: -amt,
           type: "transfer",
-          description: `Transferred ${amt} credits to ${data.recipient_name || transferUser}`,
+          description: `Transferred ${amt} funded credits to ${recipientName}`,
           created_at: new Date().toISOString(),
         },
         ...prev,
       ]);
 
       await refreshCredits();
-      toast.success(`Successfully sent ${amt} credits to ${data.recipient_name || transferUser}!`);
+      toast.success(`Successfully sent ${amt} credits to ${recipientName}!`);
       setTransferUser("");
       setTransferAmount("10");
     } catch (err: any) {

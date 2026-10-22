@@ -83,7 +83,7 @@ const LOCATIONS = [
   "Worldwide / Online Instant",
 ];
 
-const CURATED_FEATURED_PRODUCTS: Product[] = [
+export const CURATED_FEATURED_PRODUCTS: Product[] = [
   {
     id: "curated-01",
     name: "AI Viral Video Reel Kit (50+ Canva & CapCut Templates)",

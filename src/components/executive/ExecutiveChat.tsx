@@ -21,6 +21,7 @@ import ExecutionResultCard from "./ExecutionResultCard";
 import { Button } from "@/components/ui/button";
 import { logActivity } from "@/lib/activity";
 import execAvatar from "@/assets/executive-ai.png";
+import { cn } from "@/lib/utils";
 import {
   Mic,
   Square,
@@ -36,7 +37,8 @@ import {
   Layers,
   Wand2,
   CheckCircle2,
-  Activity
+  Activity,
+  User as UserIcon
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -456,34 +458,64 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
             </ConversationEmptyState>
           ) : (
             messages.map((message) => (
-              <Message key={message.id} from={message.role}>
-                <MessageContent>
-                  <MessageResponse>{message.content}</MessageResponse>
-
-                  {/* Render Plan Card if assistant proposed one */}
-                  {message.plan && (
-                    <ActionPlanCard
-                      plan={message.plan}
-                      onExecute={handleExecutePlan}
-                      isExecuting={executingPlanId === message.plan.id}
-                    />
+              <div
+                key={message.id}
+                className={cn("flex flex-col gap-1 w-full my-2", message.role === "user" ? "items-end" : "items-start")}
+              >
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 text-[11px] text-muted-foreground px-1 mb-0.5",
+                    message.role === "user" && "flex-row-reverse"
                   )}
-
-                  {/* Render Execution Result Card with live sales page link & flyers */}
-                  {message.executionResult && (
-                    <ExecutionResultCard result={message.executionResult} />
+                >
+                  {message.role === "user" ? (
+                    <span className="font-semibold text-foreground/90 flex items-center gap-1">
+                      <UserIcon className="h-3 w-3 text-primary" /> You
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-primary flex items-center gap-1">
+                      <Bot className="h-3 w-3" /> HustlePro Executive AI
+                    </span>
                   )}
-                </MessageContent>
-              </Message>
+                  <span className="text-[10px] text-muted-foreground/60">
+                    {new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+
+                <Message from={message.role}>
+                  <MessageContent>
+                    <MessageResponse>{message.content}</MessageResponse>
+
+                    {/* Render Plan Card if assistant proposed one */}
+                    {message.plan && (
+                      <ActionPlanCard
+                        plan={message.plan}
+                        onExecute={handleExecutePlan}
+                        isExecuting={executingPlanId === message.plan.id}
+                      />
+                    )}
+
+                    {/* Render Execution Result Card with live sales page link & flyers */}
+                    {message.executionResult && (
+                      <ExecutionResultCard result={message.executionResult} />
+                    )}
+                  </MessageContent>
+                </Message>
+              </div>
             ))
           )}
 
           {busy && (
-            <Message from="assistant">
-              <MessageContent>
-                <Shimmer>Executive AI is thinking and formulating response...</Shimmer>
-              </MessageContent>
-            </Message>
+            <div className="flex flex-col gap-1 w-full items-start my-2">
+              <div className="flex items-center gap-1.5 text-[11px] text-primary px-1 mb-0.5 font-semibold">
+                <Bot className="h-3 w-3" /> HustlePro Executive AI
+              </div>
+              <Message from="assistant">
+                <MessageContent>
+                  <Shimmer>Executive AI is formulating response & structuring execution roadmap...</Shimmer>
+                </MessageContent>
+              </Message>
+            </div>
           )}
         </ConversationContent>
         <ConversationScrollButton />
@@ -548,54 +580,80 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
       </AnimatePresence>
 
       {/* Input Form Bar */}
-      <div className="border-t border-border bg-card/80 p-3 sm:p-4 backdrop-blur-xl">
+      <div className="border-t border-border bg-card/90 p-3 sm:p-4 backdrop-blur-xl">
         <div className="mx-auto w-full max-w-3xl">
-          <PromptInput
-            onSubmit={(_message, event) => {
-              event?.preventDefault?.();
-              submit(input);
-            }}
-          >
-            <PromptInputTextarea
-              ref={textareaRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Chat like a friend or give a task (e.g. 'Build a cashflow recovery funnel with Pexels flyers')..."
-              className="text-sm bg-transparent"
-            />
-            <PromptInputFooter className="justify-between items-center gap-2 pt-1">
-              {/* Voice Recorder & Audio controls */}
-              <div className="flex items-center gap-2">
-                <Button
+          {/* Quick Action Suggestion Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1.5 scrollbar-none">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground shrink-0 flex items-center gap-1">
+              <Sparkles className="h-2.5 w-2.5 text-accent" /> Quick:
+            </span>
+            {SUGGESTIONS.map((s) => {
+              const Icon = s.icon;
+              return (
+                <button
+                  key={s.label}
                   type="button"
-                  size="sm"
-                  variant={isRecording ? "destructive" : "outline"}
-                  onClick={isRecording ? () => stopVoiceRecording(false) : startVoiceRecording}
-                  className={`h-8 text-xs font-semibold gap-1.5 transition-all shadow-sm ${
-                    isRecording ? "animate-pulse bg-red-600 text-white" : "hover:border-primary/60"
-                  }`}
-                  title={isRecording ? "Stop voice recording" : "Record voice prompt"}
+                  onClick={() => {
+                    setInput(s.label);
+                    focusInput();
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-background/90 hover:bg-primary/10 hover:border-primary/50 px-2.5 py-1 text-[11px] font-medium text-foreground transition-all shadow-xs active:scale-95"
                 >
-                  {isRecording ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-3.5 w-3.5 text-accent" />}
-                  <span>{isRecording ? "Stop Voice" : "Voice Input"}</span>
-                </Button>
-              </div>
+                  <Icon className="h-3 w-3 text-accent shrink-0" />
+                  <span className="truncate max-w-[200px]">{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-              {/* Action Submit Button */}
-              <div className="flex items-center gap-2">
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant="accent"
-                  disabled={!input.trim() || busy}
-                  className="h-8 px-4 font-bold text-xs shadow-[0_4px_14px_rgba(220,38,38,0.35)] hover:shadow-[0_6px_20px_rgba(220,38,38,0.45)] transition-all active:scale-95 gap-1.5"
-                >
-                  <span>Send</span>
-                  <Send className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </PromptInputFooter>
-          </PromptInput>
+          <div className="rounded-2xl border-2 border-primary/25 bg-background/95 shadow-lg shadow-black/5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 backdrop-blur-xl transition-all p-1">
+            <PromptInput
+              onSubmit={(_message, event) => {
+                event?.preventDefault?.();
+                submit(input);
+              }}
+            >
+              <PromptInputTextarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Chat like a friend or give a task (e.g. 'Build a cashflow recovery funnel with Pexels flyers')..."
+                className="text-sm bg-transparent text-foreground placeholder:text-muted-foreground/75 min-h-[52px] focus-visible:ring-0"
+              />
+              <PromptInputFooter className="justify-between items-center gap-2 pt-1">
+                {/* Voice Recorder & Audio controls */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isRecording ? "destructive" : "outline"}
+                    onClick={isRecording ? () => stopVoiceRecording(false) : startVoiceRecording}
+                    className={`h-8 text-xs font-semibold gap-1.5 transition-all shadow-sm ${
+                      isRecording ? "animate-pulse bg-red-600 text-white" : "hover:border-primary/60 border-border/80"
+                    }`}
+                    title={isRecording ? "Stop voice recording" : "Record voice prompt"}
+                  >
+                    {isRecording ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-3.5 w-3.5 text-accent" />}
+                    <span>{isRecording ? "Stop Voice" : "Voice Input"}</span>
+                  </Button>
+                </div>
+
+                {/* Action Submit Button */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="accent"
+                    disabled={!input.trim() || busy}
+                    className="h-8 px-4 font-bold text-xs shadow-[0_4px_14px_rgba(220,38,38,0.35)] hover:shadow-[0_6px_20px_rgba(220,38,38,0.45)] transition-all active:scale-95 gap-1.5 text-white"
+                  >
+                    <span>Send</span>
+                    <Send className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </PromptInputFooter>
+            </PromptInput>
+          </div>
 
           <p className="mt-2 text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
             <Sparkles className="h-3 w-3 text-accent" />

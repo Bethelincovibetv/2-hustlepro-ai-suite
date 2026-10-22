@@ -11,6 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
+import { DEFAULT_BUSINESS_LISTINGS } from "./BusinessListingsPage";
+
 interface Listing {
   id: string; business_name: string; category: string; description: string | null;
   location: string | null; contact_whatsapp: string | null; contact_email: string | null;
@@ -50,10 +52,27 @@ export default function BusinessDetailPage() {
 
   useEffect(() => {
     if (!slug) return;
+    const defaultMatch = DEFAULT_BUSINESS_LISTINGS.find(b => b.slug === slug);
+
     supabase.from("business_listings").select("*").eq("slug", slug).eq("is_approved", true).eq("is_active", true).maybeSingle()
-      .then(({ data }) => {
-        if (!data) setNotFound(true);
-        else setListing(data as any);
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setListing(data as any);
+        } else if (defaultMatch) {
+          setListing(defaultMatch as any);
+          if (defaultMatch.owner) setOwner(defaultMatch.owner);
+        } else {
+          setNotFound(true);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (defaultMatch) {
+          setListing(defaultMatch as any);
+          if (defaultMatch.owner) setOwner(defaultMatch.owner);
+        } else {
+          setNotFound(true);
+        }
         setLoading(false);
       });
   }, [slug]);
