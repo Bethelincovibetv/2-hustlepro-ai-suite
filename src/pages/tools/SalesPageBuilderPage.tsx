@@ -188,16 +188,19 @@ export default function SalesPageBuilderPage() {
     if (!productName || !description) return toast.error("Add product name and description first");
     setGeneratingArt(true);
     try {
-      const { data, error } = await supabase.functions.invoke("graphic-design", {
-        body: {
+      const response = await fetch("/api/ai/graphic-design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           brand: productName,
           goal: "product hero image for sales page",
           platform: "Web",
           style: "modern, clean, high-converting product mockup",
           topic: description,
-        },
+        }),
       });
-      if (error) throw error;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Could not generate creative");
       const url = data?.imageUrl || data?.image || data?.image_url;
       if (!url) throw new Error("No image returned");
       setAiImageUrl(url);
@@ -213,11 +216,13 @@ export default function SalesPageBuilderPage() {
     if (!productName || !description) return toast.error("Add product name and description first");
     setGeneratingPack(true);
     try {
-      const { data, error } = await supabase.functions.invoke("sales-page-creative", {
-        body: { productName, description, price },
+      const response = await fetch("/api/ai/sales-page-creative", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productName, description, price }),
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Could not generate creative pack");
       setCreativePack({
         hero: data.hero_image,
         mockups: data.mockup_images || [],
@@ -472,8 +477,8 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
             </div>
           </div>
           {isEditingExisting && (
-            <Button variant="outline" size="sm" onClick={() => navigate("/autonomous-agent")}>
-              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Agent
+            <Button variant="outline" size="sm" onClick={() => navigate("/profile/sales-pages")}>
+              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Sales Pages
             </Button>
           )}
         </motion.div>
@@ -492,7 +497,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Connected with Autonomous AI. Updates apply immediately to your live link.
+                  Synced with your live store. Updates apply immediately to your live link.
                 </p>
               </div>
             </div>
@@ -710,7 +715,7 @@ Make it persuasive, emotional, and conversion-optimized. Return ONLY valid JSON.
                       <Button onClick={handleGenerate} disabled={loading} variant="outline" size="sm" className="flex-1">
                         <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Re-craft AI Copy (1 Credit)
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => navigate("/autonomous-agent")}>
+                      <Button variant="ghost" size="sm" onClick={() => navigate("/profile/sales-pages")}>
                         Cancel & Return
                       </Button>
                     </div>

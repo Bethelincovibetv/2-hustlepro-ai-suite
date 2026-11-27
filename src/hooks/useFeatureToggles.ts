@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 
 let cache: Record<string, boolean> | null = null;
 let inflight: Promise<Record<string, boolean>> | null = null;
@@ -7,6 +7,10 @@ const listeners = new Set<(map: Record<string, boolean>) => void>();
 let globalChannel: ReturnType<typeof supabase.channel> | null = null;
 
 async function fetchToggles(force = false): Promise<Record<string, boolean>> {
+  if (!isSupabaseConfigured()) {
+    cache = cache || {};
+    return cache;
+  }
   if (!force && cache) return cache;
   if (!force && inflight) return inflight;
 
@@ -31,7 +35,7 @@ async function fetchToggles(force = false): Promise<Record<string, boolean>> {
 }
 
 function initRealtime() {
-  if (globalChannel) return;
+  if (!isSupabaseConfigured() || globalChannel) return;
   globalChannel = supabase
     .channel("feature-toggles-global")
     .on(

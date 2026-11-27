@@ -149,7 +149,7 @@ async function runDiagnostic() {
   if (!isConfigured) {
     log(`  ${colors.cyan}ℹ Skipping remote cloud network ping (environment configured for zero-setup local persistence).${colors.reset}`);
     log(`  ${colors.green}✓ Local Database Engine Status: ACTIVE (localStorage/memory fallback)${colors.reset}`);
-    log(`  ${colors.green}✓ Critical pages (Dashboard, Autonomous Agent, Store) protected with graceful fallbacks.${colors.reset}`);
+    log(`  ${colors.green}✓ Critical pages (Dashboard, Executive AI, Store) protected with graceful fallbacks.${colors.reset}`);
   } else {
     const startTime = Date.now();
     try {

@@ -872,7 +872,7 @@ export default function ProductManagePage() {
               <div className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/40">
                 <div className="space-y-0.5">
                   <div className="font-bold text-xs text-foreground">Marketplace Visibility</div>
-                  <div className="text-[10px] text-muted-foreground">Show in the live store directory immediately</div>
+                  <div className="text-[10px] text-muted-foreground">Show in the live marketplace immediately</div>
                 </div>
                 <Switch
                   checked={formData.is_active}

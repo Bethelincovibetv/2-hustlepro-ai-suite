@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +73,12 @@ export default function SendEmailDialog({
       return;
     }
 
+    if (!isSupabaseConfigured()) {
+      setSender(null);
+      setLoadingSender(false);
+      return;
+    }
+
     setLoadingSender(true);
 
     supabase.functions
@@ -100,6 +106,11 @@ export default function SendEmailDialog({
 
     if (!to.trim() || !subject.trim() || !body.trim()) {
       toast.error("Add a recipient, subject and message first.");
+      return;
+    }
+
+    if (!isSupabaseConfigured()) {
+      toast.error("Connect Gmail and Supabase backend integration in Settings to send live emails.");
       return;
     }
 

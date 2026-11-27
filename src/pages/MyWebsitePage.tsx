@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ import { TEMPLATE_OPTIONS, SiteTemplate } from "@/components/website/WebsiteTemp
 type Site = any; type Product = any; type Service = any;
 
 export default function MyWebsitePage() {
-  const { user } = useAuth();
+  const { user, profile, deductCredit } = useAuth();
   const [site, setSite] = useState<Site | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -32,6 +32,11 @@ export default function MyWebsitePage() {
   const [buildingAi, setBuildingAi] = useState(false);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setTemplatesEnabled(true);
+      setAiTemplatesEnabled(true);
+      return;
+    }
     supabase.from("feature_toggles").select("feature_key, is_enabled").in("feature_key", ["website_templates", "ai_website_templates"])
       .then(({ data }) => {
         const map: Record<string, boolean> = {};
@@ -44,6 +49,19 @@ export default function MyWebsitePage() {
   async function load() {
     if (!user) return;
     setLoading(true);
+    if (!isSupabaseConfigured()) {
+      try {
+        const raw = localStorage.getItem(`hp_website_${user.id}`);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          setSite(saved.site || null);
+          setProducts(saved.products || []);
+          setServices(saved.services || []);
+        }
+      } catch {}
+      setLoading(false);
+      return;
+    }
     const { data: s } = await supabase.from("user_websites").select("*").eq("user_id", user.id).maybeSingle();
     setSite(s);
     if (s) {
@@ -61,42 +79,109 @@ export default function MyWebsitePage() {
   useEffect(() => { load(); }, [user]);
 
   async function aiDesign() {
+    if (!user) return;
+    const ok = await deductCredit("website-design");
+    if (!ok) return notifyOutOfCredits();
     setDesigning(true);
-    const { data, error } = await supabase.functions.invoke("website-design", { body: { businessHint: hint } });
-    setDesigning(false);
-    if (error || data?.error) {
-      if (data?.needCredits) return notifyOutOfCredits();
-      return toast.error(data?.error || error?.message || "AI design failed");
+    try {
+      const ownerName = profile?.display_name || user.email?.split("@")[0] || "My Business";
+      const response = await fetch("/api/ai/website-design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ businessHint: hint, ownerName }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || "AI design failed");
+      }
+
+      const plan = data.plan || {};
+      const heroUrl = data.heroImageUrl || null;
+      const slug = (plan.business_name || ownerName)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40) || "site";
+
+      const payload: any = {
+        user_id: user.id,
+        slug: site?.slug || slug,
+        business_name: plan.business_name || ownerName,
+        tagline: plan.tagline || "",
+        about: plan.about || "",
+        seo_title: plan.seo_title || plan.business_name || ownerName,
+        seo_description: plan.seo_description || plan.tagline || "",
+        theme: { primary: plan.theme?.primary || "#DC2626", accent: plan.theme?.accent || "#F59E0B", font: "Inter" },
+        sections: Array.isArray(plan.sections) ? plan.sections : [],
+        is_published: true,
+      };
+      if (heroUrl) payload.hero_image_url = heroUrl;
+
+      if (!isSupabaseConfigured()) {
+        const nextSite = { id: site?.id || `local-site-${Date.now()}`, ...site, ...payload };
+        setSite(nextSite);
+        localStorage.setItem(`hp_website_${user.id}`, JSON.stringify({ site: nextSite, products, services }));
+        toast.success("Website designed!");
+      } else {
+        if (site?.id) {
+          await supabase.from("user_websites").update(payload).eq("id", site.id);
+        } else {
+          await supabase.from("user_websites").insert(payload);
+        }
+        toast.success("Website designed! Refreshing...");
+        load();
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "AI design failed");
+    } finally {
+      setDesigning(false);
     }
-    toast.success("Website designed! Refreshing...");
-    load();
   }
 
   async function aiBuildTemplate() {
-    if (!site) return;
+    if (!site || !user) return;
     setBuildingAi(true);
-    const { data, error } = await supabase.functions.invoke("ai-website-template", {
-      body: {
-        business_name: site.business_name,
-        category: site.category,
-        tagline: site.tagline,
-        about: site.about,
-      },
-    });
-    if (error || (data as any)?.error) {
+    try {
+      const response = await fetch("/api/ai/website-template", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          business_name: site.business_name,
+          category: site.category,
+          tagline: site.tagline,
+          about: site.about,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || "AI template build failed");
+      }
+      const config = data.template;
+      if (!isSupabaseConfigured()) {
+        const nextSite = { ...site, ai_template_config: config, template: "default" };
+        setSite(nextSite);
+        localStorage.setItem(`hp_website_${user.id}`, JSON.stringify({ site: nextSite, products, services }));
+        toast.success(`Custom "${config.style_name}" template built`);
+        return;
+      }
+      const { error: upErr } = await supabase.from("user_websites").update({ ai_template_config: config, template: "default" }).eq("id", site.id);
+      if (upErr) throw upErr;
+      setSite({ ...site, ai_template_config: config, template: "default" });
+      toast.success(`Custom "${config.style_name}" template built and live`);
+    } catch (e: any) {
+      toast.error(e?.message || "AI template build failed");
+    } finally {
       setBuildingAi(false);
-      return toast.error((data as any)?.error || error?.message || "AI template build failed");
     }
-    const config = (data as any).template;
-    const { error: upErr } = await supabase.from("user_websites").update({ ai_template_config: config, template: "default" }).eq("id", site.id);
-    setBuildingAi(false);
-    if (upErr) return toast.error(upErr.message);
-    setSite({ ...site, ai_template_config: config, template: "default" });
-    toast.success(`Custom "${config.style_name}" template built and live`);
   }
 
   async function saveSite() {
-    if (!site) return;
+    if (!site || !user) return;
+    if (!isSupabaseConfigured()) {
+      localStorage.setItem(`hp_website_${user.id}`, JSON.stringify({ site, products, services }));
+      toast.success("Saved");
+      return;
+    }
     const { id, created_at, updated_at, user_id, ...rest } = site;
     const { error } = await supabase.from("user_websites").update(rest).eq("id", id);
     if (error) return toast.error(error.message);

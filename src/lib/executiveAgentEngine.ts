@@ -329,7 +329,7 @@ export async function executeExecutiveActionPlan(
   onProgress?.("step-3", "completed", "Multi-format flyers designed across Square, Story, and Landscape formats.");
 
   // Step 4: Marketing Engine & Database Persistence
-  onProgress?.("step-4", "running", "Publishing to sales funnel directory and writing to database...");
+  onProgress?.("step-4", "running", "Publishing your live sales funnel and writing to database...");
   await new Promise(r => setTimeout(r, 600));
 
   if (userId) {

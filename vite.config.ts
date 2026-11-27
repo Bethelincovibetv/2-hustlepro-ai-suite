@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => ({
     host: "0.0.0.0",
     port: 3000,
     strictPort: true,
+    allowedHosts: true,
     cors: true,
     hmr: {
       overlay: false,
@@ -25,7 +26,7 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ["favicon.jpg", "icons/icon-512x512.jpg"],
       workbox: {
         cleanupOutdatedCaches: true,
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         clientsClaim: true,
         skipWaiting: true,
         navigateFallbackDenylist: [/^\/~oauth/],

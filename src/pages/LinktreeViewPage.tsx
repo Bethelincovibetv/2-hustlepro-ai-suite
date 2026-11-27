@@ -111,7 +111,7 @@ export default function LinktreeViewPage() {
           template: "gradient",
           links: [
             { title: "Browse Digital Products & Tools", url: "/store" },
-            { title: "Autonomous AI Agent", url: "/autonomous-agent" },
+            { title: "Chat with AI Executive", url: "/ai" },
             { title: "Join Our Founder Community", url: "/community" }
           ],
           social_links: {

@@ -119,7 +119,7 @@ export default function VendorsPage() {
                   <h3 className="font-display font-bold text-lg">Become a Vendor</h3>
                 </div>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Upgrade to a credit vendor and start selling credits to other users. Set your own prices and appear in the vendor directory.
+                  Upgrade to a credit vendor and start selling credits to other users. Set your own prices and appear in the credit vendors list.
                 </p>
                 <div className="flex items-center gap-3">
                   <Button onClick={handleUpgrade} disabled={upgrading || credits < upgradeCost} variant="accent">

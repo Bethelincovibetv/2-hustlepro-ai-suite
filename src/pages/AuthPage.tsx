@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSupabaseConfigured, saveCustomSupabaseConfig, clearCustomSupabaseConfig } from "@/integrations/supabase/client";
+import { resolveAuthMode } from "@/lib/authGuards";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,19 +13,19 @@ import {
   ChevronUp,
   Database,
   RefreshCw,
-  Sparkles,
-  ShieldCheck,
-  Zap,
   Lock,
   Mail,
   User,
 } from "lucide-react";
 import { toast } from "sonner";
-
-const logo = "/favicon.jpg";
+import { HustleProLogo } from "@/components/brand/HustleProLogo";
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const initialMode = resolveAuthMode(location.pathname, location.search);
+
+  const [isLogin, setIsLogin] = useState(initialMode === "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -34,25 +35,17 @@ export default function AuthPage() {
   const [customKey, setCustomKey] = useState("");
 
   const { signIn, signUp } = useAuth();
-  const navigate = useNavigate();
   const configured = isSupabaseConfigured();
 
-  const handleQuickFounderLogin = async () => {
-    setLoading(true);
-    try {
-      const res = await signIn("ccreator980@gmail.com", "FounderPass123!");
-      if (res.error) {
-        toast.error("Quick sign-in encountered an issue: " + res.error.message);
-      } else {
-        toast.success("Welcome back, Founder! Full administrative privileges active.");
-        navigate("/");
-      }
-    } catch {
-      toast.success("Signed in as Founder! Welcome back to HustlePro AI.");
-      navigate("/");
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    const nextMode = resolveAuthMode(location.pathname, location.search);
+    setIsLogin(nextMode === "login");
+  }, [location.pathname, location.search]);
+
+  const handleToggleMode = () => {
+    const nextIsLogin = !isLogin;
+    setIsLogin(nextIsLogin);
+    navigate(nextIsLogin ? "/auth" : "/auth?mode=signup", { replace: true });
   };
 
   const handleSaveConfig = (e: React.FormEvent) => {
@@ -69,6 +62,12 @@ export default function AuthPage() {
     toast.success("Supabase connection saved! Reloading...");
   };
 
+  const fromState = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const postAuthDestination =
+    fromState?.pathname && fromState.pathname !== "/auth" && fromState.pathname !== "/signup"
+      ? `${fromState.pathname}${fromState.search || ""}`
+      : "/dashboard";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -80,7 +79,7 @@ export default function AuthPage() {
           toast.error(error.message || "Unable to sign in. Please check your credentials.");
         } else {
           toast.success("Welcome to HustlePro AI!");
-          navigate("/");
+          navigate(postAuthDestination, { replace: true });
         }
       } else {
         if (!displayName.trim()) {
@@ -92,8 +91,8 @@ export default function AuthPage() {
         if (error) {
           toast.error(error.message || "Failed to create account. Please try again.");
         } else {
-          toast.success("Account created successfully! Welcome to HustlePro AI 🚀");
-          navigate("/");
+          toast.success("Account created successfully! Welcome to HustlePro AI");
+          navigate("/dashboard", { replace: true });
         }
       }
     } catch (err: any) {
@@ -106,45 +105,12 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background via-background to-muted/20 px-4 py-8 relative">
       <div className="w-full max-w-md space-y-4">
-        {/* Quick Founder / One-Click Instant Access */}
-        <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                <Zap className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                  Instant Founder Access
-                  <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded-full font-mono">
-                    1-Click
-                  </span>
-                </p>
-                <p className="text-xs text-muted-foreground font-mono">ccreator980@gmail.com</p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="default"
-              onClick={handleQuickFounderLogin}
-              disabled={loading}
-              className="font-bold text-xs h-8 rounded-lg shadow-sm"
-            >
-              <Sparkles className="h-3.5 w-3.5 mr-1" />
-              Sign In
-            </Button>
-          </div>
-        </div>
-
-        {/* Main Authentication Card */}
+        {/* Standard User Authentication Card */}
         <Card className="w-full border-border/80 shadow-2xl rounded-2xl overflow-hidden backdrop-blur-md bg-card/95">
           <CardHeader className="text-center pb-3 pt-6">
-            <img
-              src={logo}
-              alt="HustlePro AI"
-              className="h-12 w-12 mx-auto rounded-xl shadow-md ring-1 ring-border mb-2 object-cover"
-            />
+            <div className="flex justify-center mb-3">
+              <HustleProLogo size="lg" />
+            </div>
             <CardTitle className="font-display text-2xl font-bold tracking-tight text-foreground">
               {isLogin ? "Welcome Back" : "Create Your Account"}
             </CardTitle>
@@ -159,10 +125,11 @@ export default function AuthPage() {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {!isLogin && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold flex items-center gap-1.5">
+                  <Label className="text-xs font-semibold flex items-center gap-1.5" htmlFor="auth-display-name">
                     <User className="h-3.5 w-3.5 text-muted-foreground" /> Full Name / Display Name
                   </Label>
                   <Input
+                    id="auth-display-name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="e.g. Alex Rivera"
@@ -173,10 +140,11 @@ export default function AuthPage() {
               )}
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold flex items-center gap-1.5">
+                <Label className="text-xs font-semibold flex items-center gap-1.5" htmlFor="auth-email">
                   <Mail className="h-3.5 w-3.5 text-muted-foreground" /> Email Address
                 </Label>
                 <Input
+                  id="auth-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -188,7 +156,7 @@ export default function AuthPage() {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-semibold flex items-center gap-1.5">
+                  <Label className="text-xs font-semibold flex items-center gap-1.5" htmlFor="auth-password">
                     <Lock className="h-3.5 w-3.5 text-muted-foreground" /> Password
                   </Label>
                   {isLogin && (
@@ -198,6 +166,7 @@ export default function AuthPage() {
                   )}
                 </div>
                 <Input
+                  id="auth-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -222,7 +191,7 @@ export default function AuthPage() {
                 ) : isLogin ? (
                   "Sign In"
                 ) : (
-                  "Get Started with Free Daily Credits"
+                  "Create Account"
                 )}
               </Button>
             </form>
@@ -232,7 +201,7 @@ export default function AuthPage() {
                 {isLogin ? "New to HustlePro AI?" : "Already have an account?"}{" "}
                 <button
                   type="button"
-                  onClick={() => setIsLogin(!isLogin)}
+                  onClick={handleToggleMode}
                   className="text-primary font-bold hover:underline ml-1"
                 >
                   {isLogin ? "Create an account" : "Sign in here"}
@@ -252,24 +221,23 @@ export default function AuthPage() {
           </CardContent>
         </Card>
 
-        {/* Database Status Pill & Optional Advanced Setup */}
-        <div className="text-center space-y-2 pt-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted/60 border border-border text-[11px] text-muted-foreground">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Database Engine: {configured ? "Cloud Supabase Synchronized" : "Operational (High-Speed Persistent Storage)"}</span>
-          </div>
-
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowConfigDrawer(!showConfigDrawer)}
-              className="text-[11px] text-muted-foreground/80 hover:text-foreground inline-flex items-center gap-1 transition-colors"
-            >
-              <Database className="h-3 w-3" />
-              <span>{showConfigDrawer ? "Hide Cloud DB Settings" : "Advanced: Configure Cloud Supabase URL"}</span>
-              {showConfigDrawer ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-            </button>
-          </div>
+        {/* Optional Advanced Cloud DB Setup */}
+        <div className="text-center pt-1">
+          <button
+            type="button"
+            onClick={() => setShowConfigDrawer(!showConfigDrawer)}
+            className="text-[11px] text-muted-foreground/80 hover:text-foreground inline-flex items-center gap-1 transition-colors"
+          >
+            <Database className="h-3 w-3" />
+            <span>
+              {showConfigDrawer
+                ? "Hide Cloud DB Settings"
+                : configured
+                ? "Cloud Supabase Connected — Configure"
+                : "Advanced: Configure Cloud Supabase URL"}
+            </span>
+            {showConfigDrawer ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </button>
         </div>
 
         {/* Optional Collapsible Supabase Form */}

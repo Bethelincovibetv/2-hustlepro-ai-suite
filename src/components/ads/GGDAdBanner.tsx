@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 
 const GGD_API_URL = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/ad-network-api";
@@ -25,6 +25,10 @@ export default function GGDAdBanner({ className = "" }: { className?: string }) 
   const [apiKey, setApiKey] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) {
+      setApiKey(GGD_DEFAULT_KEY);
+      return;
+    }
     supabase
       .from("ad_network_settings")
       .select("api_key, is_active")

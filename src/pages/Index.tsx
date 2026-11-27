@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import PublicLanding from "@/components/landing/PublicLanding";
 import DashboardPage from "@/pages/DashboardPage";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Navigate } from "react-router-dom";
 
 export default function Index() {
@@ -11,7 +11,7 @@ export default function Index() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
-    if (!user) { setChecking(false); return; }
+    if (!user || !isSupabaseConfigured()) { setChecking(false); return; }
     let active = true;
     const timer = setTimeout(() => {
       if (active) setChecking(false);

@@ -13,7 +13,7 @@ const benefits = [
   "Daily action plan tied to your real goals",
   "Sales page builder with AI-designed creatives",
   "Graphic & social content generator (Nano Banana)",
-  "Linktree, business directory & community feed",
+  "Linktree, website builder & community feed",
   "5 free credits daily — install as a mobile app",
 ];
 

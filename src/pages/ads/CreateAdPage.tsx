@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -101,7 +101,7 @@ export default function CreateAdPage() {
         .limit(1)
         .single();
 
-      if (networkSettings?.is_active !== false) {
+      if (networkSettings?.is_active !== false && isSupabaseConfigured()) {
         const apiKey = networkSettings?.api_key || "ggd_e410d4513721427085a676531ee13505";
         try {
           const { data: pub, error: pubErr } = await supabase.functions.invoke("publish-to-ggd", {

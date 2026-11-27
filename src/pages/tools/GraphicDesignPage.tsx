@@ -37,9 +37,15 @@ export default function GraphicDesignPage() {
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("graphic-design", { body: form });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const response = await fetch("/api/ai/graphic-design", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || `Generation failed (${response.status})`);
+      }
       setResult(data);
       toast.success("Design ready!");
     } catch (e: any) {

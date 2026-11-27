@@ -46,11 +46,16 @@ const SUPABASE_PUBLISHABLE_KEY = resolveSupabaseKey();
 export function isSupabaseConfigured(): boolean {
   const url = resolveSupabaseUrl();
   const key = resolveSupabaseKey();
+  const lowerUrl = url.toLowerCase();
+  const lowerKey = key.toLowerCase();
   return Boolean(
     url &&
     key &&
-    !url.includes('placeholder.supabase.co') &&
-    key !== 'placeholder-anon-key' &&
+    !lowerUrl.includes('placeholder.supabase.co') &&
+    !lowerUrl.includes('your-project.supabase.co') &&
+    !lowerUrl.includes('example.supabase.co') &&
+    !lowerKey.includes('placeholder') &&
+    !lowerKey.includes('your-anon-key') &&
     url.startsWith('http')
   );
 }
@@ -112,11 +117,55 @@ function getSafeStorage() {
   return memoryStorageAdapter;
 }
 
+const SUPABASE_CONFIGURED = isSupabaseConfigured();
+
+function getHeaderValue(headers: HeadersInit | undefined, name: string): string {
+  if (!headers) return "";
+  if (headers instanceof Headers) return headers.get(name) || "";
+  if (Array.isArray(headers)) {
+    const found = headers.find(([k]) => k.toLowerCase() === name.toLowerCase());
+    return found ? found[1] : "";
+  }
+  const rec = headers as Record<string, string>;
+  const key = Object.keys(rec).find((k) => k.toLowerCase() === name.toLowerCase());
+  return key ? rec[key] : "";
+}
+
+const offlineSupabaseFetch: typeof fetch = async (_input, init) => {
+  const accept = getHeaderValue(init?.headers, "accept").toLowerCase();
+  const isSingle = accept.includes("vnd.pgrst.object");
+  const body = isSingle ? "null" : "[]";
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Range": "0-0/0",
+    },
+  });
+};
+
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: getSafeStorage(),
     persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-  }
+    autoRefreshToken: SUPABASE_CONFIGURED,
+    detectSessionInUrl: SUPABASE_CONFIGURED,
+  },
+  ...(SUPABASE_CONFIGURED
+    ? {}
+    : {
+        global: { fetch: offlineSupabaseFetch },
+      }),
 });
+
+if (!SUPABASE_CONFIGURED) {
+  (supabase.realtime as any).connect = () => {};
+  (supabase as any).channel = () => {
+    const noopChannel: any = {
+      on: () => noopChannel,
+      subscribe: () => noopChannel,
+      unsubscribe: () => Promise.resolve("ok"),
+    };
+    return noopChannel;
+  };
+}

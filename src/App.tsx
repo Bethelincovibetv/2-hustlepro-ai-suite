@@ -27,6 +27,8 @@ import GraphicDesignPage from "./pages/tools/GraphicDesignPage";
 import CreateAdPage from "./pages/ads/CreateAdPage";
 import MyAdsPage from "./pages/ads/MyAdsPage";
 import AdminPage from "./pages/AdminPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
+import { AdminRoute, ProtectedRoute, PublicOnlyAuthRoute } from "./components/auth/ProtectedRoute";
 import VendorPortalPage from "./pages/VendorPortalPage";
 import SalesPageView from "./pages/SalesPageView";
 import MySalesPagesPage from "./pages/MySalesPagesPage";
@@ -35,11 +37,9 @@ import LinktreeViewPage from "./pages/LinktreeViewPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import TermsOfServicePage from "./pages/TermsOfServicePage";
 import AppStorePage from "./pages/AppStorePage";
-import BusinessListingsPage from "./pages/BusinessListingsPage";
 import DocumentationPage from "./pages/DocumentationPage";
 import CommunityPage from "./pages/CommunityPage";
 import OnboardingPage from "./pages/OnboardingPage";
-import BusinessDetailPage from "./pages/BusinessDetailPage";
 import CollabsPage from "./pages/CollabsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import ExecutorPage from "./pages/ExecutorPage";
@@ -56,7 +56,6 @@ import WebsiteBookingsPage from "./pages/WebsiteBookingsPage";
 import WebsiteViewPage from "./pages/WebsiteViewPage";
 import WebsiteOrderFormPage from "./pages/WebsiteOrderFormPage";
 import WebsiteBookingFormPage from "./pages/WebsiteBookingFormPage";
-import AutonomousAgentPage from "./pages/AutonomousAgentPage";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { HelmetProvider } from "react-helmet-async";
 
@@ -73,66 +72,65 @@ const App = () => (
           <AuthProvider>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route path="/onboarding" element={<OnboardingPage />} />
-              <Route path="/autonomous-agent" element={<AutonomousAgentPage />} />
-              <Route path="/agent" element={<AutonomousAgentPage />} />
-              <Route path="/tools" element={<ToolsPage />} />
-            <Route path="/tools/ad-copy" element={<AdCopyPage />} />
-            <Route path="/tools/business-ideas" element={<BusinessIdeasPage />} />
-            <Route path="/tools/proposal" element={<ProposalPage />} />
-            <Route path="/tools/email" element={<EmailMarketingPage />} />
-            <Route path="/tools/captions" element={<SocialCaptionsPage />} />
-            <Route path="/tools/strategy" element={<StrategyPage />} />
-            <Route path="/tools/pricing" element={<PricingCalculatorPage />} />
-            <Route path="/tools/sales-page" element={<SalesPageBuilderPage />} />
-            <Route path="/tools/video-script" element={<VideoScriptPage />} />
-            <Route path="/tools/money-guide" element={<MoneyGuidePage />} />
-            <Route path="/tools/invoice" element={<InvoicePage />} />
-            <Route path="/tools/graphic-design" element={<GraphicDesignPage />} />
-            <Route path="/tools/linktree" element={<LinktreeBuilderPage />} />
-            <Route path="/vendors" element={<VendorsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/sales-pages" element={<MySalesPagesPage />} />
-            <Route path="/chat" element={<ChatPage />} />
-            <Route path="/ads" element={<MyAdsPage />} />
-            <Route path="/ads/create" element={<CreateAdPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-            <Route path="/admin/chat" element={<AdminChatPage />} />
-            <Route path="/vendor-portal" element={<VendorPortalPage />} />
-            <Route path="/store" element={<AppStorePage />} />
-            <Route path="/store/product/:id" element={<ProductOfferPage />} />
-            <Route path="/store/offer/:id" element={<ProductOfferPage />} />
-            <Route path="/store/manage" element={<ProductManagePage />} />
-            <Route path="/marketplace/manage" element={<ProductManagePage />} />
-            <Route path="/credits" element={<CreditManagementPage />} />
-            <Route path="/wallet" element={<CreditManagementPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/businesses" element={<BusinessListingsPage />} />
-            <Route path="/businesses/:slug" element={<BusinessDetailPage />} />
-            <Route path="/collabs" element={<CollabsPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/executor" element={<ExecutorPage />} />
-            <Route path="/ai" element={<ExecutivePage />} />
-            <Route path="/ai/:threadId" element={<ExecutivePage />} />
-            <Route path="/missions" element={<MissionsPage />} />
-            <Route path="/academy" element={<AcademyPage />} />
-            <Route path="/docs" element={<DocumentationPage />} />
-            <Route path="/community" element={<CommunityPage />} />
-            <Route path="/my-website" element={<MyWebsitePage />} />
-            <Route path="/my-website/orders" element={<WebsiteOrdersPage />} />
-            <Route path="/my-website/bookings" element={<WebsiteBookingsPage />} />
-            <Route path="/w/:slug" element={<WebsiteViewPage />} />
-            <Route path="/w/:slug/order/:productId" element={<WebsiteOrderFormPage />} />
-            <Route path="/w/:slug/book/:serviceId" element={<WebsiteBookingFormPage />} />
-            <Route path="/s/:slug" element={<SalesPageView />} />
-            <Route path="/sales/:slug" element={<SalesPageView />} />
-            <Route path="/l/:slug" element={<LinktreeViewPage />} />
-            <Route path="/privacy" element={<PrivacyPolicyPage />} />
-            <Route path="/terms" element={<TermsOfServicePage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/auth" element={<PublicOnlyAuthRoute><AuthPage /></PublicOnlyAuthRoute>} />
+              <Route path="/signup" element={<PublicOnlyAuthRoute><AuthPage /></PublicOnlyAuthRoute>} />
+              <Route path="/register" element={<PublicOnlyAuthRoute><AuthPage /></PublicOnlyAuthRoute>} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+              <Route path="/tools" element={<ProtectedRoute><ToolsPage /></ProtectedRoute>} />
+              <Route path="/tools/ad-copy" element={<ProtectedRoute><AdCopyPage /></ProtectedRoute>} />
+              <Route path="/tools/business-ideas" element={<ProtectedRoute><BusinessIdeasPage /></ProtectedRoute>} />
+              <Route path="/tools/proposal" element={<ProtectedRoute><ProposalPage /></ProtectedRoute>} />
+              <Route path="/tools/email" element={<ProtectedRoute><EmailMarketingPage /></ProtectedRoute>} />
+              <Route path="/tools/captions" element={<ProtectedRoute><SocialCaptionsPage /></ProtectedRoute>} />
+              <Route path="/tools/strategy" element={<ProtectedRoute><StrategyPage /></ProtectedRoute>} />
+              <Route path="/tools/pricing" element={<ProtectedRoute><PricingCalculatorPage /></ProtectedRoute>} />
+              <Route path="/tools/sales-page" element={<ProtectedRoute><SalesPageBuilderPage /></ProtectedRoute>} />
+              <Route path="/tools/video-script" element={<ProtectedRoute><VideoScriptPage /></ProtectedRoute>} />
+              <Route path="/tools/money-guide" element={<ProtectedRoute><MoneyGuidePage /></ProtectedRoute>} />
+              <Route path="/tools/invoice" element={<ProtectedRoute><InvoicePage /></ProtectedRoute>} />
+              <Route path="/tools/graphic-design" element={<ProtectedRoute><GraphicDesignPage /></ProtectedRoute>} />
+              <Route path="/tools/linktree" element={<ProtectedRoute><LinktreeBuilderPage /></ProtectedRoute>} />
+              <Route path="/vendors" element={<ProtectedRoute><VendorsPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              <Route path="/profile/sales-pages" element={<ProtectedRoute><MySalesPagesPage /></ProtectedRoute>} />
+              <Route path="/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+              <Route path="/ads" element={<ProtectedRoute><MyAdsPage /></ProtectedRoute>} />
+              <Route path="/ads/create" element={<ProtectedRoute><CreateAdPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
+              <Route path="/admin/chat" element={<AdminRoute><AdminChatPage /></AdminRoute>} />
+              <Route path="/vendor-portal" element={<ProtectedRoute><VendorPortalPage /></ProtectedRoute>} />
+              <Route path="/store" element={<ProtectedRoute><AppStorePage /></ProtectedRoute>} />
+              <Route path="/store/product/:id" element={<ProtectedRoute><ProductOfferPage /></ProtectedRoute>} />
+              <Route path="/store/offer/:id" element={<ProtectedRoute><ProductOfferPage /></ProtectedRoute>} />
+              <Route path="/store/manage" element={<ProtectedRoute><ProductManagePage /></ProtectedRoute>} />
+              <Route path="/marketplace/manage" element={<ProtectedRoute><ProductManagePage /></ProtectedRoute>} />
+              <Route path="/credits" element={<ProtectedRoute><CreditManagementPage /></ProtectedRoute>} />
+              <Route path="/wallet" element={<ProtectedRoute><CreditManagementPage /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+              <Route path="/collabs" element={<ProtectedRoute><CollabsPage /></ProtectedRoute>} />
+              <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+              <Route path="/executor" element={<ProtectedRoute><ExecutorPage /></ProtectedRoute>} />
+              <Route path="/ai" element={<ProtectedRoute><ExecutivePage /></ProtectedRoute>} />
+              <Route path="/ai/:threadId" element={<ProtectedRoute><ExecutivePage /></ProtectedRoute>} />
+              <Route path="/missions" element={<ProtectedRoute><MissionsPage /></ProtectedRoute>} />
+              <Route path="/academy" element={<ProtectedRoute><AcademyPage /></ProtectedRoute>} />
+              <Route path="/docs" element={<ProtectedRoute><DocumentationPage /></ProtectedRoute>} />
+              <Route path="/community" element={<ProtectedRoute><CommunityPage /></ProtectedRoute>} />
+              <Route path="/my-website" element={<ProtectedRoute><MyWebsitePage /></ProtectedRoute>} />
+              <Route path="/my-website/orders" element={<ProtectedRoute><WebsiteOrdersPage /></ProtectedRoute>} />
+              <Route path="/my-website/bookings" element={<ProtectedRoute><WebsiteBookingsPage /></ProtectedRoute>} />
+              <Route path="/w/:slug" element={<WebsiteViewPage />} />
+              <Route path="/w/:slug/order/:productId" element={<WebsiteOrderFormPage />} />
+              <Route path="/w/:slug/book/:serviceId" element={<WebsiteBookingFormPage />} />
+              <Route path="/s/:slug" element={<SalesPageView />} />
+              <Route path="/sales/:slug" element={<SalesPageView />} />
+              <Route path="/l/:slug" element={<LinktreeViewPage />} />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
+              <Route path="/terms" element={<TermsOfServicePage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

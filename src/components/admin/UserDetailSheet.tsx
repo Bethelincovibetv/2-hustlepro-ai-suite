@@ -29,7 +29,6 @@ interface Bundle {
   purchases: any[];
   invoices: any[];
   posts: any[];
-  listings: any[];
   websites: any[];
   tasks: any[];
   results: any[];
@@ -37,7 +36,7 @@ interface Bundle {
 
 const EMPTY: Bundle = {
   roles: [], wallet: null, vendor: null, goals: [], generations: [], purchases: [],
-  invoices: [], posts: [], listings: [], websites: [], tasks: [], results: [],
+  invoices: [], posts: [], websites: [], tasks: [], results: [],
 };
 
 function Row({ label, value }: { label: string; value: any }) {
@@ -69,7 +68,7 @@ export default function UserDetailSheet({
     setData(EMPTY);
     const uid = user.user_id;
     (async () => {
-      const [roles, wallet, vendor, goals, gens, purchases, invoices, posts, listings, websites, tasks, results] = await Promise.all([
+      const [roles, wallet, vendor, goals, gens, purchases, invoices, posts, websites, tasks, results] = await Promise.all([
         supabase.from("user_roles").select("role").eq("user_id", uid),
         supabase.from("credit_wallets").select("*").eq("user_id", uid).maybeSingle(),
         supabase.from("credit_vendors").select("*").eq("user_id", uid).maybeSingle(),
@@ -78,7 +77,6 @@ export default function UserDetailSheet({
         supabase.from("app_store_purchases").select("id, credits_paid, created_at, product_id").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
         supabase.from("invoices").select("id, invoice_number, total, currency, status, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
         supabase.from("community_posts").select("id, content, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
-        supabase.from("business_listings").select("id, business_name, slug, is_approved").eq("user_id", uid),
         supabase.from("user_websites").select("id, slug, business_name, is_published").eq("user_id", uid),
         supabase.from("daily_tasks").select("id, title, status, task_date").eq("user_id", uid).order("task_date", { ascending: false }).limit(30),
         supabase.from("daily_results").select("*").eq("user_id", uid).order("result_date", { ascending: false }).limit(30),
@@ -93,7 +91,6 @@ export default function UserDetailSheet({
         purchases: purchases.data || [],
         invoices: invoices.data || [],
         posts: posts.data || [],
-        listings: listings.data || [],
         websites: websites.data || [],
         tasks: tasks.data || [],
         results: results.data || [],
@@ -217,20 +214,14 @@ export default function UserDetailSheet({
               </CardContent></Card>
 
               <Card><CardContent className="p-3 space-y-2">
-                <p className="text-xs font-semibold">Sites & listings</p>
-                {data.listings.map(l => (
-                  <a key={l.id} href={`/businesses/${l.slug || ""}`} target="_blank" rel="noreferrer" className="flex items-center justify-between text-xs py-1">
-                    <span className="truncate">{l.business_name}</span>
-                    <ExternalLink className="h-3 w-3 text-muted-foreground" />
-                  </a>
-                ))}
+                <p className="text-xs font-semibold">Websites</p>
                 {data.websites.map(w => (
                   <a key={w.id} href={`/w/${w.slug}`} target="_blank" rel="noreferrer" className="flex items-center justify-between text-xs py-1">
                     <span className="truncate">{w.business_name} {w.is_published ? "" : "(draft)"}</span>
                     <ExternalLink className="h-3 w-3 text-muted-foreground" />
                   </a>
                 ))}
-                {data.listings.length === 0 && data.websites.length === 0 && <p className="text-xs text-muted-foreground">No sites or listings.</p>}
+                {data.websites.length === 0 && <p className="text-xs text-muted-foreground">No websites created.</p>}
               </CardContent></Card>
 
               <Button variant={user.is_banned ? "outline" : "destructive"} className="w-full" onClick={toggleBan}>

@@ -49,7 +49,6 @@ export default function CollabsPage() {
   const { isEnabled, toggles } = useFeatureToggles();
   const [ready, setReady] = useState(false);
   const [collabs, setCollabs] = useState<Collab[]>([]);
-  const [myListing, setMyListing] = useState<{ id: string; category: string; location: string | null } | null>(null);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -74,11 +73,6 @@ export default function CollabsPage() {
     };
     load();
 
-    if (user) {
-      supabase.from("business_listings").select("id, category, location").eq("user_id", user.id).eq("is_approved", true).maybeSingle()
-        .then(({ data }) => setMyListing(data as any));
-    }
-
     const ch = supabase.channel("collabs-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "business_collaborations" }, () => load())
       .subscribe();
@@ -93,13 +87,12 @@ export default function CollabsPage() {
     setCreating(true);
     const { error } = await supabase.from("business_collaborations").insert({
       creator_id: user.id,
-      business_listing_id: myListing?.id || null,
       title: form.title.trim(),
       description: form.description.trim(),
       looking_for: form.looking_for.trim() || null,
       category: form.category,
       budget: form.budget.trim() || null,
-      location: form.location.trim() || myListing?.location || null,
+      location: form.location.trim() || null,
     } as any);
     setCreating(false);
     if (error) return toast.error("Could not post collab");
@@ -113,9 +106,8 @@ export default function CollabsPage() {
     setCollabs((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const matchCategories = myListing ? [myListing.category, ...(COMPLEMENTARY[myListing.category] || [])] : [];
-  const matches = myListing ? collabs.filter((c) => matchCategories.includes(c.category) && c.creator_id !== user?.id) : [];
-  const others = collabs.filter((c) => !matches.find((m) => m.id === c.id));
+  const matches: Collab[] = [];
+  const others = collabs;
 
   return (
     <AppLayout>

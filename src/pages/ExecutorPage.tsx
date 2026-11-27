@@ -16,7 +16,7 @@ import {
   ShoppingBag, CalendarClock, CheckCircle2, Lock, Target,
 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { notifyOutOfCredits } from "@/lib/credits";
 import { setPrefill } from "@/lib/prefill";
@@ -94,6 +94,10 @@ export default function ExecutorPage() {
 
   const load = useCallback(async () => {
     if (!user) { setLoading(false); return; }
+    if (!isSupabaseConfigured()) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [pr, sb, br, pl] = await Promise.all([
       (supabase as any).from("executor_pricing").select("*").eq("is_active", true).order("sort_order"),
@@ -154,17 +158,54 @@ export default function ExecutorPage() {
     if (!user) return;
     setBuilding(true);
     try {
-      const { data: goal } = await supabase
-        .from("user_goals").select("*").eq("user_id", user.id).eq("is_active", true)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      let goal: any = null;
+      if (isSupabaseConfigured()) {
+        const { data: g } = await supabase
+          .from("user_goals").select("*").eq("user_id", user.id).eq("is_active", true)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        goal = g;
+      } else {
+        try {
+          const raw = localStorage.getItem(`hp_exec_goal_${user.id}`);
+          goal = raw ? JSON.parse(raw) : null;
+        } catch {}
+      }
 
-      const { data, error } = await supabase.functions.invoke("hustlepro-executor", {
-        body: { mode: "plan", goal, brand },
+      const response = await fetch("/api/ai/executor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "plan", goal, brand }),
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Could not build your plan");
       const list = (data?.actions || []) as any[];
       if (list.length === 0) throw new Error("The Executor returned no actions. Try again.");
+
+      if (!isSupabaseConfigured()) {
+        const localPlan: Plan = {
+          id: `local-plan-${Date.now()}`,
+          mission: data.mission || "Move one deal forward today.",
+          focus: data.focus || null,
+          plan_date: todayStr(),
+        };
+        const localActions: Action[] = list.slice(0, sub?.daily_action_limit || 8).map((a, i) => ({
+          id: `local-act-${Date.now()}-${i}`,
+          plan_id: localPlan.id,
+          category: (a.category || "priority").toLowerCase(),
+          title: a.title,
+          why: a.why || null,
+          priority: a.priority ?? i + 1,
+          status: "pending",
+          suggested_time: a.suggested_time || null,
+          scheduled_for: null,
+          flyer_url: null,
+          assets: a.assets || {},
+        }));
+        setPlan(localPlan);
+        setActions(localActions);
+        toast.success("Today's mission is ready — everything is already written for you");
+        return;
+      }
 
       // Replace today's plan
       if (plan) await (supabase as any).from("executor_plans").delete().eq("id", plan.id);
@@ -201,14 +242,20 @@ export default function ExecutorPage() {
   async function regenerateAssets(a: Action) {
     setBusyAction(a.id);
     try {
-      const { data: goal } = await supabase
-        .from("user_goals").select("*").eq("user_id", user!.id).eq("is_active", true)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
-      const { data, error } = await supabase.functions.invoke("hustlepro-executor", {
-        body: { mode: "action_assets", goal, brand, action: a },
+      let goal: any = null;
+      if (isSupabaseConfigured()) {
+        const { data: g } = await supabase
+          .from("user_goals").select("*").eq("user_id", user!.id).eq("is_active", true)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        goal = g;
+      }
+      const response = await fetch("/api/ai/executor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "action_assets", goal, brand, action: a }),
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Could not refresh assets");
       const fresh = data?.actions?.[0];
       if (!fresh) throw new Error("No assets returned");
       await patchAction(a.id, { assets: fresh.assets || {} });
@@ -221,11 +268,13 @@ export default function ExecutorPage() {
   async function generateFlyer(a: Action) {
     setBusyAction(a.id + "-flyer");
     try {
-      const { data, error } = await supabase.functions.invoke("hustlepro-executor", {
-        body: { mode: "flyer", brand, action: a },
+      const response = await fetch("/api/ai/executor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "flyer", brand, action: a }),
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Flyer generation failed");
       if (!data?.imageUrl) throw new Error("No flyer returned");
       await patchAction(a.id, { flyer_url: data.imageUrl });
       toast.success("Branded flyer ready");
@@ -235,6 +284,10 @@ export default function ExecutorPage() {
   }
 
   async function patchAction(id: string, patch: Partial<Action>) {
+    if (!isSupabaseConfigured()) {
+      setActions((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } as Action : x)));
+      return;
+    }
     const { error } = await (supabase as any).from("executor_actions").update(patch).eq("id", id);
     if (error) { toast.error(error.message); return; }
     setActions((prev) => prev.map((x) => (x.id === id ? { ...x, ...patch } as Action : x)));

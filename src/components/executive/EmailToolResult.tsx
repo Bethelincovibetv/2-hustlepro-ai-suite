@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import SendEmailDialog from "@/components/email/SendEmailDialog";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 type EmailToolResultProps = {
@@ -55,6 +55,11 @@ export default function EmailToolResult({
 
     if (!emailSubject.trim() || !emailBody.trim()) {
       toast.error("Email subject and body cannot be empty.");
+      return;
+    }
+
+    if (!isSupabaseConfigured()) {
+      toast.error("Connect Gmail and Supabase backend integration to dispatch live emails, or use Copy to paste your draft.");
       return;
     }
 

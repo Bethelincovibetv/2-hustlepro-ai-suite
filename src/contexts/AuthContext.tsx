@@ -20,6 +20,7 @@ interface AuthContextType {
   isAdmin: boolean;
   signUp: (email: string, password: string, displayName: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  applyLocalAdminSession: (token: string, admin: { id: string; email: string; display_name: string }) => void;
   signOut: () => Promise<void>;
   refreshCredits: () => Promise<void>;
   deductCredit: (toolKey?: string) => Promise<boolean>;
@@ -43,7 +44,6 @@ interface LocalUserRecord {
 
 const DAILY_ALLOWANCE = 50;
 const INITIAL_FUNDED_CREDITS = 250;
-const FOUNDER_EMAIL = "ccreator980@gmail.com";
 
 function getTodayStr(): string {
   try {
@@ -99,11 +99,9 @@ function getLocalWallet(userId: string): LocalWallet {
     console.warn("[LocalWallet] Parse error, reinitializing:", err);
   }
 
-  const isFounder = userId.includes("founder") || userId.includes("ccreator");
-  const initFunded = isFounder ? 500 : INITIAL_FUNDED_CREDITS;
   const newWallet: LocalWallet = {
     user_id: userId,
-    funded_balance: initFunded,
+    funded_balance: INITIAL_FUNDED_CREDITS,
     daily_balance: DAILY_ALLOWANCE,
     last_daily_date: today,
   };
@@ -183,7 +181,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userRef.current = user;
   }, [user]);
 
+  // In-memory-only bearer token for local preview admin session (never persisted to browser storage)
+  const adminTokenRef = useRef<string | null>(null);
+
   const applyLocalUserState = useCallback((localUser: LocalUserRecord) => {
+    adminTokenRef.current = null;
     setUser((prev) => {
       if (prev?.id === localUser.id && prev?.email === localUser.email) {
         return prev;
@@ -209,12 +211,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFundedCredits(wallet.funded_balance);
     setCredits(wallet.daily_balance + wallet.funded_balance);
 
-    const isAdm =
-      localUser.email.toLowerCase() === FOUNDER_EMAIL ||
-      localUser.email.toLowerCase().startsWith("admin") ||
-      localUser.role === "admin";
-    setIsAdmin(isAdm);
+    // Local user accounts are never granted administrative privileges
+    setIsAdmin(false);
   }, []);
+
+  const applyLocalAdminSession = useCallback(
+    (token: string, admin: { id: string; email: string; display_name: string }) => {
+      safeStorageRemove("hp_active_session");
+      adminTokenRef.current = token;
+      const adminUser = buildSyntheticUser({
+        id: admin.id,
+        email: admin.email,
+        display_name: admin.display_name || "Administrator",
+        role: "admin",
+      });
+      setUser(adminUser);
+      setSession({
+        access_token: token,
+        token_type: "bearer",
+        expires_in: 3600 * 12,
+        refresh_token: "",
+        user: adminUser,
+      } as unknown as Session);
+      setProfile({
+        display_name: admin.display_name || "Administrator",
+        avatar_url: null,
+        bio: "Platform Administrator",
+      });
+      const wallet = getLocalWallet(admin.id);
+      setDailyCredits(wallet.daily_balance);
+      setFundedCredits(wallet.funded_balance);
+      setCredits(wallet.daily_balance + wallet.funded_balance);
+      setIsAdmin(true);
+      setLoading(false);
+    },
+    []
+  );
 
   const checkAdmin = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured()) return;
@@ -377,17 +409,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       } catch (err) {
         console.warn("Supabase auth init error (offline active):", err);
+        setLoading(false);
       }
+    } else {
+      setLoading(false);
     }
-
-    // Safety timeout: never leave user hanging
-    const safetyTimer = setTimeout(() => {
-      if (mounted) setLoading(false);
-    }, 400);
 
     return () => {
       mounted = false;
-      clearTimeout(safetyTimer);
     };
   }, [applyLocalUserState, checkAdmin, fetchProfile, refreshCredits]);
 
@@ -397,6 +426,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshCredits().catch(() => {});
     }
   }, [user?.id, refreshCredits]);
+
+  // Sync logout across browser tabs if local session storage is removed
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "hp_active_session" && !e.newValue && !isSupabaseConfigured() && !adminTokenRef.current) {
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        setCredits(0);
+        setDailyCredits(0);
+        setFundedCredits(0);
+        setIsAdmin(false);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const signUp = async (email: string, password: string, displayName: string): Promise<{ error: any }> => {
     // Attempt Supabase if properly configured
@@ -418,14 +464,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Resilient local user creation
+    // Resilient local user creation (standard member account only)
+    const cleanEmail = email.trim().toLowerCase();
     const userId = "usr_" + Math.random().toString(36).substring(2, 10);
     const localUser: LocalUserRecord = {
       id: userId,
-      email: email.trim().toLowerCase(),
-      display_name: displayName.trim() || email.split("@")[0],
+      email: cleanEmail,
+      display_name: displayName.trim() || cleanEmail.split("@")[0],
       bio: "HustlePro AI Entrepreneur",
-      role: email.toLowerCase() === FOUNDER_EMAIL ? "admin" : "member",
+      role: "member",
     };
 
     safeStorageSet("hp_active_session", JSON.stringify(localUser));
@@ -459,13 +506,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // Resilient local sign in: Never reject database connection
+    // Resilient local sign in (standard member account only)
     const localUser: LocalUserRecord = {
-      id: cleanEmail === FOUNDER_EMAIL ? "founder-ccreator" : "usr_" + cleanEmail.replace(/[^a-zA-Z0-9]/g, "_"),
+      id: "usr_" + cleanEmail.replace(/[^a-zA-Z0-9]/g, "_"),
       email: cleanEmail,
-      display_name: cleanEmail === FOUNDER_EMAIL ? "Founder Creator" : cleanEmail.split("@")[0],
-      bio: cleanEmail === FOUNDER_EMAIL ? "Lead Founder & Platform Architect" : "HustlePro AI Member",
-      role: cleanEmail === FOUNDER_EMAIL || cleanEmail.startsWith("admin") ? "admin" : "member",
+      display_name: cleanEmail.split("@")[0],
+      bio: "HustlePro AI Member",
+      role: "member",
     };
 
     safeStorageSet("hp_active_session", JSON.stringify(localUser));
@@ -474,11 +521,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    if (isSupabaseConfigured()) {
-      try {
-        await supabase.auth.signOut();
-      } catch {}
-    }
+    const activeAdminToken = adminTokenRef.current;
+    adminTokenRef.current = null;
     safeStorageRemove("hp_active_session");
     setSession(null);
     setUser(null);
@@ -487,6 +531,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDailyCredits(0);
     setFundedCredits(0);
     setIsAdmin(false);
+    logoutOneSignal();
+
+    if (activeAdminToken) {
+      try {
+        await fetch("/api/admin/auth/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${activeAdminToken}` },
+        });
+      } catch {}
+    }
+
+    if (isSupabaseConfigured()) {
+      try {
+        await supabase.auth.signOut();
+      } catch {}
+    }
   };
 
   return (
@@ -502,6 +562,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         signUp,
         signIn,
+        applyLocalAdminSession,
         signOut,
         refreshCredits,
         deductCredit,

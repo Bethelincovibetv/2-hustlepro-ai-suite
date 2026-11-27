@@ -1,14 +1,16 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import AppLayout from "@/components/layout/AppLayout";
 import ExecutiveChat from "@/components/executive/ExecutiveChat";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, MessageSquare, Trash2, Bot } from "lucide-react";
-import { toast } from "sonner";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Plus, MessageSquare, Trash2, History, Search, Sparkles } from "lucide-react";
 import executiveAvatar from "@/assets/executive-ai.png";
+import { Icon3D } from "@/components/brand/Icon3D";
 
 export type Thread = { id: string; title: string; updated_at: string };
 
@@ -31,12 +33,30 @@ function saveLocalThreads(threads: Thread[]) {
   }
 }
 
+function formatThreadTime(iso?: string): string {
+  if (!iso) return "";
+  try {
+    const date = new Date(iso);
+    const diffMs = Date.now() - date.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  } catch {
+    return "";
+  }
+}
+
 export default function ExecutivePage() {
   const { user } = useAuth();
   const { threadId } = useParams();
   const navigate = useNavigate();
   const [threads, setThreads] = useState<Thread[]>([]);
   const [messages, setMessages] = useState<any[] | null>(null);
+  const [mobileThreadsOpen, setMobileThreadsOpen] = useState(false);
+  const [threadSearch, setThreadSearch] = useState("");
 
   // Load threads from Supabase or localStorage
   const loadThreads = useCallback(async (): Promise<Thread[]> => {
@@ -64,7 +84,6 @@ export default function ExecutivePage() {
     }
 
     if (combined.length === 0) {
-      // Create a default initial thread so user is never stuck
       const defaultThread: Thread = {
         id: "th-" + Math.random().toString(36).substring(2, 9),
         title: "New conversation",
@@ -83,7 +102,7 @@ export default function ExecutivePage() {
     const fallbackId = "th-" + Math.random().toString(36).substring(2, 9);
     const newThread: Thread = {
       id: fallbackId,
-      title: "New Executive Conversation",
+      title: "New conversation",
       updated_at: new Date().toISOString(),
     };
 
@@ -98,6 +117,7 @@ export default function ExecutivePage() {
         if (!error && data) {
           const cloudThread = data as Thread;
           setThreads((prev) => [cloudThread, ...prev]);
+          setMobileThreadsOpen(false);
           navigate(`/ai/${cloudThread.id}`);
           return;
         }
@@ -106,11 +126,11 @@ export default function ExecutivePage() {
       }
     }
 
-    // Local fallback
     const currentLocal = getLocalThreads();
     const updated = [newThread, ...currentLocal.filter((t) => t.id !== newThread.id)];
     saveLocalThreads(updated);
     setThreads(updated);
+    setMobileThreadsOpen(false);
     navigate(`/ai/${newThread.id}`);
   }, [user, navigate]);
 
@@ -139,7 +159,6 @@ export default function ExecutivePage() {
 
     let isMounted = true;
 
-    // First load from local storage
     let initialMsgs: any[] = [];
     try {
       const cached = localStorage.getItem(`hp_exec_msgs_${threadId}`);
@@ -149,7 +168,6 @@ export default function ExecutivePage() {
     } catch {}
 
     if (user && !threadId.startsWith("th-")) {
-      // Try to load from Supabase for cloud threads
       (async () => {
         try {
           const { data, error } = await supabase
@@ -234,74 +252,171 @@ export default function ExecutivePage() {
     setThreads((prev) => prev.map((t) => (t.id === threadId ? { ...t, title } : t)));
   };
 
-  return (
-    <AppLayout>
-      <div className="mx-auto flex h-[calc(100dvh-8rem)] max-w-7xl overflow-hidden border-y border-border bg-background md:h-[calc(100dvh-6rem)] md:border-x">
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-muted/20 md:flex">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <p className="text-xs font-semibold text-muted-foreground">CONVERSATIONS</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={createThread}
-              className="h-8 gap-1.5 px-2.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" /> New
-            </Button>
+  const filteredThreads = useMemo(() => {
+    const q = threadSearch.trim().toLowerCase();
+    if (!q) return threads;
+    return threads.filter((t) => t.title.toLowerCase().includes(q));
+  }, [threads, threadSearch]);
+
+  const activeThreadTitle =
+    threads.find((thread) => thread.id === threadId)?.title ?? "New conversation";
+
+  const renderThreadList = (onSelectClose?: () => void) => (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground">
+          Conversations ({threads.length})
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={createThread}
+          className="h-9 gap-1.5 px-3 text-xs font-semibold"
+        >
+          <Plus className="h-3.5 w-3.5" /> New
+        </Button>
+      </div>
+
+      {threads.length > 3 && (
+        <div className="border-b border-border px-3 py-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={threadSearch}
+              onChange={(e) => setThreadSearch(e.target.value)}
+              placeholder="Search chats..."
+              className="h-9 pl-8 text-sm md:text-xs"
+            />
           </div>
-          <ScrollArea className="flex-1 px-2 pb-3">
-            {threads.map((t) => (
+        </div>
+      )}
+
+      <ScrollArea className="flex-1 px-2 py-2">
+        {filteredThreads.length === 0 ? (
+          <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+            No matching conversations.
+          </p>
+        ) : (
+          filteredThreads.map((t) => {
+            const active = t.id === threadId;
+            return (
               <div
                 key={t.id}
-                className="group mb-1 flex items-center gap-1 rounded-md"
+                className="group mb-1 flex items-center gap-1 rounded-lg"
               >
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  className={`h-9 min-w-0 flex-1 justify-start gap-2 px-2.5 text-left text-xs ${
-                    t.id === threadId ? "bg-primary/10 font-medium text-primary hover:bg-primary/15" : "text-foreground"
+                  onClick={() => {
+                    navigate(`/ai/${t.id}`);
+                    onSelectClose?.();
+                  }}
+                  className={`flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                    active
+                      ? "bg-primary/10 font-semibold text-primary"
+                      : "text-foreground hover:bg-muted/70"
                   }`}
-                  onClick={() => navigate(`/ai/${t.id}`)}
                 >
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                  <span className="truncate">{t.title}</span>
-                </Button>
+                  <MessageSquare className="h-4 w-4 shrink-0 opacity-70" />
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-xs sm:text-xs">{t.title}</span>
+                    {t.updated_at && (
+                      <span className="block text-[10px] text-muted-foreground">
+                        {formatThreadTime(t.updated_at)}
+                      </span>
+                    )}
+                  </div>
+                </button>
                 <Button
                   type="button"
                   size="icon"
                   variant="ghost"
                   aria-label="Delete conversation"
                   title="Delete conversation"
-                  className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
+                  className="h-10 w-10 shrink-0 text-muted-foreground opacity-80 transition-opacity hover:text-destructive focus-visible:opacity-100 md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100"
                   onClick={() => deleteThread(t.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
               </div>
-            ))}
-          </ScrollArea>
+            );
+          })
+        )}
+      </ScrollArea>
+    </div>
+  );
+
+  return (
+    <AppLayout>
+      <div className="mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-7xl overflow-hidden bg-background md:border-x md:border-border">
+        {/* Desktop Conversations Sidebar */}
+        <aside className="hidden w-68 shrink-0 flex-col border-r border-border bg-muted/20 md:flex">
+          {renderThreadList()}
         </aside>
 
+        {/* Main Chat Area */}
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card">
-          <div className="flex items-center justify-between border-b border-border px-3 py-2.5 md:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <img src={executiveAvatar} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
-              <p className="truncate text-sm font-semibold">Executive AI</p>
+          {/* Mobile Chat Sub-Header (thumb-friendly 44px hitboxes) */}
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-background/95 px-2.5 py-2 backdrop-blur-md md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileThreadsOpen(true)}
+              aria-label="Open chat history"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl active:translate-y-0.5 transition-transform"
+            >
+              <Icon3D icon={History} tone="purple" size="md" active />
+            </button>
+
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <img
+                src={executiveAvatar}
+                alt="Executive AI"
+                className="h-9 w-9 shrink-0 rounded-xl border border-primary/30 object-cover shadow-sm"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-foreground">
+                  Executive AI
+                </p>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {activeThreadTitle}
+                </p>
+              </div>
             </div>
-            <Button type="button" size="sm" variant="outline" onClick={createThread} className="h-8 gap-1.5 text-xs">
-              <Plus className="h-3.5 w-3.5" /> New chat
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={createThread}
+              className="h-10 shrink-0 gap-1 rounded-2xl px-3 text-xs font-semibold shadow-xs"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New</span>
             </Button>
           </div>
 
-          <div className="hidden items-center gap-3 border-b border-border px-5 py-3 md:flex">
-            <img src={executiveAvatar} alt="" className="h-9 w-9 rounded-md object-cover" />
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold">Executive AI</h1>
-              <p className="truncate text-xs text-muted-foreground">
-                {threads.find((thread) => thread.id === threadId)?.title ?? "New conversation"}
-              </p>
+          {/* Desktop Chat Header */}
+          <div className="hidden items-center justify-between gap-3 border-b border-border px-5 py-3 md:flex">
+            <div className="flex min-w-0 items-center gap-3">
+              <img
+                src={executiveAvatar}
+                alt="Executive AI"
+                className="h-9 w-9 shrink-0 rounded-lg border border-border object-cover"
+              />
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-semibold text-foreground">Executive AI</h1>
+                <p className="truncate text-xs text-muted-foreground">{activeThreadTitle}</p>
+              </div>
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={createThread}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" /> New chat
+            </Button>
           </div>
 
           {threadId ? (
@@ -312,18 +427,30 @@ export default function ExecutivePage() {
               onFirstMessage={renameFromFirstMessage}
             />
           ) : (
-            <div className="flex h-full items-center justify-center p-8 text-center">
-              <div className="space-y-3 max-w-sm">
-                <div className="h-10 w-10 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Bot className="h-5 w-5" />
+            <div className="flex h-full items-center justify-center p-6 text-center">
+              <div className="max-w-sm space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Sparkles className="h-5 w-5" />
                 </div>
                 <h3 className="font-bold text-foreground">Preparing Executive Partner...</h3>
-                <p className="text-xs text-muted-foreground">Initializing conversation channels and connecting autonomous tools.</p>
+                <p className="text-xs text-muted-foreground">
+                  Initializing conversation workspace and loading your strategy tools.
+                </p>
               </div>
             </div>
           )}
         </section>
       </div>
+
+      {/* Mobile Conversation History Sheet */}
+      <Sheet open={mobileThreadsOpen} onOpenChange={setMobileThreadsOpen}>
+        <SheetContent side="left" className="w-[86vw] max-w-xs p-0 bg-background">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Executive AI Conversations</SheetTitle>
+          </SheetHeader>
+          {renderThreadList(() => setMobileThreadsOpen(false))}
+        </SheetContent>
+      </Sheet>
     </AppLayout>
   );
 }

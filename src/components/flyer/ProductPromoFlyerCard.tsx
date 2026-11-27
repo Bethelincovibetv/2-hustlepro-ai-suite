@@ -365,7 +365,7 @@ export const ProductPromoFlyerCard: React.FC<ProductPromoFlyerCardProps> = ({
             </span>
             <h3 className="text-base font-semibold text-slate-100">Pexels Promo Flyer Pack</h3>
             <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs">
-              Autonomous Multi-Format
+              Multi-Format Studio
             </Badge>
           </div>
           <p className="text-xs text-slate-400 mt-1">

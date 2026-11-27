@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Bell, CheckCheck, ArrowRight, Sparkles, Zap, Store, Megaphone, Handshake, Globe, MessageCircle } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Popover,
@@ -70,7 +70,7 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
 
   const fetchNotifications = async () => {
-    if (!user) return;
+    if (!user || !isSupabaseConfigured()) return;
     try {
       const [notiRes, readRes] = await Promise.all([
         supabase
@@ -91,6 +91,7 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     fetchNotifications();
 
     // Subscribe to incoming notifications
@@ -148,13 +149,13 @@ export default function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm hover:bg-card hover:border-primary/40 active:scale-95 transition-all duration-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-border/90 bg-gradient-to-b from-card to-muted/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_3px_0_0_rgba(148,163,184,0.35),0_6px_12px_-4px_rgba(0,0,0,0.12)] hover:border-primary/40 active:translate-y-0.5 active:shadow-none transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/30"
           aria-label="View notifications"
           title="Notifications & Updates"
         >
-          <Bell className={`h-5 w-5 transition-transform duration-200 ${unreadCount > 0 ? "text-foreground group-hover:rotate-12" : "text-muted-foreground"}`} />
+          <Bell className={`h-5 w-5 transition-transform duration-200 ${unreadCount > 0 ? "text-primary" : "text-foreground/75"}`} />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-primary text-[10px] font-black text-primary-foreground shadow-sm shadow-primary/40 ring-2 ring-background animate-in zoom-in">
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 px-1 items-center justify-center rounded-full bg-gradient-to-b from-rose-500 to-red-600 text-[10px] font-black text-white shadow-[0_2px_6px_rgba(220,38,38,0.5)] ring-2 ring-background">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

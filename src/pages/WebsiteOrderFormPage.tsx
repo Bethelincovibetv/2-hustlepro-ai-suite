@@ -23,7 +23,7 @@ export default function WebsiteOrderFormPage() {
     (async () => {
       try {
         const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
-        let currentSite: any = s;
+        let currentSite = s;
         if (!currentSite) {
           const cached = localStorage.getItem(`hp_website_${slug}`) || localStorage.getItem("hp_user_website");
           if (cached) {
@@ -41,7 +41,7 @@ export default function WebsiteOrderFormPage() {
         setSite(currentSite);
 
         const { data: p } = await supabase.from("website_products").select("*").eq("id", productId).maybeSingle();
-        let currentProduct: any = p;
+        let currentProduct = p;
         if (!currentProduct) {
           currentProduct = {
             id: productId,

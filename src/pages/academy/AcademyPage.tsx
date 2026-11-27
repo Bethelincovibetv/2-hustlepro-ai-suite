@@ -364,7 +364,7 @@ export default function AcademyPage() {
         const { data } = await supabase.from("academy_courses").select("*").eq("is_active", true).order("sort_order");
         if (data && data.length > 0) {
           const dbSlugs = new Set(data.map((d: any) => d.slug));
-          const merged: any[] = [...data];
+          const merged = [...data];
           for (const c of COMPREHENSIVE_COURSES) {
             if (!dbSlugs.has(c.slug)) {
               merged.push(c);
@@ -394,7 +394,7 @@ export default function AcademyPage() {
     try {
       const { data } = await supabase.from("academy_lessons").select("*").eq("course_id", course.id).order("sort_order");
       if (data && data.length > 0) {
-        setLessons(data as unknown as Lesson[]);
+        setLessons(data as Lesson[]);
       } else {
         setLessons([
           {

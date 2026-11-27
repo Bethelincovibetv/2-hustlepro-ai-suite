@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import {
@@ -38,6 +38,21 @@ type Goal = {
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+function readLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeLocalJson(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
 
 export default function ExecutionEngine() {
   const { user } = useAuth();
@@ -76,6 +91,38 @@ export default function ExecutionEngine() {
     if (!user) return;
     setLoading(true);
     try {
+      if (!isSupabaseConfigured()) {
+        const localGoal = readLocalJson<Goal | null>(`hp_exec_goal_${user.id}`, null);
+        if (localGoal) {
+          setGoal(localGoal);
+          setGoalType(localGoal.goal_type);
+          setBusinessType(localGoal.business_type || "");
+          setBudget(localGoal.budget || 0);
+          setPlatform(localGoal.preferred_platform || PLATFORMS[0]);
+        }
+        const storedTasks = readLocalJson<{ date: string; items: Task[] } | null>(`hp_exec_tasks_${user.id}`, null);
+        let list = storedTasks && storedTasks.date === today() ? storedTasks.items : [];
+        if (list.length === 0 && localGoal) {
+          list = await seedRuleTasks(localGoal);
+        }
+        setTasks(list);
+
+        const storedRes = readLocalJson<{ date: string; data: any } | null>(`hp_exec_results_${user.id}`, null);
+        if (storedRes && storedRes.date === today() && storedRes.data) {
+          setSavedToday(storedRes.data);
+          setMessagesSent(storedRes.data.messages_sent);
+          setReplies(storedRes.data.replies_received);
+          setSales(storedRes.data.sales_made);
+          setRevenue(Number(storedRes.data.revenue));
+        }
+
+        const storedFb = readLocalJson<{ date: string; insights: string } | null>(`hp_exec_feedback_${user.id}`, null);
+        if (storedFb && storedFb.date === today()) {
+          setInsights(storedFb.insights);
+        }
+        return;
+      }
+
       const { data: goalRow } = await supabase
         .from("user_goals").select("*").eq("user_id", user.id).eq("is_active", true)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -93,7 +140,6 @@ export default function ExecutionEngine() {
         .order("created_at", { ascending: true });
       let list = (taskRows as Task[]) || [];
 
-      // Seed from rule template if no tasks today and we have a goal
       if (list.length === 0 && goalRow) {
         list = await seedRuleTasks(goalRow as Goal);
       }
@@ -117,16 +163,13 @@ export default function ExecutionEngine() {
       if (tasks.length === 0) {
         const fallbackTasks = getRuleTasks(goalType || "first_sale").map((t, idx) => ({
           id: `local-task-${idx}`,
-          user_id: user.id,
-          task_date: today(),
           title: t.title,
           description: t.description,
           cta_label: t.cta_label,
           cta_link: t.cta_link,
-          source: "rule" as const,
+          source: "rule",
           status: "pending" as const,
           snooze_until: null,
-          created_at: new Date().toISOString(),
         }));
         setTasks(fallbackTasks);
       }
@@ -138,6 +181,20 @@ export default function ExecutionEngine() {
   async function seedRuleTasks(g: Goal): Promise<Task[]> {
     if (!user) return [];
     const tpl = getRuleTasks(g.goal_type);
+    if (!isSupabaseConfigured()) {
+      const localTasks: Task[] = tpl.map((t, idx) => ({
+        id: `local-task-${Date.now()}-${idx}`,
+        title: t.title,
+        description: t.description,
+        cta_label: t.cta_label,
+        cta_link: t.cta_link,
+        source: "rule",
+        status: "pending",
+        snooze_until: null,
+      }));
+      writeLocalJson(`hp_exec_tasks_${user.id}`, { date: today(), items: localTasks });
+      return localTasks;
+    }
     const rows = tpl.map(t => ({
       user_id: user.id,
       task_date: today(),
@@ -154,6 +211,25 @@ export default function ExecutionEngine() {
 
   async function saveGoal() {
     if (!user) return;
+    if (!isSupabaseConfigured()) {
+      const localGoal: Goal = {
+        id: goal?.id || `local-goal-${Date.now()}`,
+        goal_type: goalType,
+        business_type: businessType || null,
+        budget,
+        preferred_platform: platform,
+      };
+      writeLocalJson(`hp_exec_goal_${user.id}`, localGoal);
+      if (!goal || goal.goal_type !== localGoal.goal_type) {
+        await seedRuleTasks(localGoal);
+      }
+      setGoal(localGoal);
+      setSetupOpen(false);
+      toast({ title: "Goal saved", description: "Your daily plan is ready." });
+      await loadAll();
+      return;
+    }
+
     const payload = {
       user_id: user.id, goal_type: goalType,
       business_type: businessType || null, budget, preferred_platform: platform,
@@ -166,7 +242,6 @@ export default function ExecutionEngine() {
     } else {
       const { data } = await supabase.from("user_goals").insert(payload).select().maybeSingle();
       saved = data as Goal;
-      // also delete any old tasks for today since goal changed
       await supabase.from("daily_tasks").delete().eq("user_id", user.id).eq("task_date", today());
       if (saved) await seedRuleTasks(saved);
     }
@@ -185,11 +260,19 @@ export default function ExecutionEngine() {
     if (status === "snoozed" && snoozeMinutes) {
       patch.snooze_until = new Date(Date.now() + snoozeMinutes * 60_000).toISOString();
     }
+    if (!isSupabaseConfigured()) {
+      setTasks(prev => {
+        const next = prev.map(t => t.id === id ? { ...t, ...patch } : t);
+        if (user) writeLocalJson(`hp_exec_tasks_${user.id}`, { date: today(), items: next });
+        return next;
+      });
+      return;
+    }
+
     const { error } = await supabase.from("daily_tasks").update(patch).eq("id", id);
     if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return; }
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...patch } : t));
     if (status === "done" && user) {
-      // Increment progress on any active "tasks_completed" challenges the user has joined
       try {
         const todayStr = new Date().toISOString().slice(0, 10);
         const { data: parts } = await supabase
@@ -220,10 +303,35 @@ export default function ExecutionEngine() {
     if (!user || !goal) return;
     setRegenLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("execution-engine", { body: { mode: "tasks", goal } });
-      if (error) throw error;
+      const response = await fetch("/api/ai/execution-engine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "tasks", goal }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || `AI task generation failed (${response.status})`);
+      }
       const aiTasks: Array<{ title: string; description: string; cta_label: string; cta_link: string }> = data?.tasks || [];
       if (aiTasks.length === 0) throw new Error("AI returned no tasks");
+
+      if (!isSupabaseConfigured()) {
+        const localTasks: Task[] = aiTasks.map((t, idx) => ({
+          id: `local-ai-task-${Date.now()}-${idx}`,
+          title: t.title,
+          description: t.description,
+          cta_label: t.cta_label,
+          cta_link: t.cta_link,
+          source: "ai",
+          status: "pending",
+          snooze_until: null,
+        }));
+        writeLocalJson(`hp_exec_tasks_${user.id}`, { date: today(), items: localTasks });
+        setTasks(localTasks);
+        toast({ title: "Fresh tasks generated", description: "Personalized for your goal." });
+        return;
+      }
+
       await supabase.from("daily_tasks").delete().eq("user_id", user.id).eq("task_date", today());
       const rows = aiTasks.map(t => ({
         user_id: user.id, task_date: today(),
@@ -240,6 +348,22 @@ export default function ExecutionEngine() {
 
   async function saveResults() {
     if (!user) return;
+    if (!isSupabaseConfigured()) {
+      const localRes = {
+        id: `local-res-${today()}`,
+        messages_sent: messagesSent,
+        replies_received: replies,
+        sales_made: sales,
+        revenue,
+      };
+      writeLocalJson(`hp_exec_results_${user.id}`, { date: today(), data: localRes });
+      setSavedToday(localRes);
+      toast({ title: "Results saved", description: "Get your AI feedback below." });
+      setResOpen(false);
+      if (!insights) await generateInsights();
+      return;
+    }
+
     const payload = {
       user_id: user.id, result_date: today(),
       messages_sent: messagesSent, replies_received: replies,
@@ -252,7 +376,6 @@ export default function ExecutionEngine() {
     setSavedToday(data);
     toast({ title: "Results saved", description: "Get your AI feedback below." });
     setResOpen(false);
-    // auto-generate insights once per day
     if (!insights) await generateInsights();
   }
 
@@ -261,13 +384,22 @@ export default function ExecutionEngine() {
     setInsightLoading(true);
     try {
       const results = savedToday || { messages_sent: messagesSent, replies_received: replies, sales_made: sales, revenue };
-      const { data, error } = await supabase.functions.invoke("execution-engine", {
-        body: { mode: "feedback", goal, results },
+      const response = await fetch("/api/ai/execution-engine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "feedback", goal, results }),
       });
-      if (error) throw error;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) {
+        throw new Error(data?.error || `AI feedback failed (${response.status})`);
+      }
       const text = data?.insights || "";
       setInsights(text);
-      await supabase.from("daily_feedback").insert({ user_id: user.id, feedback_date: today(), insights: text });
+      if (!isSupabaseConfigured()) {
+        writeLocalJson(`hp_exec_feedback_${user.id}`, { date: today(), insights: text });
+      } else {
+        await supabase.from("daily_feedback").insert({ user_id: user.id, feedback_date: today(), insights: text });
+      }
     } catch (e: any) {
       toast({ title: "Could not generate", description: e.message || "Try again.", variant: "destructive" });
     } finally { setInsightLoading(false); }

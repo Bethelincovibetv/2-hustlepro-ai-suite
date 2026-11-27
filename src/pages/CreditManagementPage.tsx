@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,16 +114,18 @@ export default function CreditManagementPage() {
       let recipientName = transferUser.trim();
       let transferSuccess = false;
 
-      try {
-        const { data, error } = await supabase.functions.invoke("transfer-credits", {
-          body: { recipient: transferUser.trim(), amount: amt },
-        });
-        if (!error && data?.ok) {
-          transferSuccess = true;
-          if (data.recipient_name) recipientName = data.recipient_name;
+      if (isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabase.functions.invoke("transfer-credits", {
+            body: { recipient: transferUser.trim(), amount: amt },
+          });
+          if (!error && data?.ok) {
+            transferSuccess = true;
+            if (data.recipient_name) recipientName = data.recipient_name;
+          }
+        } catch (invokeErr) {
+          console.warn("[CreditManagement] Edge function unavailable, executing local atomic transfer:", invokeErr);
         }
-      } catch (invokeErr) {
-        console.warn("[CreditManagement] Edge function unavailable, executing local atomic transfer:", invokeErr);
       }
 
       // If cloud edge function was not available or not configured, execute atomic local wallet transfer

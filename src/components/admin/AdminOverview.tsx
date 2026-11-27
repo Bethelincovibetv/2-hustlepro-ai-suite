@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
-  Users, Zap, Megaphone, Building2, Store, Bell, Sparkles, TrendingUp, Send, Settings,
+  Users, Zap, Megaphone, Store, Bell, Sparkles, TrendingUp, Send, Settings,
 } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -15,15 +15,13 @@ type Stats = {
   generations: number;
   creditsSpent: number;
   activeAds: number;
-  listings: number;
-  pendingListings: number;
   products: number;
   pushOptIn: number;
 };
 
 const EMPTY: Stats = {
   users: 0, credits: 0, generations: 0, creditsSpent: 0,
-  activeAds: 0, listings: 0, pendingListings: 0, products: 0, pushOptIn: 0,
+  activeAds: 0, products: 0, pushOptIn: 0,
 };
 
 function StatCard({
@@ -58,13 +56,11 @@ export default function AdminOverview({ onSelect }: { onSelect: (k: string) => v
       const since = new Date(Date.now() - 13 * 86400000);
       since.setHours(0, 0, 0, 0);
 
-      const [u, w, g, ads, biz, pend, prod, push, gen14] = await Promise.all([
+      const [u, w, g, ads, prod, push, gen14] = await Promise.all([
         supabase.from("profiles").select("user_id", { count: "exact", head: true }),
         supabase.from("credit_wallets").select("balance"),
         supabase.from("generations").select("credits_used"),
         supabase.from("ad_campaigns").select("id", { count: "exact", head: true }).eq("status", "active"),
-        supabase.from("business_listings").select("id", { count: "exact", head: true }),
-        supabase.from("business_listings").select("id", { count: "exact", head: true }).eq("is_approved", false),
         supabase.from("app_store_products").select("id", { count: "exact", head: true }),
         supabase.from("profiles").select("user_id", { count: "exact", head: true }).eq("push_opted_in", true),
         supabase.from("generations").select("created_at, credits_used").gte("created_at", since.toISOString()),
@@ -77,8 +73,6 @@ export default function AdminOverview({ onSelect }: { onSelect: (k: string) => v
         generations: (g.data || []).length,
         creditsSpent: (g.data || []).reduce((s: number, r: any) => s + (r.credits_used || 0), 0),
         activeAds: ads.count || 0,
-        listings: biz.count || 0,
-        pendingListings: pend.count || 0,
         products: prod.count || 0,
         pushOptIn: push.count || 0,
       });
@@ -108,7 +102,7 @@ export default function AdminOverview({ onSelect }: { onSelect: (k: string) => v
   const quick = [
     { key: "credits", label: "Credit pricing", icon: Zap },
     { key: "notifs", label: "Send notification", icon: Send },
-    { key: "business", label: "Approve listings", icon: Building2 },
+    { key: "store", label: "Manage store", icon: Store },
     { key: "settings", label: "Platform settings", icon: Settings },
   ];
 
@@ -120,7 +114,6 @@ export default function AdminOverview({ onSelect }: { onSelect: (k: string) => v
         <StatCard icon={Sparkles} label="AI runs (all time)" value={loading ? "—" : stats.generations} />
         <StatCard icon={TrendingUp} label="Credits spent" value={loading ? "—" : stats.creditsSpent} tone="accent" />
         <StatCard icon={Megaphone} label="Active ad campaigns" value={loading ? "—" : stats.activeAds} tone="muted" />
-        <StatCard icon={Building2} label="Business listings" value={loading ? "—" : stats.listings} hint={`${stats.pendingListings} awaiting approval`} tone="muted" />
         <StatCard icon={Store} label="Store products" value={loading ? "—" : stats.products} tone="muted" />
         <StatCard icon={Bell} label="Push subscribers" value={loading ? "—" : stats.pushOptIn} tone="muted" />
       </div>

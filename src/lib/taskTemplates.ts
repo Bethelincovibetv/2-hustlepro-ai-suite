@@ -18,7 +18,7 @@ const templates: Record<string, TaskTemplate[]> = {
     t("Share your services in a community", "Drop a value comment in 1 group, then mention what you do.", "Open Community", "/community"),
   ],
   "Sell a Product": [
-    t("List or refresh your product", "Make sure your offer is visible in the marketplace.", "List Product", "/businesses"),
+    t("List or refresh your product", "Make sure your offer is visible in the marketplace.", "Manage Offer", "/store/manage"),
     t("Build or polish your sales page", "Use the AI builder to create a high-converting page.", "Open Builder", "/tools/sales-page"),
     t("Write 3 ad variations", "Test different angles. Best one wins more sales.", "Generate Ads", "/tools/ad-copy"),
     t("Send your sales page to 10 prospects", "Direct traffic to your offer today.", "Open Email Tool", "/tools/email"),
@@ -26,7 +26,7 @@ const templates: Record<string, TaskTemplate[]> = {
   ],
   "Promote My Business": [
     t("Launch 1 ad campaign", "Set a budget. Push your best offer to the network.", "Create Ad", "/ads/create"),
-    t("Update your business listing", "Make sure photos, contact, and category are sharp.", "Edit Listing", "/businesses"),
+    t("Update your business website", "Make sure photos, contact, and services are sharp.", "Open Website", "/my-website"),
     t("Generate 3 social captions", "Pre-load this week's content.", "Generate Captions", "/tools/captions"),
     t("Build a Linktree", "One link for your bio with everything in it.", "Open Linktree", "/tools/linktree"),
     t("Engage 10 accounts in your niche", "Comment, like, and DM. Visibility builds reach.", "Open Community", "/community"),

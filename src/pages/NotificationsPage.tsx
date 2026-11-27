@@ -201,10 +201,10 @@ export default function NotificationsPage() {
           {
             id: "notif-welcome",
             title: "🚀 Welcome to HustlePro AI Platform",
-            message: "Your executive business engine is active. Access the Autonomous Agent to formulate products and publish turnkey sales funnels.",
+            message: "Your AI Executive partner is ready. Open AI Executive to plan offers and publish turnkey sales funnels.",
             type: "system",
             created_at: new Date().toISOString(),
-            link_url: "/autonomous-agent"
+            link_url: "/ai"
           },
           {
             id: "notif-credits",
@@ -233,10 +233,10 @@ export default function NotificationsPage() {
         {
           id: "notif-welcome",
           title: "🚀 Welcome to HustlePro AI Platform",
-          message: "Your executive business engine is active. Access the Autonomous Agent to formulate products and publish turnkey sales funnels.",
+          message: "Your AI Executive partner is ready. Open AI Executive to plan offers and publish turnkey sales funnels.",
           type: "system",
           created_at: new Date().toISOString(),
-          link_url: "/autonomous-agent"
+          link_url: "/ai"
         },
         {
           id: "notif-credits",

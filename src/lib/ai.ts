@@ -1,17 +1,25 @@
-import { supabase } from "@/integrations/supabase/client";
-
 export async function generateWithAI(toolType: string, userPrompt: string): Promise<string> {
-  const { data, error } = await supabase.functions.invoke("generate", {
-    body: { toolType, userPrompt },
+  const response = await fetch("/api/ai/generate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ toolType, userPrompt }),
   });
 
-  if (error) {
-    console.error("AI generation error:", error);
-    throw new Error(error.message || "AI generation failed");
+  let data: { content?: string; error?: string } = {};
+  try {
+    data = await response.json();
+  } catch {
+    // Non-JSON response handled below
   }
 
-  if (data?.error) {
-    throw new Error(data.error);
+  if (!response.ok || data?.error) {
+    const message = data?.error || `AI generation failed (${response.status})`;
+    console.error("AI generation error:", message);
+    throw new Error(message);
+  }
+
+  if (!data?.content) {
+    throw new Error("AI generation returned empty content");
   }
 
   return data.content;

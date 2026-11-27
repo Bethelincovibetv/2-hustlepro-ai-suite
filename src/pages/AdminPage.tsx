@@ -28,7 +28,6 @@ import ExecutorManagement from "@/components/admin/ExecutorManagement";
 import NotificationCenter from "@/components/admin/NotificationCenter";
 import UserDetailSheet, { AdminUser } from "@/components/admin/UserDetailSheet";
 import StoreProductsManagement from "@/components/admin/StoreProductsManagement";
-import DirectoryManagement from "@/components/admin/DirectoryManagement";
 
 interface VendorRow { user_id: string; id: string; vendor_name: string; credit_stock: number; total_sales: number | null; }
 interface Wallet { user_id: string; balance: number; }
@@ -36,7 +35,6 @@ interface StoreProduct { id: string; name: string; description: string | null; i
 interface Slider { id: string; title: string | null; description: string | null; image_url: string; link_url: string | null; is_active: boolean; sort_order: number; }
 interface AdCampaign { id: string; title: string; status: string; user_id: string; impressions: number; clicks: number; }
 interface NetworkSettings { id: string; api_key: string | null; is_active: boolean | null; auto_approve: boolean | null; }
-interface BusinessListing { id: string; business_name: string; category: string; is_approved: boolean; is_active: boolean; user_id: string; slug?: string | null; }
 interface FeatureToggle { id: string; feature_key: string; label: string; is_enabled: boolean; }
 
 function Section({ when, active, children }: { when: string; active: string; children: any }) {
@@ -71,21 +69,19 @@ export default function AdminPage() {
 
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
   const [networkSettings, setNetworkSettings] = useState<NetworkSettings | null>(null);
-  const [listings, setListings] = useState<BusinessListing[]>([]);
   const [toggles, setToggles] = useState<FeatureToggle[]>([]);
   const [platSettings, setPlatSettings] = useState<Record<string, any>>({});
   const [activeTab, setActiveTab] = useState("overview");
 
   const loadData = async () => {
     if (!isAdmin) return;
-    const [u, w, p, s, c, ns, bl, ft, vl, ps] = await Promise.all([
+    const [u, w, p, s, c, ns, ft, vl, ps] = await Promise.all([
       supabase.from("profiles").select("user_id, display_name, is_banned, avatar_url, bio, created_at, onboarding_completed, push_opted_in"),
       supabase.from("credit_wallets").select("user_id, balance"),
       supabase.from("app_store_products").select("*").order("created_at"),
       supabase.from("dashboard_sliders").select("*").order("sort_order"),
       supabase.from("ad_campaigns").select("*").order("created_at", { ascending: false }),
       supabase.from("ad_network_settings").select("*").limit(1).maybeSingle(),
-      supabase.from("business_listings").select("*").order("created_at", { ascending: false }),
       supabase.from("feature_toggles").select("*"),
       supabase.from("credit_vendors").select("id, user_id, vendor_name, credit_stock, total_sales"),
       supabase.from("platform_settings").select("*"),
@@ -96,7 +92,6 @@ export default function AdminPage() {
     if (s.data) setSliders(s.data as Slider[]);
     if (c.data) setCampaigns(c.data as AdCampaign[]);
     if (ns.data) setNetworkSettings(ns.data as NetworkSettings);
-    if (bl.data) setListings(bl.data as BusinessListing[]);
     if (ft.data) setToggles(ft.data);
     if (vl.data) setVendorsList(vl.data as VendorRow[]);
     if (ps.data) {
@@ -110,8 +105,8 @@ export default function AdminPage() {
     loadData();
   }, [isAdmin]);
 
-  if (!user) return <Navigate to="/auth" replace />;
-  if (!isAdmin) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!isAdmin) return <Navigate to="/dashboard" replace />;
 
   const names: Record<string, string> = {};
   users.forEach(u => { names[u.user_id] = u.display_name || u.user_id.slice(0, 8); });
@@ -338,11 +333,6 @@ export default function AdminPage() {
     toast.success("Settings saved");
   };
 
-  const toggleListing = async (id: string, approved: boolean) => {
-    await supabase.from("business_listings").update({ is_approved: !approved } as any).eq("id", id);
-    setListings(prev => prev.map(l => l.id === id ? { ...l, is_approved: !approved } : l));
-  };
-
   const toggleFeature = async (id: string, enabled: boolean) => {
     const { error } = await supabase.from("feature_toggles").update({ is_enabled: !enabled } as any).eq("id", id);
     if (error) return toast.error(error.message);
@@ -391,7 +381,6 @@ export default function AdminPage() {
         </div>
         {filteredUsers.map(u => {
           const vendor = vendorsList.find(v => v.user_id === u.user_id);
-          const listing = listings.find(l => l.user_id === u.user_id);
           return (
             <Card key={u.user_id} className={u.is_banned ? "border-destructive/50 bg-destructive/5" : ""}>
               <CardContent className="py-3 space-y-2">
@@ -405,7 +394,6 @@ export default function AdminPage() {
                         <p className="font-semibold text-sm truncate">{u.display_name || "Unnamed"}</p>
                         {u.is_banned && <Badge variant="destructive" className="text-[10px]">Banned</Badge>}
                         {vendor && <Badge className="text-[10px] bg-primary">Vendor</Badge>}
-                        {listing && <Badge variant="secondary" className="text-[10px]">Business</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         <Zap className="h-3 w-3 inline mr-1" />{getBalance(u.user_id)} credits
@@ -685,10 +673,6 @@ export default function AdminPage() {
 
       <Section active={activeTab} when="notifs">
         <NotificationCenter users={users} />
-      </Section>
-
-      <Section active={activeTab} when="business">
-        <DirectoryManagement listings={listings as any} userNames={names} onRefresh={loadData} />
       </Section>
 
       <Section active={activeTab} when="chat">

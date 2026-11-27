@@ -202,7 +202,7 @@ export default function DocumentationPage() {
         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-display font-bold text-base">Quick Tool Directory</h3>
+              <h3 className="font-display font-bold text-base">Quick Tool Navigator</h3>
               <p className="text-xs text-muted-foreground">Jump directly into any AI generator</p>
             </div>
             <div className="relative w-full sm:w-64">
@@ -370,7 +370,7 @@ export default function DocumentationPage() {
                   <div className="pt-3">
                     <Link to="/vendors">
                       <Button size="sm" variant="accent" className="font-bold text-xs">
-                        View Vendor Directory & Apply <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                        View Credit Vendors & Apply <ArrowRight className="h-3.5 w-3.5 ml-1" />
                       </Button>
                     </Link>
                   </div>

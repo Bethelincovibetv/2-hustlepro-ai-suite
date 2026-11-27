@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -16,6 +16,7 @@ export default function DashboardSlider() {
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     supabase
       .from("dashboard_sliders")
       .select("*")

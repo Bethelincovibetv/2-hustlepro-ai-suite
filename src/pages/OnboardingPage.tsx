@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -28,6 +28,12 @@ export default function OnboardingPage() {
   // Skip if already completed
   useEffect(() => {
     if (!user) return;
+    if (!isSupabaseConfigured()) {
+      if (localStorage.getItem(`hp_onboarding_done_${user.id}`) === "true") {
+        navigate("/", { replace: true });
+      }
+      return;
+    }
     supabase.from("profiles").select("onboarding_completed").eq("user_id", user.id).single().then(({ data }) => {
       if (data?.onboarding_completed) navigate("/", { replace: true });
     });
@@ -45,8 +51,13 @@ export default function OnboardingPage() {
     setSending(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("ai-onboarding", { body: { messages: next } });
-      if (error) throw error;
+      const response = await fetch("/api/ai/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: next }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Onboarding request failed");
       const reply: string = data.content || "Got it.";
       setMessages((m) => [...m, { role: "assistant", content: reply.replace(/ONBOARDING_COMPLETE/gi, "").trim() || "Got it." }]);
       if (/ONBOARDING_COMPLETE/i.test(reply)) {
@@ -62,49 +73,90 @@ export default function OnboardingPage() {
   const finalize = async (history: Msg[]) => {
     setFinalizing(true);
     try {
-      const { data } = await supabase.functions.invoke("ai-onboarding", { body: { messages: history, finalize: true } });
+      const response = await fetch("/api/ai/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history, finalize: true }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.error) throw new Error(data?.error || "Could not finalize onboarding");
       const raw = data?.content ?? "{}";
       const json = JSON.parse((raw.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+      const today = new Date().toISOString().slice(0, 10);
 
-      // Save plan
-      await supabase.from("profiles").update({
-        onboarding_completed: true,
-        onboarding_data: json,
-      } as any).eq("user_id", user.id);
+      if (!isSupabaseConfigured()) {
+        localStorage.setItem(`hp_onboarding_done_${user.id}`, "true");
+        if (json.goal_type) {
+          localStorage.setItem(
+            `hp_exec_goal_${user.id}`,
+            JSON.stringify({
+              id: `local-goal-${Date.now()}`,
+              goal_type: json.goal_type,
+              business_type: json.business_type || null,
+              preferred_platform: json.preferred_platform || null,
+              budget: parseInt(json.budget) || 0,
+            })
+          );
+        }
+        if (Array.isArray(json.first_actions)) {
+          localStorage.setItem(
+            `hp_exec_tasks_${user.id}`,
+            JSON.stringify({
+              date: today,
+              items: json.first_actions.slice(0, 5).map((t: string, idx: number) => ({
+                id: `local-onb-task-${Date.now()}-${idx}`,
+                title: t,
+                description: null,
+                cta_label: "Open Tools",
+                cta_link: "/tools",
+                source: "onboarding",
+                status: "pending",
+                snooze_until: null,
+              })),
+            })
+          );
+        }
+      } else {
+        await supabase.from("profiles").update({
+          onboarding_completed: true,
+          onboarding_data: json,
+        } as any).eq("user_id", user.id);
 
-      // Create active goal
-      if (json.goal_type) {
-        await supabase.from("user_goals").insert({
-          user_id: user.id,
-          goal_type: json.goal_type,
-          business_type: json.business_type || null,
-          preferred_platform: json.preferred_platform || null,
-          budget: parseInt(json.budget) || 0,
-          is_active: true,
-        } as any);
-      }
+        if (json.goal_type) {
+          await supabase.from("user_goals").insert({
+            user_id: user.id,
+            goal_type: json.goal_type,
+            business_type: json.business_type || null,
+            preferred_platform: json.preferred_platform || null,
+            budget: parseInt(json.budget) || 0,
+            is_active: true,
+          } as any);
+        }
 
-      // Seed first tasks
-      if (Array.isArray(json.first_actions)) {
-        const today = new Date().toISOString().slice(0, 10);
-        await supabase.from("daily_tasks").insert(
-          json.first_actions.slice(0, 5).map((t: string) => ({
-            user_id: user.id, title: t, task_date: today, source: "onboarding", status: "pending",
-          })) as any
-        );
+        if (Array.isArray(json.first_actions)) {
+          await supabase.from("daily_tasks").insert(
+            json.first_actions.slice(0, 5).map((t: string) => ({
+              user_id: user.id, title: t, task_date: today, source: "onboarding", status: "pending",
+            })) as any
+          );
+        }
       }
 
       setDone(true);
       toast.success("Plan ready! Let's start earning.");
       setTimeout(() => navigate("/", { replace: true }), 1200);
     } catch (e: any) {
-      toast.error("Could not save plan, retrying may help");
+      toast.error(e?.message || "Could not save plan, retrying may help");
       setFinalizing(false);
     }
   };
 
   const skip = async () => {
-    await supabase.from("profiles").update({ onboarding_completed: true } as any).eq("user_id", user.id);
+    if (!isSupabaseConfigured()) {
+      localStorage.setItem(`hp_onboarding_done_${user.id}`, "true");
+    } else {
+      await supabase.from("profiles").update({ onboarding_completed: true } as any).eq("user_id", user.id);
+    }
     navigate("/", { replace: true });
   };
 

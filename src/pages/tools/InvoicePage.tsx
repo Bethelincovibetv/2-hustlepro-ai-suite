@@ -67,7 +67,7 @@ export default function InvoicePage() {
     ]);
     setInvoices((inv || []) as Invoice[]);
     setClients((cl || []) as Client[]);
-    // prefill business details from the last invoice, else from the user's listing/profile
+    // prefill business details from the last invoice, else from the user's website/profile
     const last = (inv || [])[0] as Invoice | undefined;
     if (last?.business_name) {
       setBiz({
@@ -77,14 +77,14 @@ export default function InvoicePage() {
         payment_link: last.payment_link || "",
       });
     } else {
-      const [{ data: listing }, { data: profile }] = await Promise.all([
-        supabase.from("business_listings").select("business_name, image_url").eq("user_id", user.id).maybeSingle(),
+      const [{ data: website }, { data: profile }] = await Promise.all([
+        supabase.from("user_websites").select("business_name, logo_url").eq("user_id", user.id).maybeSingle(),
         supabase.from("profiles").select("display_name, avatar_url").eq("user_id", user.id).maybeSingle(),
       ]);
       setBiz(b => ({
         ...b,
-        business_name: listing?.business_name || profile?.display_name || "",
-        business_logo_url: listing?.image_url || profile?.avatar_url || "",
+        business_name: website?.business_name || profile?.display_name || "",
+        business_logo_url: website?.logo_url || profile?.avatar_url || "",
       }));
     }
     setLoading(false);
