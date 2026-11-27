@@ -1,3 +1,5 @@
+- [ ] Resume the hosted database and verify data access (waiting for the user's approval)
+- [ ] Clean up the Executive AI chat interface
 - [ ] Fix Gmail error messages and sign-in handling
 - [x] Preserve funded wallet credits during daily refresh
 - [x] Add atomic recipient-verified credit transfers

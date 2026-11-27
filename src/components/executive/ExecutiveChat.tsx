@@ -14,6 +14,7 @@ import {
   PromptInput,
   PromptInputTextarea,
   PromptInputFooter,
+  PromptInputSubmit,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import ActionPlanCard from "./ActionPlanCard";
@@ -25,19 +26,13 @@ import { cn } from "@/lib/utils";
 import {
   Mic,
   Square,
-  Sparkles,
-  Send,
   Rocket,
   Flame,
   Target,
   Radio,
   X,
   Check,
-  Bot,
   Layers,
-  Wand2,
-  CheckCircle2,
-  Activity,
   User as UserIcon
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -60,10 +55,10 @@ export interface ChatMessage {
 }
 
 const SUGGESTIONS = [
-  { label: "Give me today's money-making plan", icon: Flame },
-  { label: "Build a high-converting sales funnel with WarriorPlus style & Pexels flyers", icon: Rocket },
-  { label: "How can I pitch and close a $1,500 retainer client?", icon: Target },
-  { label: "Create an SME Cashflow Recovery offer with digital deliverables", icon: Send },
+  { label: "Plan my first offer", icon: Target },
+  { label: "Find my next customers", icon: Rocket },
+  { label: "Improve my sales page", icon: Layers },
+  { label: "Plan the next 7 days", icon: Flame },
 ];
 
 export default function ExecutiveChat({
@@ -99,6 +94,28 @@ export default function ExecutiveChat({
     }
     return [];
   });
+
+  useEffect(() => {
+    if (!initialMessages?.length) return;
+    setMessages((current) => {
+      if (current.length > 0) return current;
+      const restored = initialMessages.map((message: any) => ({
+        id: message.id || "msg-" + Math.random().toString(36).substring(2, 8),
+        role: message.role === "assistant" ? "assistant" : "user",
+        content: typeof message.content === "string"
+          ? message.content
+          : (message.parts ?? [])
+            .filter((part: any) => part.type === "text")
+            .map((part: any) => part.text)
+            .join("\n"),
+        plan: message.plan,
+        executionResult: message.executionResult,
+        createdAt: message.created_at || message.createdAt || new Date().toISOString(),
+      })) as ChatMessage[];
+      persistMessages(restored);
+      return restored;
+    });
+  }, [initialMessages, persistMessages]);
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -418,73 +435,85 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background/50">
+    <div className="flex h-full min-h-0 flex-col bg-background">
       <Conversation className="flex-1">
-        <ConversationContent className="mx-auto w-full max-w-3xl">
+        <ConversationContent className="mx-auto w-full max-w-4xl gap-6 px-4 py-6 sm:px-6 md:py-8">
           {messages.length === 0 ? (
             <ConversationEmptyState
-              icon={
-                <div className="relative">
-                  <img
-                    src={execAvatar}
-                    alt="HustlePro Executive AI"
-                    className="h-16 w-16 rounded-2xl border-2 border-primary/40 shadow-xl"
-                  />
-                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-green-500 ring-2 ring-background">
-                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                  </span>
-                </div>
-              }
-              title="AI Executive Business Command"
-              description="Chat like a co-founder friend. When you're ready to act, I formulate an execution plan and launch real funnels, Pexels flyers, and offers when you click Execute."
+              className="gap-5 px-2 py-10"
             >
-              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-lg mx-auto">
+              <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 text-center">
+                <img
+                  src={execAvatar}
+                  alt="Executive AI"
+                  className="h-14 w-14 rounded-md border border-border object-cover"
+                />
+                <div className="space-y-1.5">
+                  <h2 className="text-xl font-semibold tracking-normal text-foreground">What should we work on?</h2>
+                  <p className="text-sm text-muted-foreground">Start with a goal, an idea, or a challenge.</p>
+                </div>
+                <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((s) => {
                   const Icon = s.icon;
                   return (
                     <Button
                       key={s.label}
+                      type="button"
                       size="sm"
                       variant="outline"
                       onClick={() => submit(s.label)}
-                      className="justify-start text-xs h-auto py-2.5 px-3 border-border hover:border-primary/50 hover:bg-primary/5 text-left gap-2 shadow-sm font-medium"
+                      className="h-11 justify-start gap-2.5 rounded-md border-border px-3 text-left text-xs font-medium shadow-none hover:border-primary/50 hover:bg-primary/5"
                     >
-                      <Icon className="h-4 w-4 text-accent shrink-0" />
-                      <span className="line-clamp-2">{s.label}</span>
+                      <Icon className="h-4 w-4 shrink-0 text-accent" />
+                      <span className="truncate">{s.label}</span>
                     </Button>
                   );
                 })}
+                </div>
               </div>
             </ConversationEmptyState>
           ) : (
             messages.map((message) => (
               <div
                 key={message.id}
-                className={cn("flex flex-col gap-1 w-full my-2", message.role === "user" ? "items-end" : "items-start")}
+                className={cn("my-1 flex w-full flex-col gap-1.5", message.role === "user" ? "items-end" : "items-start")}
               >
                 <div
                   className={cn(
-                    "flex items-center gap-1.5 text-[11px] text-muted-foreground px-1 mb-0.5",
+                    "mb-0.5 flex items-center gap-2 px-1 text-[11px] text-muted-foreground",
                     message.role === "user" && "flex-row-reverse"
                   )}
                 >
                   {message.role === "user" ? (
-                    <span className="font-semibold text-foreground/90 flex items-center gap-1">
-                      <UserIcon className="h-3 w-3 text-primary" /> You
+                    <span className="flex items-center gap-1.5 font-medium text-foreground">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-muted">
+                        <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                      </span>
+                      You
                     </span>
                   ) : (
-                    <span className="font-semibold text-primary flex items-center gap-1">
-                      <Bot className="h-3 w-3" /> HustlePro Executive AI
+                    <span className="flex items-center gap-1.5 font-medium text-foreground">
+                      <img src={execAvatar} alt="" className="h-6 w-6 rounded-md object-cover" />
+                      Executive AI
                     </span>
                   )}
-                  <span className="text-[10px] text-muted-foreground/60">
+                  <span className="text-[10px] text-muted-foreground">
                     {new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>
 
-                <Message from={message.role}>
-                  <MessageContent>
-                    <MessageResponse>{message.content}</MessageResponse>
+                <Message from={message.role} className="max-w-[92%] sm:max-w-[82%]">
+                  <MessageContent
+                    className={cn(
+                      "group-[.is-user]:rounded-md group-[.is-user]:rounded-tr-md group-[.is-user]:bg-primary group-[.is-user]:bg-none group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-primary-foreground group-[.is-user]:shadow-none group-[.is-user]:border-transparent",
+                      "group-[.is-assistant]:rounded-none group-[.is-assistant]:border-0 group-[.is-assistant]:bg-transparent group-[.is-assistant]:px-0 group-[.is-assistant]:py-0 group-[.is-assistant]:shadow-none group-[.is-assistant]:backdrop-blur-none"
+                    )}
+                  >
+                    <MessageResponse
+                      className="group-[.is-user]:text-primary-foreground group-[.is-user]:[&_*]:text-primary-foreground group-[.is-user]:[&_p]:text-primary-foreground group-[.is-user]:[&_strong]:text-primary-foreground group-[.is-user]:[&_a]:text-primary-foreground group-[.is-user]:[&_code]:text-primary-foreground"
+                    >
+                      {message.content}
+                    </MessageResponse>
 
                     {/* Render Plan Card if assistant proposed one */}
                     {message.plan && (
@@ -506,13 +535,13 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
           )}
 
           {busy && (
-            <div className="flex flex-col gap-1 w-full items-start my-2">
-              <div className="flex items-center gap-1.5 text-[11px] text-primary px-1 mb-0.5 font-semibold">
-                <Bot className="h-3 w-3" /> HustlePro Executive AI
+            <div className="my-1 flex w-full flex-col items-start gap-1.5">
+              <div className="mb-0.5 flex items-center gap-2 px-1 text-[11px] font-medium text-foreground">
+                <img src={execAvatar} alt="" className="h-6 w-6 rounded-md object-cover" /> Executive AI
               </div>
-              <Message from="assistant">
-                <MessageContent>
-                  <Shimmer>Executive AI is formulating response & structuring execution roadmap...</Shimmer>
+              <Message from="assistant" className="max-w-[92%] sm:max-w-[82%]">
+                <MessageContent className="group-[.is-assistant]:rounded-none group-[.is-assistant]:border-0 group-[.is-assistant]:bg-transparent group-[.is-assistant]:px-0 group-[.is-assistant]:py-0 group-[.is-assistant]:shadow-none">
+                  <Shimmer>Thinking through your next step…</Shimmer>
                 </MessageContent>
               </Message>
             </div>
@@ -528,25 +557,25 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="mx-auto max-w-3xl w-full px-4 mb-2"
+            className="mx-auto mb-2 w-full max-w-4xl px-4"
           >
-            <div className="rounded-2xl border border-red-500/40 bg-gradient-to-r from-red-500/15 via-background to-red-500/15 p-3 backdrop-blur-md shadow-lg flex items-center justify-between gap-3">
+            className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3"
               <div className="flex items-center gap-3">
                 <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive/50" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive" />
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-foreground flex items-center gap-1">
-                      <Radio className="h-3.5 w-3.5 text-red-500 animate-pulse" /> Live Voice Recording
+                    <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                      <Radio className="h-3.5 w-3.5 animate-pulse text-destructive" /> Recording
                     </span>
-                    <span className="font-mono text-xs font-semibold text-red-500">
+                    <span className="font-mono text-xs font-semibold text-destructive">
                       {formatSeconds(recordingSeconds)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground truncate max-w-md">
-                    {recordingTranscript ? `"${recordingTranscript}"` : "Listening to your voice... Speak your plan clearly."}
+                  <p className="max-w-md truncate text-[11px] text-muted-foreground">
+                    {recordingTranscript ? `“${recordingTranscript}”` : "Listening…"}
                   </p>
                 </div>
               </div>
@@ -556,7 +585,7 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
                   size="sm"
                   variant="ghost"
                   onClick={() => stopVoiceRecording(true)}
-                  className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                  className="h-8 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5 mr-1" /> Cancel
                 </Button>
@@ -569,7 +598,7 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
                       submit(input);
                     }
                   }}
-                  className="h-7 text-xs font-bold gap-1 bg-red-600 hover:bg-red-700 text-white"
+                  className="h-8 gap-1 text-xs font-semibold"
                 >
                   <Check className="h-3.5 w-3.5" /> Send Voice Prompt
                 </Button>
@@ -580,33 +609,9 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
       </AnimatePresence>
 
       {/* Input Form Bar */}
-      <div className="border-t border-border bg-card/90 p-3 sm:p-4 backdrop-blur-xl">
-        <div className="mx-auto w-full max-w-3xl">
-          {/* Quick Action Suggestion Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-1.5 scrollbar-none">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground shrink-0 flex items-center gap-1">
-              <Sparkles className="h-2.5 w-2.5 text-accent" /> Quick:
-            </span>
-            {SUGGESTIONS.map((s) => {
-              const Icon = s.icon;
-              return (
-                <button
-                  key={s.label}
-                  type="button"
-                  onClick={() => {
-                    setInput(s.label);
-                    focusInput();
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-background/90 hover:bg-primary/10 hover:border-primary/50 px-2.5 py-1 text-[11px] font-medium text-foreground transition-all shadow-xs active:scale-95"
-                >
-                  <Icon className="h-3 w-3 text-accent shrink-0" />
-                  <span className="truncate max-w-[200px]">{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-2xl border-2 border-primary/25 bg-background/95 shadow-lg shadow-black/5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 backdrop-blur-xl transition-all p-1">
+      <div className="border-t border-border bg-card/70 px-3 py-3 sm:px-5">
+        <div className="mx-auto w-full max-w-4xl">
+          <div className="rounded-md border border-input bg-background transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
             <PromptInput
               onSubmit={(_message, event) => {
                 event?.preventDefault?.();
@@ -617,48 +622,33 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
                 ref={textareaRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Chat like a friend or give a task (e.g. 'Build a cashflow recovery funnel with Pexels flyers')..."
-                className="text-sm bg-transparent text-foreground placeholder:text-muted-foreground/75 min-h-[52px] focus-visible:ring-0"
+                placeholder="What are you working on?"
+                className="min-h-[48px] bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-0"
               />
-              <PromptInputFooter className="justify-between items-center gap-2 pt-1">
-                {/* Voice Recorder & Audio controls */}
+              <PromptInputFooter className="items-center justify-between gap-2 px-2 pb-2">
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
-                    size="sm"
+                    size="icon"
                     variant={isRecording ? "destructive" : "outline"}
                     onClick={isRecording ? () => stopVoiceRecording(false) : startVoiceRecording}
-                    className={`h-8 text-xs font-semibold gap-1.5 transition-all shadow-sm ${
-                      isRecording ? "animate-pulse bg-red-600 text-white" : "hover:border-primary/60 border-border/80"
-                    }`}
+                    className={`h-9 w-9 rounded-md ${isRecording ? "animate-pulse" : ""}`}
                     title={isRecording ? "Stop voice recording" : "Record voice prompt"}
+                    aria-label={isRecording ? "Stop voice recording" : "Record voice prompt"}
                   >
-                    {isRecording ? <Square className="h-3.5 w-3.5 fill-current" /> : <Mic className="h-3.5 w-3.5 text-accent" />}
-                    <span>{isRecording ? "Stop Voice" : "Voice Input"}</span>
+                    {isRecording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-4 w-4" />}
                   </Button>
                 </div>
 
-                {/* Action Submit Button */}
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="submit"
-                    size="sm"
-                    variant="accent"
-                    disabled={!input.trim() || busy}
-                    className="h-8 px-4 font-bold text-xs shadow-[0_4px_14px_rgba(220,38,38,0.35)] hover:shadow-[0_6px_20px_rgba(220,38,38,0.45)] transition-all active:scale-95 gap-1.5 text-white"
-                  >
-                    <span>Send</span>
-                    <Send className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                <PromptInputSubmit
+                  status={busy ? "submitted" : "ready"}
+                  disabled={!input.trim() || busy}
+                  className="h-9 w-9 rounded-md"
+                  aria-label="Send message"
+                />
               </PromptInputFooter>
             </PromptInput>
           </div>
-
-          <p className="mt-2 text-center text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
-            <Sparkles className="h-3 w-3 text-accent" />
-            Executive Agent converses naturally, proposes structured action plans, and executes with your confirmation.
-          </p>
         </div>
       </div>
     </div>

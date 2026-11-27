@@ -6,8 +6,9 @@ import AppLayout from "@/components/layout/AppLayout";
 import ExecutiveChat from "@/components/executive/ExecutiveChat";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, MessageSquare, Trash2, Bot, Sparkles } from "lucide-react";
+import { Plus, MessageSquare, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import executiveAvatar from "@/assets/executive-ai.png";
 
 export type Thread = { id: string; title: string; updated_at: string };
 
@@ -66,7 +67,7 @@ export default function ExecutivePage() {
       // Create a default initial thread so user is never stuck
       const defaultThread: Thread = {
         id: "th-" + Math.random().toString(36).substring(2, 9),
-        title: "Executive Strategy & Plans",
+        title: "New conversation",
         updated_at: new Date().toISOString(),
       };
       combined = [defaultThread];
@@ -235,51 +236,72 @@ export default function ExecutivePage() {
 
   return (
     <AppLayout>
-      <div className="flex h-[calc(100dvh-8rem)] gap-4 md:h-[calc(100dvh-6rem)]">
-        {/* Sidebar for Conversations */}
-        <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border bg-card md:flex">
-          <div className="p-3">
-            <Button className="w-full gap-2 shadow-sm font-semibold" onClick={createThread}>
-              <Plus className="h-4 w-4" /> New Conversation
+      <div className="mx-auto flex h-[calc(100dvh-8rem)] max-w-7xl overflow-hidden border-y border-border bg-background md:h-[calc(100dvh-6rem)] md:border-x">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-muted/20 md:flex">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <p className="text-xs font-semibold text-muted-foreground">CONVERSATIONS</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={createThread}
+              className="h-8 gap-1.5 px-2.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" /> New
             </Button>
           </div>
           <ScrollArea className="flex-1 px-2 pb-3">
             {threads.map((t) => (
               <div
                 key={t.id}
-                className={`group mb-1 flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm transition-all ${
-                  t.id === threadId ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted text-foreground"
-                }`}
+                className="group mb-1 flex items-center gap-1 rounded-md"
               >
-                <button
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className={`h-9 min-w-0 flex-1 justify-start gap-2 px-2.5 text-left text-xs ${
+                    t.id === threadId ? "bg-primary/10 font-medium text-primary hover:bg-primary/15" : "text-foreground"
+                  }`}
                   onClick={() => navigate(`/ai/${t.id}`)}
                 >
                   <MessageSquare className="h-3.5 w-3.5 shrink-0 opacity-70" />
                   <span className="truncate">{t.title}</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
                   aria-label="Delete conversation"
-                  className="opacity-0 transition group-hover:opacity-100 p-1 hover:bg-destructive/10 rounded"
+                  title="Delete conversation"
+                  className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
                   onClick={() => deleteThread(t.id)}
                 >
-                  <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                </button>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </div>
             ))}
           </ScrollArea>
         </aside>
 
-        {/* Main Conversation Area */}
-        <section className="min-w-0 flex-1 overflow-hidden rounded-2xl border bg-card flex flex-col">
-          <div className="flex items-center justify-between border-b px-4 py-3 md:hidden">
-            <div className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-primary" />
-              <p className="text-sm font-semibold">AI Executive Partner</p>
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-card">
+          <div className="flex items-center justify-between border-b border-border px-3 py-2.5 md:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <img src={executiveAvatar} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+              <p className="truncate text-sm font-semibold">Executive AI</p>
             </div>
-            <Button size="sm" variant="outline" onClick={createThread} className="gap-1 text-xs">
-              <Plus className="h-3.5 w-3.5" /> New
+            <Button type="button" size="sm" variant="outline" onClick={createThread} className="h-8 gap-1.5 text-xs">
+              <Plus className="h-3.5 w-3.5" /> New chat
             </Button>
+          </div>
+
+          <div className="hidden items-center gap-3 border-b border-border px-5 py-3 md:flex">
+            <img src={executiveAvatar} alt="" className="h-9 w-9 rounded-md object-cover" />
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold">Executive AI</h1>
+              <p className="truncate text-xs text-muted-foreground">
+                {threads.find((thread) => thread.id === threadId)?.title ?? "New conversation"}
+              </p>
+            </div>
           </div>
 
           {threadId ? (
