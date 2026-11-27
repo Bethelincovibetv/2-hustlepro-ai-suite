@@ -125,6 +125,7 @@ export default function ExecutionEngine() {
           cta_link: t.cta_link,
           source: "rule" as const,
           status: "pending" as const,
+          snooze_until: null,
           created_at: new Date().toISOString(),
         }));
         setTasks(fallbackTasks);

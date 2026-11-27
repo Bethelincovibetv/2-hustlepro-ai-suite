@@ -54,8 +54,15 @@ export default function BusinessDetailPage() {
     if (!slug) return;
     const defaultMatch = DEFAULT_BUSINESS_LISTINGS.find(b => b.slug === slug);
 
-    supabase.from("business_listings").select("*").eq("slug", slug).eq("is_approved", true).eq("is_active", true).maybeSingle()
-      .then(({ data, error }) => {
+    (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("business_listings")
+          .select("*")
+          .eq("slug", slug)
+          .eq("is_approved", true)
+          .eq("is_active", true)
+          .maybeSingle();
         if (!error && data) {
           setListing(data as any);
         } else if (defaultMatch) {
@@ -64,17 +71,16 @@ export default function BusinessDetailPage() {
         } else {
           setNotFound(true);
         }
-        setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (defaultMatch) {
           setListing(defaultMatch as any);
           if (defaultMatch.owner) setOwner(defaultMatch.owner);
         } else {
           setNotFound(true);
         }
-        setLoading(false);
-      });
+      }
+      setLoading(false);
+    })();
   }, [slug]);
 
   useEffect(() => {

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { ExecutionResult } from "@/lib/executiveAgentEngine";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProductPromoFlyerCard from "@/components/flyer/ProductPromoFlyerCard";
 import {
   CheckCircle2, ExternalLink, Wrench, Sparkles, Layers,
@@ -17,7 +16,6 @@ interface ExecutionResultCardProps {
 
 export default function ExecutionResultCard({ result }: ExecutionResultCardProps) {
   const [copied, setCopied] = useState(false);
-  const [activeFlyerTab, setActiveFlyerTab] = useState<"square" | "story" | "landscape">("square");
 
   const fullUrl = `${window.location.origin}${result.liveSalesPageUrl}`;
 
@@ -115,33 +113,12 @@ export default function ExecutionResultCard({ result }: ExecutionResultCardProps
             </Badge>
           </div>
 
-          <Tabs
-            value={activeFlyerTab}
-            onValueChange={(v) => setActiveFlyerTab(v as any)}
-            className="w-full"
-          >
-            <TabsList className="grid grid-cols-3 h-8 bg-muted/70 p-0.5 rounded-lg mb-3">
-              <TabsTrigger value="square" className="text-[11px] py-1 font-semibold">
-                Square (1:1)
-              </TabsTrigger>
-              <TabsTrigger value="story" className="text-[11px] py-1 font-semibold">
-                Story (9:16)
-              </TabsTrigger>
-              <TabsTrigger value="landscape" className="text-[11px] py-1 font-semibold">
-                Landscape (16:9)
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="square" className="mt-0">
-              <ProductPromoFlyerCard flyer={result.flyerPack.square} />
-            </TabsContent>
-            <TabsContent value="story" className="mt-0">
-              <ProductPromoFlyerCard flyer={result.flyerPack.story} />
-            </TabsContent>
-            <TabsContent value="landscape" className="mt-0">
-              <ProductPromoFlyerCard flyer={result.flyerPack.landscape} />
-            </TabsContent>
-          </Tabs>
+          <ProductPromoFlyerCard
+            productTitle={result.productTitle}
+            productPrice={result.priceUsd}
+            currency="$"
+            initialFlyers={result.flyerPack}
+          />
         </div>
       )}
     </div>

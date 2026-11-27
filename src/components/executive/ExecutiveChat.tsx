@@ -95,6 +95,18 @@ export default function ExecutiveChat({
     return [];
   });
 
+  // Sync to localStorage whenever messages update
+  const persistMessages = useCallback(
+    (newMsgs: ChatMessage[]) => {
+      try {
+        localStorage.setItem(`hp_exec_msgs_${threadId}`, JSON.stringify(newMsgs));
+      } catch (err) {
+        console.warn("Could not cache messages:", err);
+      }
+    },
+    [threadId]
+  );
+
   useEffect(() => {
     if (!initialMessages?.length) return;
     setMessages((current) => {
@@ -121,18 +133,6 @@ export default function ExecutiveChat({
   const [busy, setBusy] = useState(false);
   const [executingPlanId, setExecutingPlanId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-
-  // Sync to localStorage whenever messages update
-  const persistMessages = useCallback(
-    (newMsgs: ChatMessage[]) => {
-      try {
-        localStorage.setItem(`hp_exec_msgs_${threadId}`, JSON.stringify(newMsgs));
-      } catch (err) {
-        console.warn("Could not cache messages:", err);
-      }
-    },
-    [threadId]
-  );
 
   // Voice Recording State
   const [isRecording, setIsRecording] = useState(false);
@@ -559,7 +559,9 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
             exit={{ opacity: 0, y: 10 }}
             className="mx-auto mb-2 w-full max-w-4xl px-4"
           >
-            className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+            <div
+              className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+            >
               <div className="flex items-center gap-3">
                 <span className="relative flex h-3 w-3">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive/50" />

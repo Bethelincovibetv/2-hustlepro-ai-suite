@@ -6,7 +6,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import ExecutiveChat from "@/components/executive/ExecutiveChat";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, MessageSquare, Trash2 } from "lucide-react";
+import { Plus, MessageSquare, Trash2, Bot } from "lucide-react";
 import { toast } from "sonner";
 import executiveAvatar from "@/assets/executive-ai.png";
 

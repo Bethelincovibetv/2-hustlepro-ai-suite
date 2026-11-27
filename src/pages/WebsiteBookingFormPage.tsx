@@ -23,7 +23,7 @@ export default function WebsiteBookingFormPage() {
     (async () => {
       try {
         const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
-        let currentSite = s;
+        let currentSite: any = s;
         if (!currentSite) {
           const cached = localStorage.getItem(`hp_website_${slug}`) || localStorage.getItem("hp_user_website");
           if (cached) {
@@ -41,7 +41,7 @@ export default function WebsiteBookingFormPage() {
         setSite(currentSite);
 
         const { data: sv } = await supabase.from("website_services").select("*").eq("id", serviceId).maybeSingle();
-        let currentService = sv;
+        let currentService: any = sv;
         if (!currentService) {
           currentService = {
             id: serviceId,

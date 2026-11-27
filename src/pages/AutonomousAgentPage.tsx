@@ -389,19 +389,19 @@ export default function AutonomousAgentPage() {
   const [paystackKey, setPaystackKey] = useState<string>("");
 
   useEffect(() => {
-    if (user) {
-      supabase
-        .from("profiles")
-        .select("paystack_public_key")
-        .eq("user_id", user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
-        })
-        .catch((err) => {
-          console.warn("Profile fetch skipped (resilient fallback active):", err);
-        });
-    }
+    if (!user) return;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("paystack_public_key")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (data?.paystack_public_key) setPaystackKey(data.paystack_public_key);
+      } catch (err) {
+        console.warn("Profile fetch skipped (resilient fallback active):", err);
+      }
+    })();
   }, [user]);
 
   const [settings, setSettings] = useState<AutonomousSettings>(() => {
