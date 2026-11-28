@@ -16,7 +16,8 @@ import {
   ShoppingBag, CalendarClock, CheckCircle2, Lock, Target,
 } from "lucide-react";
 import { toast } from "sonner";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { useAuth } from "@/contexts/AuthContext";
 import { notifyOutOfCredits } from "@/lib/credits";
 import { setPrefill } from "@/lib/prefill";

@@ -1,7 +1,8 @@
 /**
  * In-App Database Connectivity Diagnostic Utility
  */
-import { supabase, isSupabaseConfigured } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 
 export interface DbDiagnosticResult {
   isConfigured: boolean;
@@ -18,7 +19,7 @@ export interface DbDiagnosticResult {
 export async function runDatabaseDiagnostic(): Promise<DbDiagnosticResult> {
   const isConfig = isSupabaseConfigured();
   const url = import.meta.env.VITE_SUPABASE_URL || "https://placeholder.supabase.co";
-  const hasKey = Boolean(import.meta.env.VITE_SUPABASE_ANON_KEY);
+  const hasKey = Boolean(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
   const result: DbDiagnosticResult = {
     isConfigured: isConfig,

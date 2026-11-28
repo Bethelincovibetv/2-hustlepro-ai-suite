@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { motion, AnimatePresence } from "framer-motion";
 
 const GGD_API_URL = "https://sdgxpquruczhkpyhjaxn.supabase.co/functions/v1/ad-network-api";

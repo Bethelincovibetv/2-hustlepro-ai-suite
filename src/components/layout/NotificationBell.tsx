@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Bell, CheckCheck, ArrowRight, Sparkles, Zap, Store, Megaphone, Handshake, Globe, MessageCircle } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Popover,

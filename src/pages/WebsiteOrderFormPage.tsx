@@ -10,6 +10,10 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { playSuccessSound } from "@/lib/sounds";
+import type { Tables } from "@/integrations/supabase/types";
+
+type SiteSummary = Pick<Tables<"user_websites">, "id" | "business_name" | "contact"> & { slug?: string };
+type ProductSummary = Pick<Tables<"website_products">, "name" | "price" | "image_url"> & { id?: string };
 
 export default function WebsiteOrderFormPage() {
   const { slug, productId } = useParams();
@@ -23,7 +27,7 @@ export default function WebsiteOrderFormPage() {
     (async () => {
       try {
         const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
-        let currentSite = s;
+        let currentSite: SiteSummary | null = s;
         if (!currentSite) {
           const cached = localStorage.getItem(`hp_website_${slug}`) || localStorage.getItem("hp_user_website");
           if (cached) {
@@ -41,7 +45,7 @@ export default function WebsiteOrderFormPage() {
         setSite(currentSite);
 
         const { data: p } = await supabase.from("website_products").select("*").eq("id", productId).maybeSingle();
-        let currentProduct = p;
+        let currentProduct: ProductSummary | null = p;
         if (!currentProduct) {
           currentProduct = {
             id: productId,

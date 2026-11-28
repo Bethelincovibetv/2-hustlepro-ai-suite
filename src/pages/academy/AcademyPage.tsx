@@ -364,13 +364,16 @@ export default function AcademyPage() {
         const { data } = await supabase.from("academy_courses").select("*").eq("is_active", true).order("sort_order");
         if (data && data.length > 0) {
           const dbSlugs = new Set(data.map((d: any) => d.slug));
-          const merged = [...data];
+          const merged: Course[] = data.map(course => ({
+            ...course,
+            level: course.level === "Advanced" || course.level === "Intermediate" ? course.level : "Beginner",
+          }));
           for (const c of COMPREHENSIVE_COURSES) {
             if (!dbSlugs.has(c.slug)) {
               merged.push(c);
             }
           }
-          setCourses(merged as Course[]);
+          setCourses(merged);
         }
       } catch (err) {
         console.warn("[Academy] Fallback to default comprehensive courses:", err);
@@ -394,7 +397,21 @@ export default function AcademyPage() {
     try {
       const { data } = await supabase.from("academy_lessons").select("*").eq("course_id", course.id).order("sort_order");
       if (data && data.length > 0) {
-        setLessons(data as Lesson[]);
+        setLessons(data.map(lesson => ({
+          ...lesson,
+          quiz: Array.isArray(lesson.quiz) ? lesson.quiz.flatMap(question => {
+            if (!question || typeof question !== "object" || Array.isArray(question)) return [];
+            if (typeof question.q !== "string" || !Array.isArray(question.options) ||
+                !question.options.every(option => typeof option === "string") ||
+                typeof question.answer !== "number") return [];
+            return [{
+              q: question.q,
+              options: question.options as string[],
+              answer: question.answer,
+              ...(typeof question.explanation === "string" ? { explanation: question.explanation } : {}),
+            }];
+          }) : [],
+        })));
       } else {
         setLessons([
           {

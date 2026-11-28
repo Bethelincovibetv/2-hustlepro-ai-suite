@@ -78,13 +78,13 @@ export default function InvoicePage() {
       });
     } else {
       const [{ data: website }, { data: profile }] = await Promise.all([
-        supabase.from("user_websites").select("business_name, logo_url").eq("user_id", user.id).maybeSingle(),
+        supabase.from("user_websites").select("business_name").eq("user_id", user.id).maybeSingle(),
         supabase.from("profiles").select("display_name, avatar_url").eq("user_id", user.id).maybeSingle(),
       ]);
       setBiz(b => ({
         ...b,
         business_name: website?.business_name || profile?.display_name || "",
-        business_logo_url: website?.logo_url || profile?.avatar_url || "",
+        business_logo_url: profile?.avatar_url || "",
       }));
     }
     setLoading(false);

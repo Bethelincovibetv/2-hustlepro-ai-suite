@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { playNotifySound } from "@/lib/sounds";
 import { toast } from "sonner";
 import { Icon3D, MenuButton3D } from "@/components/brand/Icon3D";

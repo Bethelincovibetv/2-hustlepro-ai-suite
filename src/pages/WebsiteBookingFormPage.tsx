@@ -10,6 +10,10 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { playSuccessSound } from "@/lib/sounds";
+import type { Tables } from "@/integrations/supabase/types";
+
+type SiteSummary = Pick<Tables<"user_websites">, "id" | "business_name" | "contact"> & { slug?: string };
+type ServiceSummary = Pick<Tables<"website_services">, "name" | "price" | "duration_mins" | "image_url"> & { id?: string };
 
 export default function WebsiteBookingFormPage() {
   const { slug, serviceId } = useParams();
@@ -23,7 +27,7 @@ export default function WebsiteBookingFormPage() {
     (async () => {
       try {
         const { data: s } = await supabase.from("user_websites").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
-        let currentSite = s;
+        let currentSite: SiteSummary | null = s;
         if (!currentSite) {
           const cached = localStorage.getItem(`hp_website_${slug}`) || localStorage.getItem("hp_user_website");
           if (cached) {
@@ -41,7 +45,7 @@ export default function WebsiteBookingFormPage() {
         setSite(currentSite);
 
         const { data: sv } = await supabase.from("website_services").select("*").eq("id", serviceId).maybeSingle();
-        let currentService = sv;
+        let currentService: ServiceSummary | null = sv;
         if (!currentService) {
           currentService = {
             id: serviceId,

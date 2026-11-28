@@ -2,7 +2,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import PublicLanding from "@/components/landing/PublicLanding";
 import DashboardPage from "@/pages/DashboardPage";
 import { useEffect, useState } from "react";
-import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { Navigate } from "react-router-dom";
 
 export default function Index() {
