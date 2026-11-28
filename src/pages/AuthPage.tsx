@@ -63,9 +63,11 @@ export default function AuthPage() {
           setLoading(false);
           return;
         }
-        const { error } = await signUp(email, password, displayName);
+        const { error, confirmationRequired } = await signUp(email, password, displayName);
         if (error) {
           toast.error(error.message || "Failed to create account. Please try again.");
+        } else if (confirmationRequired) {
+          toast.success("Your account was created. Check your email to confirm before signing in.");
         } else {
           toast.success("Account created successfully! Welcome to HustlePro AI");
           navigate("/dashboard", { replace: true });

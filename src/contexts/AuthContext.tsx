@@ -19,8 +19,8 @@ interface AuthContextType {
   fundedCredits: number;
   loading: boolean;
   isAdmin: boolean;
-  signUp: (email: string, password: string, displayName: string) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, displayName: string) => Promise<{ error: Error | null; confirmationRequired: boolean }>;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   applyLocalAdminSession: (token: string, admin: { id: string; email: string; display_name: string }) => void;
   signOut: () => Promise<void>;
   refreshCredits: () => Promise<void>;
@@ -352,9 +352,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // 1. Check local session first for instantaneous zero-latency authentication
     const localUser = getStoredLocalUser();
-    if (localUser) {
+    if (!isSupabaseConfigured() && localUser) {
       applyLocalUserState(localUser);
       setLoading(false);
+    } else if (isSupabaseConfigured()) {
+      safeStorageRemove("hp_active_session");
     }
 
     // 2. If Supabase is configured, connect to Supabase
@@ -445,80 +447,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-  const signUp = async (email: string, password: string, displayName: string): Promise<{ error: any }> => {
-    // Attempt Supabase if properly configured
-    if (isSupabaseConfigured()) {
-      try {
-        const res = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { display_name: displayName },
-            emailRedirectTo: window.location.origin,
-          },
-        });
-        if (!res.error && res.data.user) {
-          return { error: null };
-        }
-      } catch (e) {
-        console.warn("Supabase signUp network error, continuing with local persistent session:", e);
-      }
+  const signUp = async (
+    email: string,
+    password: string,
+    displayName: string
+  ): Promise<{ error: Error | null; confirmationRequired: boolean }> => {
+    if (!isSupabaseConfigured()) {
+      return { error: new Error("Account registration is unavailable right now. Please try again later."), confirmationRequired: false };
     }
 
-    // Resilient local user creation (standard member account only)
-    const cleanEmail = email.trim().toLowerCase();
-    const userId = "usr_" + Math.random().toString(36).substring(2, 10);
-    const localUser: LocalUserRecord = {
-      id: userId,
-      email: cleanEmail,
-      display_name: displayName.trim() || cleanEmail.split("@")[0],
-      bio: "HustlePro AI Entrepreneur",
-      role: "member",
-    };
-
-    safeStorageSet("hp_active_session", JSON.stringify(localUser));
-    applyLocalUserState(localUser);
-    return { error: null };
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: {
+          data: { display_name: displayName.trim() },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+      if (error) return { error, confirmationRequired: false };
+      if (!data.user) {
+        return { error: new Error("Your account could not be created. Please try again."), confirmationRequired: false };
+      }
+      return { error: null, confirmationRequired: !data.session };
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error : new Error("Unable to connect. Please try again."),
+        confirmationRequired: false,
+      };
+    }
   };
 
-  const signIn = async (email: string, password: string): Promise<{ error: any }> => {
+  const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
     const cleanEmail = email.trim().toLowerCase();
-
-    // Attempt Supabase if configured
-    if (isSupabaseConfigured()) {
-      try {
-        const res = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
-        if (!res.error && res.data.session) {
-          setSession(res.data.session);
-          setUser(res.data.user);
-          return { error: null };
-        }
-        // If error is invalid login credentials (and not a database connection failure), report it
-        if (
-          res.error &&
-          !res.error.message.toLowerCase().includes("failed to fetch") &&
-          !res.error.message.toLowerCase().includes("network") &&
-          !res.error.message.toLowerCase().includes("database")
-        ) {
-          return { error: res.error };
-        }
-      } catch (e) {
-        console.warn("Supabase signIn network error, adopting local persistence:", e);
-      }
+    if (!isSupabaseConfigured()) {
+      return { error: new Error("Sign in is unavailable right now. Please try again later.") };
     }
 
-    // Resilient local sign in (standard member account only)
-    const localUser: LocalUserRecord = {
-      id: "usr_" + cleanEmail.replace(/[^a-zA-Z0-9]/g, "_"),
-      email: cleanEmail,
-      display_name: cleanEmail.split("@")[0],
-      bio: "HustlePro AI Member",
-      role: "member",
-    };
-
-    safeStorageSet("hp_active_session", JSON.stringify(localUser));
-    applyLocalUserState(localUser);
-    return { error: null };
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (error) return { error };
+      if (!data.session) return { error: new Error("Sign in could not be completed. Please check your email confirmation.") };
+      setSession(data.session);
+      setUser(data.user);
+      return { error: null };
+    } catch (error) {
+      return { error: error instanceof Error ? error : new Error("Unable to connect. Please try again.") };
+    }
   };
 
   const signOut = async () => {

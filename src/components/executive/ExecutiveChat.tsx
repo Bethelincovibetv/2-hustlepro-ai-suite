@@ -327,7 +327,7 @@ export default function ExecutiveChat({
           }).pipeThrough(new TransformStream({
             transform(result, controller) {
               if (!result.success) {
-                controller.error(result.error);
+                controller.error(new Error("Executive AI returned an invalid stream event."));
                 return;
               }
               controller.enqueue(result.value);
