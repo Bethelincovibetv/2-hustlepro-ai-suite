@@ -18,16 +18,15 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
     const admin = createClient(supabaseUrl, serviceKey);
+    const publicKey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY");
+    if (!publicKey) throw new Error("Backend public key is not configured.");
+    const userClient = createClient(supabaseUrl, publicKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
 
     const { data: userRes } = await admin.auth.getUser(token);
     const user = userRes?.user;
     if (!user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-    // credits
-    const { data: wallet } = await admin.from("credit_wallets").select("balance").eq("user_id", user.id).single();
-    if (!wallet || wallet.balance < 5) {
-      return new Response(JSON.stringify({ error: "Not enough credits", needCredits: true }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
 
     const body = await req.json().catch(() => ({}));
     const businessHint = body?.businessHint || "";
@@ -87,6 +86,16 @@ Deno.serve(async (req) => {
       }
     } catch (e) { console.error("hero img", e); }
 
+    // Spend five credits atomically, using the signed-in user's wallet.
+    const { error: spendError } = await userClient.rpc("spend_credits", { _amount: 5 });
+    if (spendError) {
+      const insufficient = spendError.message.toLowerCase().includes("insufficient credits");
+      return new Response(JSON.stringify({ error: insufficient ? "Not enough credits." : "Could not update your credits." }), {
+        status: insufficient ? 402 : 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Upsert site
     const { data: existing } = await admin.from("user_websites").select("id, slug").eq("user_id", user.id).maybeSingle();
     let slug = existing?.slug;
@@ -120,9 +129,6 @@ Deno.serve(async (req) => {
     } else {
       await admin.from("user_websites").insert(payload);
     }
-
-    // deduct credits
-    await admin.from("credit_wallets").update({ balance: wallet.balance - 5 }).eq("user_id", user.id);
 
     return new Response(JSON.stringify({ ok: true, slug }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {

@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { useAuth } from "@/contexts/AuthContext";
+import { invokeAIFunction } from "@/lib/ai";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,13 +14,12 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Sparkles, Save, ExternalLink, Trash2, Plus, Copy, ShoppingBag, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
-import { notifyOutOfCredits } from "@/lib/credits";
 import { TEMPLATE_OPTIONS, SiteTemplate } from "@/components/website/WebsiteTemplates";
 
 type Site = any; type Product = any; type Service = any;
 
 export default function MyWebsitePage() {
-  const { user, profile, deductCredit } = useAuth();
+  const { user, refreshCredits } = useAuth();
   const [site, setSite] = useState<Site | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -81,57 +81,11 @@ export default function MyWebsitePage() {
 
   async function aiDesign() {
     if (!user) return;
-    const ok = await deductCredit("website-design");
-    if (!ok) return notifyOutOfCredits();
     setDesigning(true);
     try {
-      const ownerName = profile?.display_name || user.email?.split("@")[0] || "My Business";
-      const response = await fetch("/api/ai/website-design", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessHint: hint, ownerName }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) {
-        throw new Error(data?.error || "AI design failed");
-      }
-
-      const plan = data.plan || {};
-      const heroUrl = data.heroImageUrl || null;
-      const slug = (plan.business_name || ownerName)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 40) || "site";
-
-      const payload: any = {
-        user_id: user.id,
-        slug: site?.slug || slug,
-        business_name: plan.business_name || ownerName,
-        tagline: plan.tagline || "",
-        about: plan.about || "",
-        seo_title: plan.seo_title || plan.business_name || ownerName,
-        seo_description: plan.seo_description || plan.tagline || "",
-        theme: { primary: plan.theme?.primary || "#DC2626", accent: plan.theme?.accent || "#F59E0B", font: "Inter" },
-        sections: Array.isArray(plan.sections) ? plan.sections : [],
-        is_published: true,
-      };
-      if (heroUrl) payload.hero_image_url = heroUrl;
-
-      if (!isSupabaseConfigured()) {
-        const nextSite = { id: site?.id || `local-site-${Date.now()}`, ...site, ...payload };
-        setSite(nextSite);
-        localStorage.setItem(`hp_website_${user.id}`, JSON.stringify({ site: nextSite, products, services }));
-        toast.success("Website designed!");
-      } else {
-        if (site?.id) {
-          await supabase.from("user_websites").update(payload).eq("id", site.id);
-        } else {
-          await supabase.from("user_websites").insert(payload);
-        }
-        toast.success("Website designed! Refreshing...");
-        load();
-      }
+      await invokeAIFunction<{ ok: boolean; slug: string }>("website-design", { businessHint: hint });
+      await Promise.all([load(), refreshCredits()]);
+      toast.success("Website designed!");
     } catch (e: any) {
       toast.error(e?.message || "AI design failed");
     } finally {
@@ -143,20 +97,12 @@ export default function MyWebsitePage() {
     if (!site || !user) return;
     setBuildingAi(true);
     try {
-      const response = await fetch("/api/ai/website-template", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await invokeAIFunction<{ template: any }>("ai-website-template", {
           business_name: site.business_name,
           category: site.category,
           tagline: site.tagline,
           about: site.about,
-        }),
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) {
-        throw new Error(data?.error || "AI template build failed");
-      }
       const config = data.template;
       if (!isSupabaseConfigured()) {
         const nextSite = { ...site, ai_template_config: config, template: "default" };

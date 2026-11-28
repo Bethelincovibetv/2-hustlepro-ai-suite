@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { toast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
+import { invokeAIFunction } from "@/lib/ai";
 import {
   CheckCircle2, Clock, X, Sparkles, RefreshCw, ArrowRight,
   Target, Send, MessageSquare, ShoppingBag, DollarSign, Loader2, BrainCircuit, Mail,
@@ -304,15 +305,10 @@ export default function ExecutionEngine() {
     if (!user || !goal) return;
     setRegenLoading(true);
     try {
-      const response = await fetch("/api/ai/execution-engine", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "tasks", goal }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) {
-        throw new Error(data?.error || `AI task generation failed (${response.status})`);
-      }
+      const data = await invokeAIFunction<{ tasks?: Array<{ title: string; description: string; cta_label: string; cta_link: string }> }>(
+        "execution-engine",
+        { mode: "tasks", goal },
+      );
       const aiTasks: Array<{ title: string; description: string; cta_label: string; cta_link: string }> = data?.tasks || [];
       if (aiTasks.length === 0) throw new Error("AI returned no tasks");
 
@@ -385,15 +381,10 @@ export default function ExecutionEngine() {
     setInsightLoading(true);
     try {
       const results = savedToday || { messages_sent: messagesSent, replies_received: replies, sales_made: sales, revenue };
-      const response = await fetch("/api/ai/execution-engine", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "feedback", goal, results }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) {
-        throw new Error(data?.error || `AI feedback failed (${response.status})`);
-      }
+      const data = await invokeAIFunction<{ insights?: string }>(
+        "execution-engine",
+        { mode: "feedback", goal, results },
+      );
       const text = data?.insights || "";
       setInsights(text);
       if (!isSupabaseConfigured()) {

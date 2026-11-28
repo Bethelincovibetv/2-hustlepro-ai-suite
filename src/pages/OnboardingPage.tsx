@@ -3,6 +3,7 @@ import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { isSupabaseConfigured } from "@/lib/backendConfig";
+import { invokeAIFunction } from "@/lib/ai";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -52,13 +53,7 @@ export default function OnboardingPage() {
     setSending(true);
 
     try {
-      const response = await fetch("/api/ai/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Onboarding request failed");
+      const data = await invokeAIFunction<{ content?: string }>("ai-onboarding", { messages: next });
       const reply: string = data.content || "Got it.";
       setMessages((m) => [...m, { role: "assistant", content: reply.replace(/ONBOARDING_COMPLETE/gi, "").trim() || "Got it." }]);
       if (/ONBOARDING_COMPLETE/i.test(reply)) {
@@ -74,13 +69,7 @@ export default function OnboardingPage() {
   const finalize = async (history: Msg[]) => {
     setFinalizing(true);
     try {
-      const response = await fetch("/api/ai/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, finalize: true }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Could not finalize onboarding");
+      const data = await invokeAIFunction<{ content?: string }>("ai-onboarding", { messages: history, finalize: true });
       const raw = data?.content ?? "{}";
       const json = JSON.parse((raw.match(/\{[\s\S]*\}/) || ["{}"])[0]);
       const today = new Date().toISOString().slice(0, 10);

@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Copy, Download, Loader2, Palette, Sparkles, Camera, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeAIFunction } from "@/lib/ai";
 import ProductPromoFlyerCard from "@/components/flyer/ProductPromoFlyerCard";
 
 const goals = ["Get Clients", "Sell a Product", "Promote My Business", "Test a Business Idea", "Build Audience"];
@@ -37,15 +37,10 @@ export default function GraphicDesignPage() {
     if (!ok) { notifyOutOfCredits(); return; }
     setLoading(true);
     try {
-      const response = await fetch("/api/ai/graphic-design", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) {
-        throw new Error(data?.error || `Generation failed (${response.status})`);
-      }
+      const data = await invokeAIFunction<{ imageUrl: string | null; caption: string; hashtags: string[] }>(
+        "graphic-design",
+        form,
+      );
       setResult(data);
       toast.success("Design ready!");
     } catch (e: any) {

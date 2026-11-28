@@ -62,6 +62,11 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { global: { headers: { Authorization: authHeader } } }
     );
+    const publicKey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY");
+    if (!publicKey) throw new Error("Backend public key is not configured.");
+    const userClient = createClient(Deno.env.get("SUPABASE_URL")!, publicKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
 
     const { data: { user } } = await supabase.auth.getUser(authHeader.replace("Bearer ", ""));
     if (!user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -71,12 +76,15 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "productName and description required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Charge 5 credits
-    const { data: wallet } = await supabase.from("credit_wallets").select("balance").eq("user_id", user.id).single();
-    if (!wallet || wallet.balance < 5) {
-      return new Response(JSON.stringify({ error: "Need 5 credits for full creative pack" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Charge through the atomic wallet operation, consuming daily allowance first.
+    const { error: spendError } = await userClient.rpc("spend_credits", { _amount: 5 });
+    if (spendError) {
+      const insufficient = spendError.message.toLowerCase().includes("insufficient credits");
+      return new Response(JSON.stringify({ error: insufficient ? "Need 5 credits for full creative pack" : "Could not update your credits." }), {
+        status: insufficient ? 402 : 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
-    await supabase.from("credit_wallets").update({ balance: wallet.balance - 5 }).eq("user_id", user.id);
 
     const ctx = `Product: ${productName}. Description: ${description}.`;
 

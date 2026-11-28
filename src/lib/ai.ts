@@ -1,24 +1,43 @@
-export async function generateWithAI(toolType: string, userPrompt: string): Promise<string> {
-  const response = await fetch("/api/ai/generate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ toolType, userPrompt }),
-  });
+import { supabase } from "@/integrations/supabase/client";
 
-  let data: { content?: string; error?: string } = {};
-  try {
-    data = await response.json();
-  } catch {
-    // Non-JSON response handled below
-  }
+type FunctionErrorPayload = {
+  error?: unknown;
+  message?: unknown;
+};
 
-  if (!response.ok || data?.error) {
-    const message = data?.error || `AI generation failed (${response.status})`;
-    console.error("AI generation error:", message);
+export async function invokeAIFunction<T>(
+  functionName: string,
+  body: Record<string, unknown>,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(functionName, { body });
+
+  if (error) {
+    let message = error.message || "AI request failed.";
+    const context = (error as { context?: unknown }).context;
+
+    if (context instanceof Response) {
+      const payload = await context.clone().json().catch(() => null) as FunctionErrorPayload | null;
+      const detail = payload?.error ?? payload?.message;
+      if (typeof detail === "string" && detail.trim()) message = detail;
+    }
+
     throw new Error(message);
   }
 
-  if (!data?.content) {
+  if (data === null) throw new Error("AI returned no response.");
+
+  const payload = data as { error?: unknown };
+  if (typeof payload.error === "string" && payload.error.trim()) {
+    throw new Error(payload.error);
+  }
+
+  return data;
+}
+
+export async function generateWithAI(toolType: string, userPrompt: string): Promise<string> {
+  const data = await invokeAIFunction<{ content?: string }>("generate", { toolType, userPrompt });
+
+  if (typeof data.content !== "string" || !data.content.trim()) {
     throw new Error("AI generation returned empty content");
   }
 

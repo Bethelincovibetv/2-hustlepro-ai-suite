@@ -21,6 +21,7 @@ import { isSupabaseConfigured } from "@/lib/backendConfig";
 import { useAuth } from "@/contexts/AuthContext";
 import { notifyOutOfCredits } from "@/lib/credits";
 import { setPrefill } from "@/lib/prefill";
+import { invokeAIFunction } from "@/lib/ai";
 import BrandDesignerDialog, { BrandProfile } from "@/components/executor/BrandDesignerDialog";
 
 type Pricing = {
@@ -172,13 +173,10 @@ export default function ExecutorPage() {
         } catch {}
       }
 
-      const response = await fetch("/api/ai/executor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "plan", goal, brand }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Could not build your plan");
+      const data = await invokeAIFunction<{ mission?: string; focus?: string | null; actions?: any[] }>(
+        "hustlepro-executor",
+        { mode: "plan", goal, brand },
+      );
       const list = (data?.actions || []) as any[];
       if (list.length === 0) throw new Error("The Executor returned no actions. Try again.");
 
@@ -250,13 +248,10 @@ export default function ExecutorPage() {
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         goal = g;
       }
-      const response = await fetch("/api/ai/executor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "action_assets", goal, brand, action: a }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Could not refresh assets");
+      const data = await invokeAIFunction<{ actions?: Array<{ assets?: Assets }> }>(
+        "hustlepro-executor",
+        { mode: "action_assets", goal, brand, action: a },
+      );
       const fresh = data?.actions?.[0];
       if (!fresh) throw new Error("No assets returned");
       await patchAction(a.id, { assets: fresh.assets || {} });
@@ -269,13 +264,10 @@ export default function ExecutorPage() {
   async function generateFlyer(a: Action) {
     setBusyAction(a.id + "-flyer");
     try {
-      const response = await fetch("/api/ai/executor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "flyer", brand, action: a }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Flyer generation failed");
+      const data = await invokeAIFunction<{ imageUrl?: string | null }>(
+        "hustlepro-executor",
+        { mode: "flyer", brand, action: a },
+      );
       if (!data?.imageUrl) throw new Error("No flyer returned");
       await patchAction(a.id, { flyer_url: data.imageUrl });
       toast.success("Branded flyer ready");

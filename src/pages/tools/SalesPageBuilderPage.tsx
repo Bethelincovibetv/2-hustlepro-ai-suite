@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, ShoppingBag, Copy, ExternalLink, X, Image as ImageIcon, Sparkles, RefreshCw, Wand2, Youtube, ArrowLeft, CheckCircle2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { generateWithAI } from "@/lib/ai";
+import { generateWithAI, invokeAIFunction } from "@/lib/ai";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
@@ -188,19 +188,16 @@ export default function SalesPageBuilderPage() {
     if (!productName || !description) return toast.error("Add product name and description first");
     setGeneratingArt(true);
     try {
-      const response = await fetch("/api/ai/graphic-design", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await invokeAIFunction<{ imageUrl?: string | null; image?: string; image_url?: string }>(
+        "graphic-design",
+        {
           brand: productName,
           goal: "product hero image for sales page",
           platform: "Web",
           style: "modern, clean, high-converting product mockup",
           topic: description,
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Could not generate creative");
+        },
+      );
       const url = data?.imageUrl || data?.image || data?.image_url;
       if (!url) throw new Error("No image returned");
       setAiImageUrl(url);
@@ -216,13 +213,12 @@ export default function SalesPageBuilderPage() {
     if (!productName || !description) return toast.error("Add product name and description first");
     setGeneratingPack(true);
     try {
-      const response = await fetch("/api/ai/sales-page-creative", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productName, description, price }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.error) throw new Error(data?.error || "Could not generate creative pack");
+      const data = await invokeAIFunction<{
+        hero_image?: string | null;
+        mockup_images?: string[];
+        proof_screenshots?: string[];
+        reviewer_avatars?: any[];
+      }>("sales-page-creative", { productName, description, price });
       setCreativePack({
         hero: data.hero_image,
         mockups: data.mockup_images || [],
