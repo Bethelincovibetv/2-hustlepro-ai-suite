@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { parseJsonEventStream, readUIMessageStream, uiMessageChunkSchema, type UIMessage } from "ai";
 import { useAuth } from "@/contexts/AuthContext";
-import { generateWithAI } from "@/lib/ai";
 import { toast } from "sonner";
 import {
   Conversation,
@@ -78,7 +78,7 @@ export default function ExecutiveChat({
   initialMessages?: any[];
   onFirstMessage?: (text: string) => void;
 }) {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     try {
       const cached = localStorage.getItem(`hp_exec_msgs_${threadId}`);
@@ -271,43 +271,9 @@ export default function ExecutiveChat({
       setBusy(true);
 
       try {
-        const lower = value.toLowerCase();
-
-        const isDiagnosticRequest =
-          lower.includes("problem") ||
-          lower.includes("error") ||
-          lower.includes("fix") ||
-          lower.includes("broken") ||
-          lower.includes("bug") ||
-          lower.includes("issue") ||
-          lower.includes("failing");
-
         const { isPlanRequest, extractedTopic, suggestedTemplate } = detectPlanIntent(value);
 
-        if (isDiagnosticRequest && !isPlanRequest) {
-          await new Promise((r) => setTimeout(r, 500));
-
-          const diagnosticResponse = `I checked your Executive AI workspace and active tools:
-
-- **Executive AI Partner**: Ready for strategy, offers, and execution planning.
-- **Pexels Photography API**: Connected for commercial promo imagery.
-- **Sales Funnel Generator**: Ready (WarriorPlus, Modern, Elegant, and Minimal templates).
-- **Multi-Format Flyer Studio**: Ready for Square 1:1, Story 9:16, and Landscape 16:9 exports.
-- **Conversation Persistence**: Active across local storage and synced account threads.
-
-Ask a strategy question or tell me what you want to build (for example: *"Build a sales funnel for my coaching offer"*), and I will prepare a step-by-step plan for your approval.`;
-
-          const aiResponse: ChatMessage = {
-            id: "ast-" + Math.random().toString(36).substring(2, 9),
-            role: "assistant",
-            content: diagnosticResponse,
-            createdAt: new Date().toISOString(),
-          };
-
-          const updatedWithAi = [...updatedWithUser, aiResponse];
-          setMessages(updatedWithAi);
-          persistMessages(updatedWithAi);
-        } else if (isPlanRequest) {
+        if (isPlanRequest) {
           const plan = formulateActionPlan(extractedTopic || value, suggestedTemplate);
 
           await new Promise((r) => setTimeout(r, 550));
@@ -324,49 +290,83 @@ Ask a strategy question or tell me what you want to build (for example: *"Build 
           setMessages(updatedWithAi);
           persistMessages(updatedWithAi);
         } else {
-          let friendlyReply = "";
-
-          try {
-            const aiPrompt = `You are the HustlePro Executive AI, an elite business co-founder and strategic partner.
-Speak warmly and sharply with high business EQ, like an experienced business partner.
-Keep sentences punchy, actionable, and clear, formatted neatly for mobile reading.
-The user is saying: "${value}".
-Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that whenever they want to turn an idea into reality, they can ask you to build or launch it and you will prepare an action plan to execute.`;
-
-            const generated = await generateWithAI("strategy", aiPrompt);
-            if (generated && generated.trim().length > 15) {
-              friendlyReply = generated.trim();
-            }
-          } catch (genErr) {
-            console.warn("AI generation fallback:", genErr);
+          const cloudUrl = import.meta.env.VITE_SUPABASE_URL;
+          const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+          if (!session?.access_token || !cloudUrl || !publishableKey) {
+            throw new Error("Sign in to your connected account to use Executive AI.");
           }
 
-          if (!friendlyReply) {
-            if (lower.includes("how are you") || lower.includes("how are things")) {
-              friendlyReply =
-                "Doing great and ready to help you move the needle today. What are we focusing on—brainstorming a new offer, tightening your pricing, or launching a sales page?";
-            } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey")) {
-              friendlyReply =
-                "Hey there! Great to connect with you. Tell me your revenue goal or what you're selling, and we can map out the fastest path to your next customer.";
-            } else if (lower.includes("pitch") || lower.includes("client") || lower.includes("close")) {
-              friendlyReply =
-                "To close higher-ticket clients, anchor on the specific revenue leak or bottleneck they have today—not your hours. Offer a clear 30-day or 90-day implementation sprint with weekly milestones. Want me to build a sales funnel and outreach kit for this offer?";
-            } else {
-              friendlyReply =
-                "That's a strong angle. Speed to market matters most—test with a focused offer and clear outcome first. If you'd like me to build the sales funnel, promotional flyers, and launch checklist right here, just tell me to build it.";
-            }
+          const uiMessages: UIMessage[] = updatedWithUser.map((message) => ({
+            id: message.id,
+            role: message.role,
+            parts: [{ type: "text", text: message.content }],
+          }));
+
+          const response = await fetch(`${cloudUrl.replace(/\/$/, "")}/functions/v1/executive-ai`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: publishableKey,
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ messages: uiMessages, threadId }),
+          });
+
+          if (!response.ok) {
+            const payload = await response.json().catch(() => null) as { error?: unknown } | null;
+            const message = typeof payload?.error === "string"
+              ? payload.error
+              : `Executive AI request failed (${response.status}).`;
+            throw new Error(message);
+          }
+          if (!response.body) throw new Error("Executive AI returned no response stream.");
+
+          const parsedChunks = parseJsonEventStream({
+            stream: response.body,
+            schema: uiMessageChunkSchema,
+          }).pipeThrough(new TransformStream({
+            transform(result, controller) {
+              if (!result.success) {
+                controller.error(result.error);
+                return;
+              }
+              controller.enqueue(result.value);
+            },
+          }));
+
+          let assistantContent = "";
+          let streamError: string | null = null;
+          const responseCreatedAt = new Date().toISOString();
+
+          for await (const partialMessage of readUIMessageStream<UIMessage>({
+            stream: parsedChunks,
+            onError: (error) => {
+              streamError = error instanceof Error ? error.message : String(error);
+            },
+          })) {
+            const content = partialMessage.parts.reduce(
+              (text, part) => part.type === "text" ? text + part.text : text,
+              "",
+            );
+            if (!content) continue;
+
+            assistantContent = content;
+            const aiMessage: ChatMessage = {
+              id: partialMessage.id,
+              role: "assistant",
+              content,
+              createdAt: responseCreatedAt,
+            };
+            setMessages((current) => {
+              const next = [...current.filter((message) => message.id !== aiMessage.id), aiMessage];
+              persistMessages(next);
+              return next;
+            });
           }
 
-          const aiResponse: ChatMessage = {
-            id: "ast-" + Math.random().toString(36).substring(2, 9),
-            role: "assistant",
-            content: friendlyReply,
-            createdAt: new Date().toISOString(),
-          };
-
-          const updatedWithAi = [...updatedWithUser, aiResponse];
-          setMessages(updatedWithAi);
-          persistMessages(updatedWithAi);
+          if (streamError && !assistantContent) throw new Error(streamError);
+          if (!assistantContent) throw new Error("Executive AI returned an empty response.");
+          if (streamError) throw new Error(streamError);
         }
 
         logActivity(user?.id, "ai_conversation", value.slice(0, 120), { threadId });
@@ -379,7 +379,7 @@ Provide a helpful, strategic reply (2 to 4 concise paragraphs). Remind them that
         }
       }
     },
-    [busy, isRecording, messages, onFirstMessage, persistMessages, stopVoiceRecording, threadId, user?.id, focusInput]
+    [busy, isRecording, messages, onFirstMessage, persistMessages, stopVoiceRecording, threadId, user?.id, session?.access_token, focusInput]
   );
 
   // Check for prefill from companion widget or other pages

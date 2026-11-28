@@ -79,6 +79,19 @@ export default function ExecutivePage() {
       }
     }
 
+    if (combined.length === 0 && user && local.length === 0) {
+      try {
+        const { data, error } = await supabase
+          .from("executive_threads")
+          .insert({ user_id: user.id, title: "New conversation" })
+          .select("id, title, updated_at")
+          .single();
+        if (!error && data) combined = [data as Thread];
+      } catch (err) {
+        console.warn("Could not create the first cloud conversation:", err);
+      }
+    }
+
     if (combined.length === 0) {
       combined = local;
     }

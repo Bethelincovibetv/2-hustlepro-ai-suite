@@ -4,4 +4,4 @@
 
 - Keep backend configuration checks in `src/lib/backendConfig.ts`; the generated client exports only the managed client and must not be customized or overridden from the sign-in page.
 - Run the Lovable preview with Vite on port 8080; runtime backend work belongs in Cloud functions rather than a persistent local server.
-- Route frontend AI requests through `invokeAIFunction` in `src/lib/ai.ts` for consistent Cloud function calls and error messages.
+- Route JSON AI requests through `invokeAIFunction` in `src/lib/ai.ts`; preserve the AI SDK UI stream contract for Executive chat.
