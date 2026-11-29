@@ -1,0 +1,5 @@
+ALTER POLICY "Authenticated users can upload" ON storage.objects WITH CHECK (bucket_id = 'app-uploads'::text AND owner_id = (select auth.uid()::text));
+ALTER POLICY "Users can delete own uploads" ON storage.objects USING (bucket_id = 'app-uploads'::text AND owner_id = (select auth.uid()::text));
+ALTER POLICY "Users can update own uploads" ON storage.objects USING (bucket_id = 'app-uploads'::text AND owner_id = (select auth.uid()::text)) WITH CHECK (bucket_id = 'app-uploads'::text AND owner_id = (select auth.uid()::text));
+ALTER POLICY "Authenticated users can upload ad banners" ON storage.objects WITH CHECK (bucket_id = 'ad-banners'::text AND owner_id = (select auth.uid()::text));
+ALTER POLICY "Users can upload product images" ON storage.objects WITH CHECK (bucket_id = 'product-images'::text AND owner_id = (select auth.uid()::text));
