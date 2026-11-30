@@ -1,3 +1,9 @@
+- [ ] Align the platform around core business execution:
+  - [ ] Make official-store product management admin-only while keeping customer browsing and existing purchases intact.
+  - [ ] Simplify sidebar and mobile navigation around the six core pillars.
+  - [ ] Replace the mock Executive launch workflow with a real, user-reviewed AI launch pack.
+  - [ ] Support multi-currency official-store pricing and checkout, with NGN as the default.
+  - [ ] Validate the changed flows and current build.
 - [ ] Resume the hosted database and verify data access (waiting for the user's approval)
 - [ ] Clean up the Executive AI chat interface
 - [ ] Fix Gmail error messages and sign-in handling
